@@ -29,7 +29,6 @@
 #include "selinux/sepolicy.h"
 #include "hook/setuid_hook.h"
 #include "compat/kernel_compat.h"
-#include "compat/jailbreak.h"
 #include "feature/shell_su_adb_only.h"
 #include "feature/sulog.h"
 #include "feature/adb_root.h"
@@ -227,25 +226,29 @@ int __init kernelsu_init(void)
         pr_alert("shell is allowed at init!");
     }
 
+#ifdef KSU_SAMSUNG_COMPAT
     pr_info("initializing symbol resolver\n");
     ksu_init_symbol_resolver();
-    if (ksu_late_loaded)
-        init_jailbreak();
+    init_jailbreak();
+#endif
 
     ksu_cred = prepare_creds();
     if (!ksu_cred) {
         pr_err("prepare cred failed!\n");
-        if (ksu_late_loaded)
-            exit_jailbreak();
+        exit_jailbreak();
         return -ENOSYS;
     }
+
+#ifndef KSU_SAMSUNG_COMPAT
+    pr_info("initializing symbol resolver\n");
+    ksu_init_symbol_resolver();
+#endif
 
     ret = ksu_selinux_inode_init();
     if (ret) {
         ksu_put_cred(ksu_cred);
         ksu_cred = NULL;
-        if (ksu_late_loaded)
-            exit_jailbreak();
+        exit_jailbreak();
         return ret;
     }
 #ifdef CONFIG_ARM64
@@ -352,8 +355,7 @@ void __exit kernelsu_exit(void)
     ksu_module_blacklist_exit();
 
     ksu_put_cred(ksu_cred);
-    if (ksu_late_loaded)
-        exit_jailbreak();
+    exit_jailbreak();
 }
 
 #if NEED_OWN_STACKPROTECTOR

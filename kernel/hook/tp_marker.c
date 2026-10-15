@@ -6,7 +6,7 @@
 #include <linux/sched/signal.h>
 
 #include "policy/allowlist.h"
-#include "compat/jailbreak.h"
+#include "ksu.h"
 #include "selinux/selinux.h"
 
 static DEFINE_SPINLOCK(tracepoint_reg_lock);

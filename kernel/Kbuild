@@ -1,5 +1,4 @@
 kernelsu-objs := core/init.o
-kernelsu-objs += compat/jailbreak.o compat/kdp.o compat/defex.o compat/rkp.o
 kernelsu-objs += policy/allowlist.o
 kernelsu-objs += policy/app_profile.o
 kernelsu-objs += policy/feature.o
@@ -126,6 +125,11 @@ $(info -- KERNEL_TYPE: $(KERNEL_TYPE))
 
 ifeq ($(CONFIG_ARM64),y)
   kernelsu-objs += hook/arm64/patch_memory.o
+  ifeq ($(CONFIG_KSU),m)
+    ifeq ($(KERNEL_TYPE),GKI 2.0)
+      kernelsu-objs += compat/samsung_compat.o
+    endif
+  endif
 else ifeq ($(CONFIG_X86_64),y)
   kernelsu-objs += hook/x86_64/patch_memory.o
 else ifeq ($(CONFIG_ARM),y)

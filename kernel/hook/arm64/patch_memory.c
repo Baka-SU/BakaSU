@@ -12,7 +12,7 @@
 #include "linux/uaccess.h"
 #include "linux/stop_machine.h"
 #include "asm/cacheflush.h"
-#include "compat/jailbreak.h"
+#include "ksu.h"
 
 #if LINUX_VERSION_CODE >= KERNEL_VERSION(4, 8, 0)
 #include <asm-generic/fixmap.h>

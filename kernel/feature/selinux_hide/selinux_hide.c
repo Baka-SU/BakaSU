@@ -12,11 +12,10 @@
 #include <ss/services.h>
 
 #include "compat/kernel_compat.h"
-#include "compat/jailbreak.h"
+#include "ksu.h"
 #include "hook/patch_memory.h"
 #include "infra/symbol_resolver.h"
 #include "klog.h" // IWYU pragma: keep
-#include "ksu.h"
 #include "policy/feature.h"
 #include "selinux/selinux.h"
 #include "selinux/sepolicy.h"

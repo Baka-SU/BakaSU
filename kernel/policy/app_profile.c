@@ -25,7 +25,7 @@
 #include "infra/symbol_resolver.h"
 #include "linux/kallsyms.h"
 #include "policy/allowlist.h"
-#include "compat/jailbreak.h"
+#include "ksu.h"
 #include "policy/app_profile.h"
 #include "arch.h"
 #include "compat/kernel_compat.h"

@@ -6,7 +6,6 @@
 #include "klog.h" // IWYU pragma: keep
 #include "ksu.h"
 #include "compat/kernel_compat.h"
-#include "compat/jailbreak.h"
 
 /*
  * Cached SID values for frequently checked contexts.

@@ -8,7 +8,7 @@
 #include <linux/string.h>
 
 #include "infra/symbol_resolver.h"
-#include "compat/jailbreak.h"
+#include "ksu.h"
 #include "hook/lsm_hook_magic.h"
 #include "hook/patch_memory.h"
 #include "klog.h" // IWYU pragma: keep
