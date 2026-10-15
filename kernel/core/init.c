@@ -226,18 +226,28 @@ int __init kernelsu_init(void)
         pr_alert("shell is allowed at init!");
     }
 
+    pr_info("initializing symbol resolver\n");
+    ksu_init_symbol_resolver();
+#ifdef KSU_SAMSUNG_COMPAT
+    ksu_init_samsung_compat();
+#endif
+
     ksu_cred = prepare_creds();
     if (!ksu_cred) {
         pr_err("prepare cred failed!\n");
+#ifdef KSU_SAMSUNG_COMPAT
+        ksu_exit_samsung_compat();
+#endif
         return -ENOSYS;
     }
 
-    pr_info("initializing symbol resolver\n");
-    ksu_init_symbol_resolver();
     ret = ksu_selinux_inode_init();
     if (ret) {
-        put_cred(ksu_cred);
+        ksu_put_cred(ksu_cred);
         ksu_cred = NULL;
+#ifdef KSU_SAMSUNG_COMPAT
+        ksu_exit_samsung_compat();
+#endif
         return ret;
     }
 #ifdef CONFIG_ARM64
@@ -343,7 +353,10 @@ void __exit kernelsu_exit(void)
     ksu_feature_exit();
     ksu_module_blacklist_exit();
 
-    put_cred(ksu_cred);
+    ksu_put_cred(ksu_cred);
+#ifdef KSU_SAMSUNG_COMPAT
+    ksu_exit_samsung_compat();
+#endif
 }
 
 #if NEED_OWN_STACKPROTECTOR

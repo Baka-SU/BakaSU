@@ -12,6 +12,7 @@
 #include "linux/uaccess.h"
 #include "linux/stop_machine.h"
 #include "asm/cacheflush.h"
+#include "ksu.h"
 
 #if LINUX_VERSION_CODE >= KERNEL_VERSION(4, 8, 0)
 #include <asm-generic/fixmap.h>
@@ -358,6 +359,11 @@ int ksu_patch_text(void *dst, void *src, size_t len, int flags)
         .writable_addr = NULL,
 #endif
     };
+
+#ifdef KSU_SAMSUNG_COMPAT
+    if (ksu_samsung_rkp_active() && len == sizeof(void *))
+        return ksu_rkp_branch_patch(dst, src);
+#endif
 
 #if LINUX_VERSION_CODE < KERNEL_VERSION(4, 8, 0)
     int ret;

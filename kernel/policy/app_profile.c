@@ -25,6 +25,7 @@
 #include "infra/symbol_resolver.h"
 #include "linux/kallsyms.h"
 #include "policy/allowlist.h"
+#include "ksu.h"
 #include "policy/app_profile.h"
 #include "arch.h"
 #include "compat/kernel_compat.h"
@@ -244,7 +245,9 @@ int escape_with_root_profile(void)
     setup_groups(profile, cred);
     setup_selinux(profile->selinux_domain, cred);
 
-    commit_creds(cred);
+    ret = ksu_commit_creds(cred);
+    if (ret)
+        goto out_abort_creds;
 
     disable_seccomp();
 
@@ -280,7 +283,10 @@ void escape_to_root_for_init(void)
     }
 
     setup_selinux(KERNEL_SU_CONTEXT, cred);
-    commit_creds(cred);
+    if (ksu_commit_creds(cred)) {
+        pr_err("Failed to install init credentials!\n");
+        abort_creds(cred);
+    }
 }
 
 void __init ksu_app_profile_init(void)
