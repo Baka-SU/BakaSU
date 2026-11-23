@@ -27,7 +27,7 @@ static unsigned long leaf_phys(unsigned long value, unsigned long addr, unsigned
 /* Kernel rodata is not core_kernel_text(). Walking init_mm also handles the
  * large leaf mappings used by Sv39/Sv48/Sv57 without vmalloc_to_page(rodata).
  */
-unsigned long phys_from_virt(unsigned long addr, int *err)
+phys_addr_t phys_from_virt(unsigned long addr, int *err)
 {
     pgd_t *pgd = pgd_offset_k(addr);
     p4d_t *p4d;
