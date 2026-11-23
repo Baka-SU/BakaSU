@@ -40,10 +40,10 @@ endif
 # target can use: the kernel rejects a PT_LOAD whose p_offset and p_vaddr
 # disagree modulo PAGE_SIZE (elf_map() computes p_offset - ELF_PAGEOFFSET()
 # and vm_mmap() returns -EINVAL for an unaligned offset). ld.lld defaults to
-# 4K on x86_64 and 64K on arm64, so pin the maximum and lay the segments out
-# contiguously instead of relying on the emulation's default.
+# 4K on x86_64 and 64K on arm64, so pin the maximum and request contiguous
+# segments when the linker supports it.
 KSU_RUNNER_LDFLAGS := -static -nostdlib -e _start --gc-sections -s \
-	-z max-page-size=0x10000 -z noseparate-code
+	-z max-page-size=0x10000
 
 # ld.gold doesn't support option 'noseparate-code', fallback to ld.lld or ld.
 ifneq ($(shell $(LD) -z noseparate-code -v 2>/dev/null),)
@@ -52,6 +52,11 @@ else ifneq ($(LLVM),)
 KSU_RUNNER_LD := ld.lld
 else
 KSU_RUNNER_LD := $(CROSS_COMPILE)ld
+endif
+
+# Older GNU ld can warn about an unknown -z option and still exit successfully.
+ifeq ($(shell $(KSU_RUNNER_LD) --fatal-warnings -z noseparate-code --version 2>&1 >/dev/null || echo failed),)
+KSU_RUNNER_LDFLAGS += -z noseparate-code
 endif
 
 quiet_cmd_ksu_runner = CC      $@

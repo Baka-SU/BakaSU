@@ -23,6 +23,7 @@
 #include "policy/feature.h"
 #include "klog.h" // IWYU pragma: keep
 #include "runtime/ksud.h"
+#include "runtime/ksud_boot.h"
 #include "feature/kernel_umount.h"
 #include "compat/kernel_compat.h"
 #include "manager/manager_identity.h"
@@ -201,7 +202,7 @@ static int do_set_sepolicy(void __user *arg)
         return -EFAULT;
     }
 
-    return handle_sepolicy((void __user *)cmd.data, cmd.data_len);
+    return handle_sepolicy((void __user *)(uintptr_t)cmd.data, cmd.data_len);
 }
 
 static int do_check_safemode(void __user *arg)
@@ -666,7 +667,7 @@ static int ksu_umount_list_getsize(struct ksu_manage_try_umount_cmd *cmd, bool l
     // debug
     pr_info("cmd_manage_try_umount: total_size: %zu\n", total_size);
 
-    if (copy_to_user((size_t __user *)cmd->arg, &total_size, sizeof(total_size)))
+    if (copy_to_user((size_t __user *)(uintptr_t)cmd->arg, &total_size, sizeof(total_size)))
         return -EFAULT;
 
     return 0;
@@ -678,7 +679,7 @@ static int ksu_umount_list_getlist(struct ksu_manage_try_umount_cmd *cmd, bool l
         return -EFAULT;
 
     struct mount_entry *entry;
-    char __user *user_buf = (char __user *)cmd->arg;
+    char __user *user_buf = (char __user *)(uintptr_t)cmd->arg;
     size_t len;
 
     down_read(&mount_list_lock);
@@ -732,7 +733,7 @@ static int manage_try_umount(void __user *arg)
     }
 
     case KSU_UMOUNT_ADD: {
-        long len = strncpy_from_user(buf, (const char __user *)cmd.arg, 256);
+        long len = strncpy_from_user(buf, (const char __user *)(uintptr_t)cmd.arg, 256);
         if (len <= 0)
             return -EFAULT;
 
@@ -779,7 +780,7 @@ static int manage_try_umount(void __user *arg)
 
     // this is just strcmp'd wipe anyway
     case KSU_UMOUNT_DEL: {
-        long len = strncpy_from_user(buf, (const char __user *)cmd.arg, sizeof(buf) - 1);
+        long len = strncpy_from_user(buf, (const char __user *)(uintptr_t)cmd.arg, sizeof(buf) - 1);
         if (len <= 0)
             return -EFAULT;
 
