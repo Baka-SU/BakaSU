@@ -5,6 +5,7 @@
 #include <linux/string.h>
 #include <linux/cred.h>
 #include <linux/fs.h>
+#include <linux/mount.h>
 #include <linux/err.h>
 #include <linux/version.h>
 #include <linux/fdtable.h>
@@ -642,6 +643,23 @@ static inline struct audit_context *audit_context(void)
 #define ksu_avc_has_perm_compat(...) avc_has_perm(__VA_ARGS__)
 #else
 #define ksu_avc_has_perm_compat(...) avc_has_perm(&selinux_state, __VA_ARGS__)
+#endif
+
+#if LINUX_VERSION_CODE < KERNEL_VERSION(6, 18, 0)
+#define ksu_task_security_struct task_security_struct
+#else
+#define ksu_task_security_struct cred_security_struct
+#endif
+
+#if (LINUX_VERSION_CODE < KERNEL_VERSION(5, 10, 0)) && !defined(KSU_COMPAT_HAS_CURRENT_SID)
+#include "objsec.h"
+
+static inline u32 current_sid(void)
+{
+    const struct ksu_task_security_struct *tsec = selinux_cred(current_cred());
+
+    return tsec->sid;
+}
 #endif
 
 #endif

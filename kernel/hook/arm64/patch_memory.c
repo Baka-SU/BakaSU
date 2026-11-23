@@ -59,7 +59,7 @@ __weak void __flush_icache_range(unsigned long start, unsigned long end)
 // init_mm page tables. Returns the physical address on success, or writes
 // a non-zero error to *err. Callers must check *err before using the result,
 // since physical address 0 is a valid address.
-unsigned long phys_from_virt(unsigned long addr, int *err)
+phys_addr_t phys_from_virt(unsigned long addr, int *err)
 {
     struct mm_struct *mm = &init_mm;
     pgd_t *pgd;
@@ -82,7 +82,9 @@ unsigned long phys_from_virt(unsigned long addr, int *err)
     if (p4d_none(*p4d) || p4d_bad(*p4d))
         goto fail;
     pr_info("p4d of 0x%lx p=0x%lx v=0x%lx", addr, (uintptr_t)p4d, (uintptr_t)p4d_val(*p4d));
-#if defined(p4d_leaf)
+
+    // https://github.com/torvalds/linux/commit/e9f6376858b9799148d07e58b72b681d4b8fa4c7
+#if defined(p4d_leaf) && defined(__p4d_to_phys)
     if (p4d_leaf(*p4d)) {
         pr_info("Address 0x%lx maps to a P4D-level huge page\n", addr);
         return __p4d_to_phys(*p4d) + ((addr & ~P4D_MASK));
@@ -146,7 +148,7 @@ fail:
 #if LINUX_VERSION_CODE >= KERNEL_VERSION(5, 14, 0) || defined(KSU_FLUSH_DCACHE_AREA_NOT_FOUND)
 #define ksu_flush_dcache(start, sz)                                                                                    \
     ({                                                                                                                 \
-        unsigned long __start = (start);                                                                               \
+        unsigned long __start = (unsigned long)(start);                                                                \
         unsigned long __end = __start + (sz);                                                                          \
         dcache_clean_inval_poc(__start, __end);                                                                        \
     })
@@ -286,7 +288,7 @@ static int ksu_patch_text_nosync(void *dst, void *src, size_t len, int flags)
     }
     pr_info("phy addr for patch 0x%lx: 0x%lx\n", p, phy);
 
-    void *map = set_fixmap_offset(FIX_TEXT_POKE0, phy);
+    void *map = (void *)set_fixmap_offset(FIX_TEXT_POKE0, phy);
     pr_info("fixmap addr for patch 0x%lx: 0x%lx\n", p, (unsigned long)map);
 
 #if LINUX_VERSION_CODE >= KERNEL_VERSION(5, 10, 0)
