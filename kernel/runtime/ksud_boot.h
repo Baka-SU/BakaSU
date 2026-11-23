@@ -11,6 +11,8 @@ bool ksu_is_safe_mode(void);
 
 int nuke_ext4_sysfs(const char *mnt);
 
+void ksu_handle_initrc(struct file *file);
+
 extern bool ksu_module_mounted;
 extern bool ksu_boot_completed;
 

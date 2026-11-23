@@ -8,6 +8,7 @@
 #include <linux/kernel.h>
 #include <linux/uidgid.h>
 
+#include "runtime/ksud_boot.h"
 #include "manager/throne_tracker.h"
 #include "compat/kernel_compat.h"
 #include "ksu.h"
@@ -226,38 +227,46 @@ static int ksu_register_lsm_hook(void *data)
 }
 #undef ASSIGN_ORIG_AND_HOOK
 
-void ksu_unregister_setprocattr_lsm_hook()
+int ksu_unregister_setprocattr_lsm_hook(void *data)
 {
     struct security_operations *ops = (struct security_operations *)selinux_ops_addr;
 
     if (ksu_orig_setprocattr) {
         ops->setprocattr = ksu_orig_setprocattr;
     }
+
+    return 0;
 }
 
-void ksu_register_setprocattr_lsm_hook()
+int ksu_register_setprocattr_lsm_hook(void *data)
 {
     struct security_operations *ops = (struct security_operations *)selinux_ops_addr;
 
     ksu_orig_setprocattr = ops->setprocattr;
     ops->setprocattr = ksu_handle_selinux_setprocattr;
+
+    return 0;
 }
 
-void ksu_unregister_setxattr_lsm_hook()
+int ksu_unregister_setxattr_lsm_hook(void *data)
 {
     struct security_operations *ops = (struct security_operations *)selinux_ops_addr;
 
     if (ksu_orig_setxattr) {
         ops->inode_setxattr = ksu_orig_setxattr;
     }
+
+    return 0;
 }
 
-void ksu_register_setxattr_lsm_hook()
+int ksu_register_setxattr_lsm_hook(void *data)
 {
     struct security_operations *ops = (struct security_operations *)selinux_ops_addr;
 
     ksu_orig_setxattr = ops->inode_setxattr;
     ops->inode_setxattr = ksu_handle_selinux_inode_setxattr;
+
+    return 0;
 }
 
 #ifdef CONFIG_KSU_MANUAL_HOOK_AUTO_INITRC_HOOK

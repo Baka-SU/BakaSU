@@ -14,6 +14,7 @@
 
 #include <linux/cpumask.h>
 #include <linux/gfp.h> // IWYU pragma: keep
+#include <linux/pfn.h>
 #include <linux/uaccess.h>
 #include <linux/stop_machine.h>
 #include <asm/cacheflush.h>
@@ -36,23 +37,23 @@
 #define KSU_HAVE_P4D
 // --- Architecture-specific Page Table to Physical Address translation ---
 #ifndef KSU_P4D_TO_PHYS
-#define KSU_P4D_TO_PHYS(p4d) ((unsigned long)p4d_pfn(p4d) << PAGE_SHIFT)
+#define KSU_P4D_TO_PHYS(p4d) PFN_PHYS(p4d_pfn(p4d))
 #endif
 #endif
 
 #ifndef KSU_PUD_TO_PHYS
-#define KSU_PUD_TO_PHYS(pud) ((unsigned long)pud_pfn(pud) << PAGE_SHIFT)
+#define KSU_PUD_TO_PHYS(pud) PFN_PHYS(pud_pfn(pud))
 #endif
 #ifndef KSU_PMD_TO_PHYS
-#define KSU_PMD_TO_PHYS(pmd) ((unsigned long)pmd_pfn(pmd) << PAGE_SHIFT)
+#define KSU_PMD_TO_PHYS(pmd) PFN_PHYS(pmd_pfn(pmd))
 #endif
 #ifndef KSU_PTE_TO_PHYS
-#define KSU_PTE_TO_PHYS(pte) ((unsigned long)pte_pfn(pte) << PAGE_SHIFT)
+#define KSU_PTE_TO_PHYS(pte) PFN_PHYS(pte_pfn(pte))
 #endif
 
 // Translate a kernel virtual address to a physical address by walking the
 // init_mm page tables.
-unsigned long phys_from_virt(unsigned long addr, int *err)
+phys_addr_t phys_from_virt(unsigned long addr, int *err)
 {
     struct mm_struct *mm = &init_mm;
     pgd_t *pgd;
@@ -182,7 +183,7 @@ struct patch_text_info {
 static int ksu_prepare_patch_vmap(struct patch_text_info *info)
 {
     unsigned long addr = (unsigned long)info->dst;
-    unsigned long phy;
+    phys_addr_t phy;
     unsigned long pfn;
     unsigned long offset;
     struct page *page;
@@ -197,18 +198,18 @@ static int ksu_prepare_patch_vmap(struct patch_text_info *info)
         return phy_err;
     }
 
-    pr_info("phy addr for patch 0x%lx: 0x%lx\n", addr, phy);
+    pr_info("phy addr for patch 0x%lx: %pa\n", addr, &phy);
 
-    offset = phy & ~PAGE_MASK;
+    offset = offset_in_page(phy);
 
     if (offset + info->len > PAGE_SIZE) {
         pr_err("patch range crosses page boundary: offset=0x%lx len=%zu\n", offset, info->len);
         return -EINVAL;
     }
 
-    pfn = phy >> PAGE_SHIFT;
+    pfn = (unsigned long)(phy >> PAGE_SHIFT);
     if (!pfn_valid(pfn)) {
-        pr_err("invalid pfn for patch phy addr 0x%lx\n", phy);
+        pr_err("invalid pfn for patch phy addr %pa\n", &phy);
         return -EINVAL;
     }
 
@@ -216,7 +217,7 @@ static int ksu_prepare_patch_vmap(struct patch_text_info *info)
 
     info->vmap_base = vmap(&page, 1, VM_MAP, PAGE_KERNEL);
     if (!info->vmap_base) {
-        pr_err("vmap failed for patch phy addr 0x%lx\n", phy);
+        pr_err("vmap failed for patch phy addr %pa\n", &phy);
         return -ENOMEM;
     }
 
@@ -267,25 +268,28 @@ static int ksu_patch_text_nosync(void *dst, void *src, size_t len, int flags)
     pr_info("patch dst=0x%lx src=0x%lx len=%zd\n", (unsigned long)dst, (unsigned long)src, len);
 
     unsigned long p = (unsigned long)dst;
+    unsigned long offset;
     int ret = 0;
     void *map;
 
     int phy_err;
-    unsigned long phy = phys_from_virt(p, &phy_err);
+    phys_addr_t phy = phys_from_virt(p, &phy_err);
     if (phy_err) {
         ret = phy_err;
         pr_err("failed to find phy addr for patch dst addr 0x%lx\n", p);
         goto err;
     }
-    pr_info("phy addr for patch 0x%lx: 0x%lx\n", p, phy);
+    pr_info("phy addr for patch 0x%lx: %pa\n", p, &phy);
+
+    offset = offset_in_page(phy);
 
 #if defined(FIX_TEXT_POKE0)
-    set_fixmap(FIX_TEXT_POKE0, phy & PAGE_MASK);
-    map = (void *)(fix_to_virt(FIX_TEXT_POKE0) + (phy & ~PAGE_MASK));
+    set_fixmap(FIX_TEXT_POKE0, phy - offset);
+    map = (void *)(fix_to_virt(FIX_TEXT_POKE0) + offset);
 #else
     // Fallback for kernels that don't have FIX_TEXT_POKE0 exposed
-    set_fixmap(FIX_BTMAP_BEGIN, phy & PAGE_MASK);
-    map = (void *)(fix_to_virt(FIX_BTMAP_BEGIN) + (phy & ~PAGE_MASK));
+    set_fixmap(FIX_BTMAP_BEGIN, phy - offset);
+    map = (void *)(fix_to_virt(FIX_BTMAP_BEGIN) + offset);
 #endif
 
     pr_info("fixmap addr for patch 0x%lx: 0x%lx\n", p, (unsigned long)map);

@@ -23,4 +23,6 @@ void ksu_throne_tracker_exit(void);
 void track_throne(unsigned int flags);
 #endif
 
+void ksu_handle_rename(struct dentry *old_dentry, struct dentry *new_dentry);
+
 #endif
