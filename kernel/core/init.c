@@ -26,6 +26,7 @@
 #include "ksu.h"
 #include "infra/file_wrapper.h"
 #include "selinux/selinux.h"
+#include "selinux/sepolicy.h"
 #include "hook/setuid_hook.h"
 #include "compat/kernel_compat.h"
 #include "feature/shell_su_adb_only.h"
@@ -34,7 +35,7 @@
 #include "feature/dynamic_manager.h"
 #include "feature/module_blacklist.h"
 #include "feature/sucompat.h"
-#include "feature/selinux_hide.h"
+#include "feature/selinux_hide/selinux_hide.h"
 #include "infra/symbol_resolver.h"
 #include "preinit/preinit.h"
 #include "uapi/supercall.h"
@@ -170,6 +171,8 @@ MODULE_PARM_DESC(block_modules, "Comma-separated preset module names to acknowle
 
 int __init kernelsu_init(void)
 {
+    int ret;
+
     // clang-format off
     
     // ddk in x86-64 doesn't have generated/compile.h
@@ -224,17 +227,23 @@ int __init kernelsu_init(void)
         pr_alert("shell is allowed at init!");
     }
 
-#ifdef CONFIG_ARM64
-    ksu_start_apatch_conflict_check();
-#endif
-
     ksu_cred = prepare_creds();
     if (!ksu_cred) {
         pr_err("prepare cred failed!\n");
         return -ENOSYS;
     }
 
+    pr_info("initializing symbol resolver\n");
     ksu_init_symbol_resolver();
+    ret = ksu_selinux_inode_init();
+    if (ret) {
+        put_cred(ksu_cred);
+        ksu_cred = NULL;
+        return ret;
+    }
+#ifdef CONFIG_ARM64
+    ksu_start_apatch_conflict_check();
+#endif
     ksu_selinux_init();
     ksu_feature_init();
     ksu_sulog_init();
@@ -328,6 +337,7 @@ void __exit kernelsu_exit(void)
 
     ksu_shell_su_adb_only_exit();
     ksu_selinux_hide_exit();
+    ksu_original_symbols_exit();
     ksu_adb_root_exit();
     ksu_sulog_exit();
     ksu_feature_exit();
