@@ -635,4 +635,13 @@ static inline struct audit_context *audit_context(void)
 }
 #endif
 
+// 6.6+ or 4.14-
+// android has backport in 4.14
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 6, 0) ||                                                                   \
+    (LINUX_VERSION_CODE < KERNEL_VERSION(5, 10, 0) && !defined(KSU_COMPAT_HAS_SELINUX_STATE))
+#define ksu_avc_has_perm_compat(...) avc_has_perm(__VA_ARGS__)
+#else
+#define ksu_avc_has_perm_compat(...) avc_has_perm(&selinux_state, __VA_ARGS__)
+#endif
+
 #endif
