@@ -1128,6 +1128,25 @@ struct ksu_original_symbols *ksu_advance_original_symbols(struct policydb *db, s
     return snapshot;
 }
 
+// NOTE: This func is designed to provide same API with original KernelSU for other kernel modules
+// Some other kernel modules, e.g. YukiZygisk call this func to apply original_symbols changes
+// if we without this func, theirs calling will failed
+// and the selinux_hide side channel attack fix will became an joke
+bool ksu_advance_original_types(struct policydb *db, struct policydb *old_db, u32 old_policy_generation,
+                                u32 policy_generation)
+{
+    struct ksu_original_symbols *symbols =
+        ksu_advance_original_symbols(db, old_db, old_policy_generation, policy_generation);
+
+    if (symbols == NULL) {
+        return false;
+    }
+
+    ksu_publish_original_symbols(symbols);
+
+    return true;
+}
+
 /* The caller holds the policy's RCU read lock or legacy policy lock. */
 static int ksu_symbol_is_original(struct policydb *db, u32 policy_generation, u32 value, u32 sym)
 {
