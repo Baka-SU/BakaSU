@@ -8,10 +8,12 @@ import android.graphics.Point
 import android.graphics.Rect
 import android.graphics.RectF
 import android.os.SystemClock
+import android.text.format.DateFormat
 import android.view.InputDevice
 import android.view.MotionEvent
 import android.view.ViewConfiguration
 import android.view.ViewGroup
+import android.webkit.JavascriptInterface
 import android.webkit.WebView
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
@@ -271,6 +273,26 @@ private const val WebPageBaseScale = 0.6f
 
 internal class WearViewportWebView(context: Context) : WebView(context) {
     private val heightOverflow: Int get() = (parent as? WearWebViewViewport)?.let { height - it.height } ?: 0
+    private val environment = object {
+        @Volatile
+        var snapshot = JSONObject().put("version", 1).put("scale", WebPageBaseScale.toDouble()).put("round", resources.configuration.isScreenRound)
+            .put("hourCycle", if (DateFormat.is24HourFormat(context)) "h23" else "h12").toString()
+
+        @JavascriptInterface
+        fun getEnvironment(): String = snapshot
+    }
+
+    init {
+        addJavascriptInterface(environment, "wearWebUi")
+    }
+
+    fun updateEnvironment(scale: Float, round: Boolean) {
+        val snapshot = JSONObject().put("version", 1).put("scale", scale.toDouble()).put("round", round)
+            .put("hourCycle", if (DateFormat.is24HourFormat(context)) "h23" else "h12").toString()
+        if (snapshot == environment.snapshot) return
+        environment.snapshot = snapshot
+        evaluateJavascript("window.dispatchEvent(new CustomEvent('wear-environment-change', {detail: $snapshot}));", null)
+    }
 
     override fun getLocationInWindow(outLocation: IntArray) {
         super.getLocationInWindow(outLocation)
@@ -326,6 +348,8 @@ internal class WearWebViewViewport(context: Context, private val webView: WebVie
         // CSS dimensions. The host owns boundary gestures, including after a corner reveal.
         webView.overScrollMode = OVER_SCROLL_NEVER
         webView.settings.apply {
+            // Keep tiles for the fixed layout when host scaling or panning shrinks its visible area.
+            offscreenPreRaster = true
             useWideViewPort = true
             loadWithOverviewMode = false
             // The tools menu owns visual zoom. Native pinch/double-tap zoom would change the
@@ -380,6 +404,7 @@ internal class WearWebViewViewport(context: Context, private val webView: WebVie
         }
         webView.scaleX = scale
         webView.scaleY = scale
+        (webView as? WearViewportWebView)?.updateEnvironment(scale, isRound)
         // Only an explicit menu zoom changes the responsive layout, never gesture progress.
         if (scaleChanged) requestLayout() else positionPage()
     }

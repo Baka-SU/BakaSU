@@ -7,8 +7,9 @@ import android.net.Uri
 import android.os.Bundle
 import android.os.SystemClock
 import android.view.View
+import android.webkit.WebView
 import androidx.activity.ComponentActivity
-import androidx.activity.compose.BackHandler
+import androidx.activity.compose.PredictiveBackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
@@ -32,8 +33,10 @@ import androidx.core.net.toUri
 import androidx.wear.compose.material3.AlertDialog
 import androidx.wear.compose.material3.AlertDialogDefaults
 import androidx.wear.compose.material3.AppScaffold
+import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.Text
 import com.materialkolor.dynamicColorScheme
+import kotlinx.coroutines.CancellationException
 import org.bakasu.bakasu.R
 import org.bakasu.bakasu.data.AppSettingsRepository
 import org.bakasu.bakasu.data.packageinfo.AppIconDataSource
@@ -101,7 +104,46 @@ private fun WearWebUIContent(activity: ComponentActivity, onFinish: () -> Unit) 
         dynamicColorScheme(Color(seed), isDark = true, style = style, specVersion = colorSpec)
     }
     val colorsCss = koinInject<MonetColorsProvider>().getColorsCss(webUiColors)
-    val currentColorsCss = rememberUpdatedState(colorsCss)
+    val wearColors = MaterialTheme.colorScheme
+    val wearColorsCss = remember(wearColors) {
+        mapOf(
+            "primary" to wearColors.primary,
+            "primaryDim" to wearColors.primaryDim,
+            "onPrimary" to wearColors.onPrimary,
+            "primaryContainer" to wearColors.primaryContainer,
+            "onPrimaryContainer" to wearColors.onPrimaryContainer,
+            "secondary" to wearColors.secondary,
+            "secondaryDim" to wearColors.secondaryDim,
+            "onSecondary" to wearColors.onSecondary,
+            "secondaryContainer" to wearColors.secondaryContainer,
+            "onSecondaryContainer" to wearColors.onSecondaryContainer,
+            "tertiary" to wearColors.tertiary,
+            "tertiaryDim" to wearColors.tertiaryDim,
+            "onTertiary" to wearColors.onTertiary,
+            "tertiaryContainer" to wearColors.tertiaryContainer,
+            "onTertiaryContainer" to wearColors.onTertiaryContainer,
+            "surfaceContainerLow" to wearColors.surfaceContainerLow,
+            "surfaceContainer" to wearColors.surfaceContainer,
+            "surfaceContainerHigh" to wearColors.surfaceContainerHigh,
+            "onSurface" to wearColors.onSurface,
+            "onSurfaceVariant" to wearColors.onSurfaceVariant,
+            "outline" to wearColors.outline,
+            "outlineVariant" to wearColors.outlineVariant,
+            "background" to Color.Black,
+            "onBackground" to wearColors.onBackground,
+            "error" to wearColors.error,
+            "errorDim" to wearColors.errorDim,
+            "errorContainer" to wearColors.errorContainer,
+            "onError" to wearColors.onError,
+            "onErrorContainer" to wearColors.onErrorContainer,
+        ).entries.joinToString(separator = "\n", prefix = ":root {\n", postfix = "\n}") { (role, color) ->
+            val rgba = listOf(color.red, color.green, color.blue, color.alpha).joinToString("") {
+                (it * 255).toInt().coerceIn(0, 255).toString(16).padStart(2, '0')
+            }
+            "--wear-manager-$role: #$rgba;"
+        }
+    }
+    val currentColorsCss = rememberUpdatedState(colorsCss + "\n" + wearColorsCss)
 
     LaunchedEffect(moduleId) {
         if (moduleId == null) {
@@ -164,9 +206,24 @@ internal fun WearWebUIScreen(state: WebUIState, onFinish: () -> Unit) {
             navigator.back()
         }
     }
-    BackHandler(navigator.backStack.size == 1) { back() }
+    PredictiveBackHandler(navigator.backStack.size == 1) { progress ->
+        var previewing = false
+        try {
+            progress.collect { event ->
+                if (state.webCanGoBack) {
+                    previewing = true
+                    state.webView?.dispatchWearBackGesture("progress", event.progress, event.swipeEdge)
+                }
+            }
+            if (previewing) state.webView?.dispatchWearBackGesture("commit")
+            back()
+        } catch (cancelled: CancellationException) {
+            if (previewing) state.webView?.dispatchWearBackGesture("cancel")
+            throw cancelled
+        }
+    }
     AppScaffold(timeText = {}, containerColor = Color.Transparent) {
-        // Web history/Activity exit keeps the legacy edge gesture; prompts own their Navigation 3 gesture.
+        // Older Wear versions use swipe-dismiss; API 36+ sends platform progress to the WebUI.
         WearSwipeToDismissBox(onDismissed = back, userSwipeEnabled = navigator.backStack.size == 1) { background ->
             if (!background) {
                 Box(Modifier.fillMaxSize()) {
@@ -197,6 +254,13 @@ internal fun WearWebUIScreen(state: WebUIState, onFinish: () -> Unit) {
             }
         }
     }
+}
+
+private fun WebView.dispatchWearBackGesture(phase: String, progress: Float = 0f, edge: Int = 0) {
+    evaluateJavascript(
+        "window.dispatchEvent(new CustomEvent('wear-back-gesture', {detail: {phase: '$phase', progress: $progress, edge: $edge}}));",
+        null,
+    )
 }
 
 @Composable
