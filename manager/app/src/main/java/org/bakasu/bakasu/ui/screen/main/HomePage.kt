@@ -61,7 +61,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.material3.rememberTopAppBarState
@@ -96,19 +95,15 @@ import org.bakasu.bakasu.domain.model.ManagerUpdateChannel
 import org.bakasu.bakasu.domain.model.ManagerUpdateInfo
 import org.bakasu.bakasu.domain.usecase.EnqueueManagerUpdateUseCase
 import org.bakasu.bakasu.magica.MagicaService
+import org.bakasu.bakasu.ui.component.AppTopAppBar
 import org.bakasu.bakasu.ui.component.KsuIsValid
-import org.bakasu.bakasu.ui.component.LocalTopBarSlot
-import org.bakasu.bakasu.ui.component.ProvideTopBar
 import org.bakasu.bakasu.ui.component.SwipeableSnackbarHost
 import org.bakasu.bakasu.ui.component.TopBarIconPill
-import org.bakasu.bakasu.ui.component.TopBarTitlePill
 import org.bakasu.bakasu.ui.component.WarningCard
-import org.bakasu.bakasu.ui.component.pillTopAppBarWindowInsets
 import org.bakasu.bakasu.ui.component.rememberConfirmDialog
 import org.bakasu.bakasu.ui.component.rememberLoadingDialog
 import org.bakasu.bakasu.ui.component.settings.SegmentedColumn
 import org.bakasu.bakasu.ui.component.settings.SettingsBaseWidget
-import org.bakasu.bakasu.ui.component.transparentTopAppBarColors
 import org.bakasu.bakasu.ui.navigation.LocalNavigator
 import org.bakasu.bakasu.ui.navigation.Route
 import org.bakasu.bakasu.ui.screen.LabelText
@@ -117,11 +112,9 @@ import org.bakasu.bakasu.ui.theme.ScreenEdgePadding
 import org.bakasu.bakasu.ui.theme.ThemeConfig
 import org.bakasu.bakasu.ui.theme.blurEffect
 import org.bakasu.bakasu.ui.theme.blurSource
-import org.bakasu.bakasu.ui.util.LocalPagerPage
 import org.bakasu.bakasu.ui.util.LocalPermissionRequestInterface
 import org.bakasu.bakasu.ui.util.LocalSelectedPage
 import org.bakasu.bakasu.ui.util.LocalSnackbarHost
-import org.bakasu.bakasu.ui.util.LocalTopBarOwner
 import org.bakasu.bakasu.ui.util.adaptiveScaffoldWindowInsets
 import org.bakasu.bakasu.ui.util.downloader.downloadManagerUpdate
 import org.bakasu.bakasu.ui.viewmodel.HomeUiAction
@@ -162,23 +155,20 @@ fun HomePage(
     ReportDrawnWhen { uiState.isInitialDataLoaded }
 
     val topAppBarState = rememberTopAppBarState()
-    val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior(topAppBarState)
+    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(topAppBarState)
     val scrollState = rememberScrollState()
     val navigator = LocalNavigator.current
     val loadingDialog = rememberLoadingDialog()
     val scope = rememberCoroutineScope()
 
-    val topBarHeight = LocalTopBarSlot.current?.heightFor(LocalPagerPage.current) ?: 0.dp
-
-    ProvideTopBar(active = LocalPagerPage.current == LocalTopBarOwner.current) {
-        TopBar(
-            uiState = uiState,
-            onReboot = { viewModel.dispatch(HomeUiAction.Reboot(it)) },
-            scrollBehavior = scrollBehavior,
-        )
-    }
-
     Scaffold(
+        topBar = {
+            TopBar(
+                uiState = uiState,
+                onReboot = { viewModel.dispatch(HomeUiAction.Reboot(it)) },
+                scrollBehavior = scrollBehavior,
+            )
+        },
         containerColor = Color.Transparent,
         contentColor = MaterialTheme.colorScheme.onSurface,
         contentWindowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal),
@@ -199,7 +189,7 @@ fun HomePage(
                 // gutter is measured from the display's safe area rather than its edge
                 .padding(innerPadding)
                 .padding(
-                    top = topBarHeight + 2.dp,
+                    top = 2.dp,
                     start = ScreenEdgePadding,
                     end = ScreenEdgePadding,
                 ),
@@ -505,15 +495,12 @@ private fun TopBar(
 ) {
     val navigator = LocalNavigator.current
 
-    TopAppBar(
+    AppTopAppBar(
         title = {
-            TopBarTitlePill {
-                Text(
-                    text = stringResource(R.string.app_name),
-                )
-            }
+            Text(
+                text = stringResource(R.string.app_name),
+            )
         },
-        colors = transparentTopAppBarColors(),
         actions = {
             if (uiState.isCoreDataLoaded) {
                 // SuSFS 配置按钮
@@ -570,7 +557,6 @@ private fun TopBar(
                 }
             }
         },
-        windowInsets = pillTopAppBarWindowInsets(),
         scrollBehavior = scrollBehavior,
     )
 }

@@ -143,11 +143,9 @@ import org.bakasu.bakasu.domain.usecase.PeekOneshotScriptUseCase
 import org.bakasu.bakasu.domain.usecase.TakeModuleUriPermissionUseCase
 import org.bakasu.bakasu.ui.component.ConfirmResult
 import org.bakasu.bakasu.ui.component.InstallConfirmationDialog
-import org.bakasu.bakasu.ui.component.LocalTopBarSlot
-import org.bakasu.bakasu.ui.component.ProvideTopBar
 import org.bakasu.bakasu.ui.component.SearchAppBar
+import org.bakasu.bakasu.ui.component.SearchBar
 import org.bakasu.bakasu.ui.component.SwipeableSnackbarHost
-import org.bakasu.bakasu.ui.component.TopBarIconEdgeInset
 import org.bakasu.bakasu.ui.component.TopBarIconPill
 import org.bakasu.bakasu.ui.component.WarningCard
 import org.bakasu.bakasu.ui.component.ZipFileDetector
@@ -156,7 +154,7 @@ import org.bakasu.bakasu.ui.component.ZipType
 import org.bakasu.bakasu.ui.component.rememberConfirmDialog
 import org.bakasu.bakasu.ui.component.rememberLoadingDialog
 import org.bakasu.bakasu.ui.component.rememberSearchAppBarScrollBehavior
-import org.bakasu.bakasu.ui.component.rememberSearchFieldVisibleFraction
+import org.bakasu.bakasu.ui.component.rememberSearchBarState
 import org.bakasu.bakasu.ui.component.settings.SegmentedColumn
 import org.bakasu.bakasu.ui.component.settings.SettingsBaseWidget
 import org.bakasu.bakasu.ui.component.settings.SettingsJumpPageWidget
@@ -169,11 +167,9 @@ import org.bakasu.bakasu.ui.theme.ScreenEdgePadding
 import org.bakasu.bakasu.ui.theme.ThemeConfig
 import org.bakasu.bakasu.ui.theme.blurSource
 import org.bakasu.bakasu.ui.theme.renderBackgroundBlur
-import org.bakasu.bakasu.ui.util.LocalPagerPage
 import org.bakasu.bakasu.ui.util.LocalPermissionRequestInterface
 import org.bakasu.bakasu.ui.util.LocalSelectedPage
 import org.bakasu.bakasu.ui.util.LocalSnackbarHost
-import org.bakasu.bakasu.ui.util.LocalTopBarOwner
 import org.bakasu.bakasu.ui.util.Shortcut
 import org.bakasu.bakasu.ui.util.adaptiveScaffoldWindowInsets
 import org.bakasu.bakasu.ui.util.downloader.download
@@ -340,56 +336,58 @@ fun ModulePage(bottomPadding: Dp) {
 
     val topAppBarState = rememberTopAppBarState()
     val scrollBehavior = rememberSearchAppBarScrollBehavior(
-        TopAppBarDefaults.pinnedScrollBehavior(topAppBarState),
+        TopAppBarDefaults.exitUntilCollapsedScrollBehavior(topAppBarState),
     )
 
-    val topBarHeight = LocalTopBarSlot.current?.heightFor(LocalPagerPage.current) ?: 0.dp
-
-    // Carries the field from the height it has here to the height it has on the page being
-    // swiped towards, so it runs up when that page's list is already scrolled.
-    val fieldVisibleFraction = rememberSearchFieldVisibleFraction(scrollBehavior)
-
-    ProvideTopBar(active = LocalPagerPage.current == LocalTopBarOwner.current) {
-        SearchAppBar(
-            title = stringResource(R.string.module),
-            searchText = uiState.search,
-            onSearchTextChange = { query ->
-                viewModel.dispatch(ModuleUiAction.Search(query))
-            },
-            dropdownContent = {
-                TopBarIconPill(onClick = { navigator.push(Route.ModuleRepo) }) {
-                    Icon(
-                        imageVector = Icons.TwoTone.Cloud,
-                        contentDescription = stringResource(id = R.string.module_repo),
-                    )
-                }
-                TopBarIconPill(
-                    onClick = { showDropdown = true },
-                ) {
-                    Icon(
-                        imageVector = Icons.TwoTone.MoreVert,
-                        contentDescription = stringResource(id = R.string.settings),
-                    )
-
-                    ModuleDropdown(
-                        expanded = showDropdown,
-                        onDismissRequest = { showDropdown = false },
-                        viewModel = viewModel,
-                        uiState = uiState,
-                    )
-                }
-            },
-            scrollBehavior = scrollBehavior,
-            searchBarPlaceHolderText = stringResource(R.string.search_modules),
-            visibleFraction = fieldVisibleFraction,
-            contentScrolled = {
-                listState.firstVisibleItemIndex > 0 ||
-                    listState.firstVisibleItemScrollOffset > 0
-            },
-        )
-    }
+    val searchPlaceholder = stringResource(R.string.search_modules)
+    val searchBarState = rememberSearchBarState(
+        searchText = uiState.search,
+        onSearchTextChange = { query ->
+            viewModel.dispatch(ModuleUiAction.Search(query))
+        },
+        scrollBehavior = scrollBehavior,
+        contentScrolled = {
+            listState.firstVisibleItemIndex > 0 ||
+                listState.firstVisibleItemScrollOffset > 0
+        },
+    )
 
     Scaffold(
+        topBar = {
+            Column {
+                SearchAppBar(
+                    title = stringResource(R.string.module),
+                    navigationContent = {
+                        TopBarIconPill(onClick = { navigator.push(Route.ModuleRepo) }) {
+                            Icon(
+                                imageVector = Icons.TwoTone.Cloud,
+                                contentDescription = stringResource(id = R.string.module_repo),
+                            )
+                        }
+                    },
+                    dropdownContent = {
+                        TopBarIconPill(
+                            onClick = { showDropdown = true },
+                        ) {
+                            Icon(
+                                imageVector = Icons.TwoTone.MoreVert,
+                                contentDescription = stringResource(id = R.string.settings),
+                            )
+
+                            ModuleDropdown(
+                                expanded = showDropdown,
+                                onDismissRequest = { showDropdown = false },
+                                viewModel = viewModel,
+                                uiState = uiState,
+                            )
+                        }
+                    },
+                    state = searchBarState,
+                    searchBarPlaceholder = searchPlaceholder,
+                )
+                SearchBar(state = searchBarState, placeholder = searchPlaceholder)
+            }
+        },
         floatingActionButton = {
             if (hideInstallButton) return@Scaffold
 
@@ -427,6 +425,9 @@ fun ModulePage(bottomPadding: Dp) {
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
+                        .blurSource()
+                        .padding(innerPadding)
+                        .padding(bottom = bottomPadding)
                         .padding(24.dp),
                     contentAlignment = Alignment.Center,
                 ) {
@@ -454,6 +455,9 @@ fun ModulePage(bottomPadding: Dp) {
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
+                        .blurSource()
+                        .padding(innerPadding)
+                        .padding(bottom = bottomPadding)
                         .padding(24.dp),
                     contentAlignment = Alignment.Center,
                 ) {
@@ -523,7 +527,7 @@ fun ModulePage(bottomPadding: Dp) {
                     context = context,
                     snackBarHost = snackBarHost,
                     bottomPadding = bottomPadding + innerPadding.calculateBottomPadding(),
-                    topPadding = topBarHeight,
+                    topPadding = innerPadding.calculateTopPadding(),
                 )
             }
         }

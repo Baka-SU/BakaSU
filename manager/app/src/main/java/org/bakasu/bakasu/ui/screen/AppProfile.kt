@@ -33,7 +33,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -63,14 +62,13 @@ import org.bakasu.bakasu.domain.model.AppControlAction
 import org.bakasu.bakasu.domain.model.AppProfile
 import org.bakasu.bakasu.domain.model.InstalledApp
 import org.bakasu.bakasu.domain.model.InstalledAppGroup
+import org.bakasu.bakasu.ui.component.AppTopAppBar
 import org.bakasu.bakasu.ui.component.PackageIcon
 import org.bakasu.bakasu.ui.component.SwipeableSnackbarHost
-import org.bakasu.bakasu.ui.component.TopBarScrim
-import org.bakasu.bakasu.ui.component.TopBarTitlePill
-import org.bakasu.bakasu.ui.component.pillTopAppBarWindowInsets
 import org.bakasu.bakasu.ui.component.profile.AppProfileConfig
 import org.bakasu.bakasu.ui.component.profile.RootProfileConfig
 import org.bakasu.bakasu.ui.component.profile.TemplateConfig
+import org.bakasu.bakasu.ui.component.rememberCollapsedTopAppBarState
 import org.bakasu.bakasu.ui.component.settings.AppBackButton
 import org.bakasu.bakasu.ui.component.settings.SegmentedColumn
 import org.bakasu.bakasu.ui.component.settings.SettingsBaseWidget
@@ -78,7 +76,6 @@ import org.bakasu.bakasu.ui.component.settings.SettingsDropdownWidget
 import org.bakasu.bakasu.ui.component.settings.SettingsJumpPageWidget
 import org.bakasu.bakasu.ui.component.settings.SettingsSwitchWidget
 import org.bakasu.bakasu.ui.component.settings.lazySegmentColumn
-import org.bakasu.bakasu.ui.component.transparentTopAppBarColors
 import org.bakasu.bakasu.ui.navigation.LocalNavigator
 import org.bakasu.bakasu.ui.navigation.Route
 import org.bakasu.bakasu.ui.theme.CardConfig
@@ -111,7 +108,9 @@ fun AppProfileScreen(
 ) {
     val navigator = LocalNavigator.current
     val snackBarHost = LocalSnackbarHost.current
-    val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
+    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(
+        rememberCollapsedTopAppBarState(hasSubtitle = true),
+    )
     val scope = rememberCoroutineScope()
     val viewModel =
         koinViewModel<AppProfileViewModel>(parameters = { parametersOf(uid, packageName) })
@@ -153,27 +152,26 @@ fun AppProfileScreen(
         return
     }
 
+    val cardConfig: CardConfig = koinInject()
+    val containerColor = if (cardConfig.isCustomBackgroundEnabled) Color.Transparent else MaterialTheme.colorScheme.surfaceContainer
+
     Scaffold(
         topBar = {
-            TopBarScrim {
-                TopAppBar(
-                    title = {
-                        TopBarTitlePill {
-                            Text(
-                                text = appGroup.mainApp.label,
-                            )
-                        }
-                    },
-                    colors = transparentTopAppBarColors(),
-                    navigationIcon = {
-                        AppBackButton(
-                            onClick = dropUnlessResumed { navigator.pop() },
-                        )
-                    },
-                    windowInsets = pillTopAppBarWindowInsets(),
-                    scrollBehavior = scrollBehavior,
-                )
-            }
+            AppTopAppBar(
+                containerColor = containerColor,
+                title = {
+                    Text(
+                        text = appGroup.mainApp.label,
+                    )
+                },
+                subtitle = { Text(appGroup.mainApp.displayIdentifier) },
+                navigationIcon = {
+                    AppBackButton(
+                        onClick = dropUnlessResumed { navigator.pop() },
+                    )
+                },
+                scrollBehavior = scrollBehavior,
+            )
         },
         snackbarHost = { SwipeableSnackbarHost(hostState = snackBarHost) },
         containerColor = Color.Transparent,

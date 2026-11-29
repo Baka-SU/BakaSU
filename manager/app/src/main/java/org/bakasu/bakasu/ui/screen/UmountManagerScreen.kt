@@ -29,12 +29,10 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
-import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -53,17 +51,14 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import org.bakasu.bakasu.R
+import org.bakasu.bakasu.ui.component.AppTopAppBar
 import org.bakasu.bakasu.ui.component.ConfirmResult
 import org.bakasu.bakasu.ui.component.SwipeableSnackbarHost
-import org.bakasu.bakasu.ui.component.TopBarScrim
-import org.bakasu.bakasu.ui.component.TopBarTitlePill
 import org.bakasu.bakasu.ui.component.WarningCard
-import org.bakasu.bakasu.ui.component.pillTopAppBarWindowInsets
 import org.bakasu.bakasu.ui.component.rememberConfirmDialog
 import org.bakasu.bakasu.ui.component.settings.AppBackButton
 import org.bakasu.bakasu.ui.component.settings.SettingsBaseWidget
 import org.bakasu.bakasu.ui.component.settings.lazySegmentColumn
-import org.bakasu.bakasu.ui.component.transparentTopAppBarColors
 import org.bakasu.bakasu.ui.navigation.LocalNavigator
 import org.bakasu.bakasu.ui.theme.CardConfig
 import org.bakasu.bakasu.ui.theme.ScreenEdgePadding
@@ -85,7 +80,7 @@ import org.koin.compose.viewmodel.koinViewModel
 fun UmountManagerScreen() {
     val viewModel = koinViewModel<UmountManagerScreenViewModel>()
     val uiState by viewModel.state.collectAsStateWithLifecycle()
-    val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior(rememberTopAppBarState())
+    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     val snackBarHost = LocalSnackbarHost.current
     val scope = rememberCoroutineScope()
     val confirmDialog = rememberConfirmDialog()
@@ -111,26 +106,20 @@ fun UmountManagerScreen() {
     Scaffold(
         contentWindowInsets = adaptiveScaffoldWindowInsets(),
         topBar = {
-            TopBarScrim {
-                TopAppBar(
-                    title = {
-                        TopBarTitlePill {
-                            Text(stringResource(R.string.umount_path_manager))
-                        }
-                    },
-                    navigationIcon = {
-                        val navigator = LocalNavigator.current
-                        AppBackButton(
-                            onClick = {
-                                navigator.pop()
-                            },
-                        )
-                    },
-                    windowInsets = pillTopAppBarWindowInsets(),
-                    scrollBehavior = scrollBehavior,
-                    colors = transparentTopAppBarColors(),
-                )
-            }
+            AppTopAppBar(
+                title = {
+                    Text(stringResource(R.string.umount_path_manager))
+                },
+                navigationIcon = {
+                    val navigator = LocalNavigator.current
+                    AppBackButton(
+                        onClick = {
+                            navigator.pop()
+                        },
+                    )
+                },
+                scrollBehavior = scrollBehavior,
+            )
         },
         floatingActionButton = {
             FloatingActionButton(

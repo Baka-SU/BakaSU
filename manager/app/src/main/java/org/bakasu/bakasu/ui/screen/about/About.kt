@@ -26,7 +26,6 @@ import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
@@ -50,14 +49,11 @@ import androidx.core.content.ContextCompat
 import com.google.accompanist.drawablepainter.rememberDrawablePainter
 import org.bakasu.bakasu.BuildConfig
 import org.bakasu.bakasu.R
-import org.bakasu.bakasu.ui.component.TopBarScrim
-import org.bakasu.bakasu.ui.component.TopBarTitlePill
+import org.bakasu.bakasu.ui.component.AppTopAppBar
 import org.bakasu.bakasu.ui.component.WarningCard
-import org.bakasu.bakasu.ui.component.pillTopAppBarWindowInsets
 import org.bakasu.bakasu.ui.component.settings.AppBackButton
 import org.bakasu.bakasu.ui.component.settings.SegmentedColumn
 import org.bakasu.bakasu.ui.component.settings.SettingsJumpPageWidget
-import org.bakasu.bakasu.ui.component.transparentTopAppBarColors
 import org.bakasu.bakasu.ui.navigation.LocalNavigator
 import org.bakasu.bakasu.ui.navigation.Navigator
 import org.bakasu.bakasu.ui.navigation.Route
@@ -75,30 +71,29 @@ import org.koin.compose.koinInject
 fun AboutScreen() {
     val cardConfig: CardConfig = koinInject()
     val navigator = LocalNavigator.current
-    val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior(rememberTopAppBarState())
+    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(
+        rememberTopAppBarState(
+            initialHeightOffset = -154f,
+            initialHeightOffsetLimit = -154f,
+        ),
+    )
 
     Scaffold(
         contentWindowInsets = adaptiveScaffoldWindowInsets(),
         topBar = {
-            TopBarScrim {
-                TopAppBar(
-                    windowInsets = pillTopAppBarWindowInsets(),
-                    title = {
-                        TopBarTitlePill {
-                            Text(text = stringResource(id = R.string.about))
-                        }
-                    },
-                    scrollBehavior = scrollBehavior,
-                    navigationIcon = {
-                        AppBackButton(
-                            onClick = {
-                                navigator.pop()
-                            },
-                        )
-                    },
-                    colors = transparentTopAppBarColors(),
-                )
-            }
+            AppTopAppBar(
+                title = {
+                    Text(text = stringResource(id = R.string.about))
+                },
+                scrollBehavior = scrollBehavior,
+                navigationIcon = {
+                    AppBackButton(
+                        onClick = {
+                            navigator.pop()
+                        },
+                    )
+                },
+            )
         },
         contentColor = MaterialTheme.colorScheme.onSurface,
         containerColor = Color.Transparent,

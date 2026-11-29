@@ -26,7 +26,6 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
@@ -51,14 +50,11 @@ import com.mikepenz.aboutlibraries.util.withJson
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.bakasu.bakasu.R
-import org.bakasu.bakasu.ui.component.TopBarScrim
-import org.bakasu.bakasu.ui.component.TopBarTitlePill
+import org.bakasu.bakasu.ui.component.AppTopAppBar
 import org.bakasu.bakasu.ui.component.WarningCard
-import org.bakasu.bakasu.ui.component.pillTopAppBarWindowInsets
 import org.bakasu.bakasu.ui.component.settings.AppBackButton
 import org.bakasu.bakasu.ui.component.settings.SettingsBaseWidget
 import org.bakasu.bakasu.ui.component.settings.lazySegmentColumn
-import org.bakasu.bakasu.ui.component.transparentTopAppBarColors
 import org.bakasu.bakasu.ui.navigation.LocalNavigator
 import org.bakasu.bakasu.ui.screen.LabelText
 import org.bakasu.bakasu.ui.theme.CardConfig
@@ -72,7 +68,12 @@ import org.koin.compose.koinInject
 @Composable
 fun OpenSourceLicenseScreen() {
     val navigator = LocalNavigator.current
-    val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior(rememberTopAppBarState())
+    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(
+        rememberTopAppBarState(
+            initialHeightOffset = -154f,
+            initialHeightOffsetLimit = -154f,
+        ),
+    )
 
     // from https://github.com/mikepenz/AboutLibraries#setup
     val context = LocalContext.current
@@ -92,24 +93,18 @@ fun OpenSourceLicenseScreen() {
         containerColor = Color.Transparent,
         contentColor = MaterialTheme.colorScheme.onSurface,
         topBar = {
-            TopBarScrim {
-                TopAppBar(
-                    windowInsets = pillTopAppBarWindowInsets(),
-                    title = {
-                        TopBarTitlePill {
-                            Text(text = stringResource(id = R.string.open_source_license))
-                        }
-                    },
-                    scrollBehavior = scrollBehavior,
-                    navigationIcon = {
-                        AppBackButton(
-                            onClick = { navigator.pop() },
-                            icon = Icons.AutoMirrored.TwoTone.ArrowBack,
-                        )
-                    },
-                    colors = transparentTopAppBarColors(),
-                )
-            }
+            AppTopAppBar(
+                title = {
+                    Text(text = stringResource(id = R.string.open_source_license))
+                },
+                scrollBehavior = scrollBehavior,
+                navigationIcon = {
+                    AppBackButton(
+                        onClick = { navigator.pop() },
+                        icon = Icons.AutoMirrored.TwoTone.ArrowBack,
+                    )
+                },
+            )
         },
     ) { paddingValues ->
         LazyColumn(

@@ -33,14 +33,12 @@ import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.material3.contentColorFor
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
-import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -64,15 +62,12 @@ import androidx.lifecycle.compose.dropUnlessResumed
 import kotlinx.coroutines.launch
 import org.bakasu.bakasu.R
 import org.bakasu.bakasu.domain.model.ProfileTemplate
+import org.bakasu.bakasu.ui.component.AppTopAppBar
 import org.bakasu.bakasu.ui.component.NetworkRefreshContent
 import org.bakasu.bakasu.ui.component.TopBarIconPill
-import org.bakasu.bakasu.ui.component.TopBarScrim
-import org.bakasu.bakasu.ui.component.TopBarTitlePill
-import org.bakasu.bakasu.ui.component.pillTopAppBarWindowInsets
 import org.bakasu.bakasu.ui.component.settings.AppBackButton
 import org.bakasu.bakasu.ui.component.settings.SettingsJumpPageWidget
 import org.bakasu.bakasu.ui.component.settings.lazySegmentColumn
-import org.bakasu.bakasu.ui.component.transparentTopAppBarColors
 import org.bakasu.bakasu.ui.navigation.LocalNavigator
 import org.bakasu.bakasu.ui.navigation.Navigator
 import org.bakasu.bakasu.ui.navigation.Route
@@ -102,7 +97,7 @@ fun AppProfileTemplateScreen() {
     val scope = rememberCoroutineScope()
     var isUserRefreshing by remember { mutableStateOf(false) }
     val scrollBehavior =
-        TopAppBarDefaults.pinnedScrollBehavior(rememberTopAppBarState())
+        TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     val navigator = LocalNavigator.current
     val context = LocalContext.current
     val clipboardManager = context.getSystemService<ClipboardManager>()
@@ -145,6 +140,7 @@ fun AppProfileTemplateScreen() {
     }
 
     LaunchedEffect(Unit) {
+        scrollBehavior.state.heightOffset = scrollBehavior.state.heightOffsetLimit
         navigator.observeResult<Boolean>("template_edit").collect { success ->
             if (success) {
                 navigator.clearResult("template_edit")
@@ -159,31 +155,29 @@ fun AppProfileTemplateScreen() {
 
     Scaffold(
         topBar = {
-            TopBarScrim {
-                TopBar(
-                    onBack = dropUnlessResumed { navigator.pop() },
-                    onSync = {
-                        viewModel.dispatch(TemplateUiAction.Refresh(synchronize = true))
-                    },
-                    onImport = {
-                        val clipboardText =
-                            clipboardManager?.primaryClip?.getItemAt(0)?.text?.toString()
-                        if (clipboardText.isNullOrEmpty()) {
-                            Toast.makeText(
-                                context,
-                                appProfileTemplateImportEmpty,
-                                Toast.LENGTH_SHORT,
-                            ).show()
-                        } else {
-                            viewModel.dispatch(TemplateUiAction.Import(clipboardText))
-                        }
-                    },
-                    onExport = {
-                        viewModel.dispatch(TemplateUiAction.Export)
-                    },
-                    scrollBehavior = scrollBehavior,
-                )
-            }
+            TopBar(
+                onBack = dropUnlessResumed { navigator.pop() },
+                onSync = {
+                    viewModel.dispatch(TemplateUiAction.Refresh(synchronize = true))
+                },
+                onImport = {
+                    val clipboardText =
+                        clipboardManager?.primaryClip?.getItemAt(0)?.text?.toString()
+                    if (clipboardText.isNullOrEmpty()) {
+                        Toast.makeText(
+                            context,
+                            appProfileTemplateImportEmpty,
+                            Toast.LENGTH_SHORT,
+                        ).show()
+                    } else {
+                        viewModel.dispatch(TemplateUiAction.Import(clipboardText))
+                    }
+                },
+                onExport = {
+                    viewModel.dispatch(TemplateUiAction.Export)
+                },
+                scrollBehavior = scrollBehavior,
+            )
         },
         floatingActionButton = {
             ExtendedFloatingActionButton(
@@ -357,13 +351,10 @@ private fun TopBar(
     onExport: () -> Unit = {},
     scrollBehavior: TopAppBarScrollBehavior,
 ) {
-    TopAppBar(
+    AppTopAppBar(
         title = {
-            TopBarTitlePill {
-                Text(stringResource(R.string.settings_profile_template))
-            }
+            Text(stringResource(R.string.settings_profile_template))
         },
-        colors = transparentTopAppBarColors(),
         navigationIcon = {
             AppBackButton(
                 onClick = onBack,
@@ -416,7 +407,6 @@ private fun TopBar(
                 }
             }
         },
-        windowInsets = pillTopAppBarWindowInsets(),
         scrollBehavior = scrollBehavior,
     )
 }

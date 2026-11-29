@@ -41,10 +41,8 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TooltipBox
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberTooltipState
-import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
@@ -75,13 +73,9 @@ import java.io.Serializable
 import kotlin.math.max
 import kotlin.math.min
 import org.bakasu.bakasu.R
+import org.bakasu.bakasu.ui.component.AppTopAppBar
 import org.bakasu.bakasu.ui.component.KeyPointSlider
-import org.bakasu.bakasu.ui.component.TopBarIconEdgeInset
 import org.bakasu.bakasu.ui.component.TopBarIconPill
-import org.bakasu.bakasu.ui.component.TopBarScrim
-import org.bakasu.bakasu.ui.component.TopBarTitlePill
-import org.bakasu.bakasu.ui.component.pillTopAppBarWindowInsets
-import org.bakasu.bakasu.ui.component.transparentTopAppBarColors
 import org.bakasu.bakasu.ui.theme.KernelSUTheme
 import org.bakasu.bakasu.ui.theme.ScreenEdgePadding
 import org.bakasu.bakasu.ui.util.adaptiveScaffoldWindowInsets
@@ -192,8 +186,7 @@ private fun BackgroundCropScreen(
     var loadFailed by remember { mutableStateOf(false) }
     var rotationAngle by remember { mutableFloatStateOf(0f) }
     var cropViewReloadToken by remember { mutableIntStateOf(0) }
-    val topAppBarState = rememberTopAppBarState()
-    val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior(topAppBarState)
+    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
 
     val primaryColor = MaterialTheme.colorScheme.primary.toArgb()
     val onSurfaceColor = MaterialTheme.colorScheme.onSurface.toArgb()
@@ -221,7 +214,7 @@ private fun BackgroundCropScreen(
     }
 
     SideEffect {
-        topAppBarState.contentOffset = 0f
+        scrollBehavior.state.contentOffset = 0f
     }
 
     fun cropCurrentImage() {
@@ -258,49 +251,43 @@ private fun BackgroundCropScreen(
     Scaffold(
         contentWindowInsets = adaptiveScaffoldWindowInsets(),
         topBar = {
-            TopBarScrim {
-                TopAppBar(
-                    title = {
-                        TopBarTitlePill {
-                            Text(stringResource(R.string.background_crop_title))
-                        }
-                    },
-                    navigationIcon = {
-                        CropTooltipIconButton(
-                            modifier = Modifier.padding(start = TopBarIconEdgeInset),
-                            tooltip = stringResource(R.string.cancel),
-                            enabled = !isCropping,
-                            onClick = onCancel,
-                        ) {
-                            Icon(
-                                Icons.TwoTone.Close,
-                                contentDescription = stringResource(R.string.cancel),
-                            )
-                        }
-                    },
-                    actions = {
-                        CropTooltipIconButton(
-                            tooltip = stringResource(R.string.background_crop_reset),
-                            onClick = {
-                                cropView = null
-                                isLoading = true
-                                loadFailed = false
-                                rotationAngle = 0f
-                                cropViewReloadToken++
-                            },
-                            enabled = !isLoading && !isCropping && !loadFailed,
-                        ) {
-                            Icon(
-                                Icons.TwoTone.RestartAlt,
-                                contentDescription = stringResource(R.string.background_crop_reset),
-                            )
-                        }
-                    },
-                    colors = transparentTopAppBarColors(),
-                    windowInsets = pillTopAppBarWindowInsets(),
-                    scrollBehavior = scrollBehavior,
-                )
-            }
+            AppTopAppBar(
+                containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                title = {
+                    Text(stringResource(R.string.background_crop_title))
+                },
+                navigationIcon = {
+                    CropTooltipIconButton(
+                        tooltip = stringResource(R.string.cancel),
+                        enabled = !isCropping,
+                        onClick = onCancel,
+                    ) {
+                        Icon(
+                            Icons.TwoTone.Close,
+                            contentDescription = stringResource(R.string.cancel),
+                        )
+                    }
+                },
+                actions = {
+                    CropTooltipIconButton(
+                        tooltip = stringResource(R.string.background_crop_reset),
+                        onClick = {
+                            cropView = null
+                            isLoading = true
+                            loadFailed = false
+                            rotationAngle = 0f
+                            cropViewReloadToken++
+                        },
+                        enabled = !isLoading && !isCropping && !loadFailed,
+                    ) {
+                        Icon(
+                            Icons.TwoTone.RestartAlt,
+                            contentDescription = stringResource(R.string.background_crop_reset),
+                        )
+                    }
+                },
+                scrollBehavior = scrollBehavior,
+            )
         },
         bottomBar = {
             Surface(
@@ -481,7 +468,6 @@ private fun CropTooltipIconButton(
     tooltip: String,
     enabled: Boolean,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier,
     icon: @Composable () -> Unit,
 ) {
     TooltipBox(
@@ -495,7 +481,6 @@ private fun CropTooltipIconButton(
     ) {
         TopBarIconPill(
             onClick = onClick,
-            modifier = modifier,
             enabled = enabled,
         ) {
             icon()

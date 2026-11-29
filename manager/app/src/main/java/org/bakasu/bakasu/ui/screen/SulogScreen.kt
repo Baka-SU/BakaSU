@@ -74,10 +74,11 @@ import org.bakasu.bakasu.domain.model.SulogEventType
 import org.bakasu.bakasu.domain.model.SulogFile
 import org.bakasu.bakasu.domain.model.toSulogDisplayName
 import org.bakasu.bakasu.ui.component.SearchAppBar
+import org.bakasu.bakasu.ui.component.SearchBar
 import org.bakasu.bakasu.ui.component.TopBarIconPill
-import org.bakasu.bakasu.ui.component.TopBarScrim
 import org.bakasu.bakasu.ui.component.WarningCard
 import org.bakasu.bakasu.ui.component.rememberSearchAppBarScrollBehavior
+import org.bakasu.bakasu.ui.component.rememberSearchBarState
 import org.bakasu.bakasu.ui.component.settings.SettingsBaseWidget
 import org.bakasu.bakasu.ui.component.settings.SettingsChooseWidget
 import org.bakasu.bakasu.ui.component.settings.lazySegmentColumn
@@ -144,7 +145,7 @@ private fun SulogScreenContent(
 ) {
     val cardConfig: CardConfig = koinInject()
     val scrollBehavior = rememberSearchAppBarScrollBehavior(
-        TopAppBarDefaults.pinnedScrollBehavior(rememberTopAppBarState()),
+        TopAppBarDefaults.exitUntilCollapsedScrollBehavior(rememberTopAppBarState()),
     )
     val pullToRefreshState = rememberPullToRefreshState()
     val listState = rememberLazyListState()
@@ -167,16 +168,25 @@ private fun SulogScreenContent(
         )
     }
 
+    val searchPlaceholder = stringResource(R.string.sulog_search_placeholder)
+    val searchBarState = rememberSearchBarState(
+        searchText = localSearchText,
+        onSearchTextChange = {
+            actions.onSearchTextChange(it)
+            scope.launch { searchListState.scrollToItem(0) }
+        },
+        scrollBehavior = scrollBehavior,
+        contentScrolled = {
+            val list = if (state.searchText.isEmpty()) listState else searchListState
+            list.firstVisibleItemIndex > 0 || list.firstVisibleItemScrollOffset > 0
+        },
+    )
+
     Scaffold(
         topBar = {
-            TopBarScrim {
+            Column {
                 SearchAppBar(
                     title = stringResource(R.string.settings_sulog),
-                    searchText = localSearchText,
-                    onSearchTextChange = {
-                        actions.onSearchTextChange(it)
-                        scope.launch { searchListState.scrollToItem(0) }
-                    },
                     onBackClick = actions.onBack,
                     dropdownContent = {
                         TopBarIconPill(onClick = actions.onCleanFile) {
@@ -219,13 +229,10 @@ private fun SulogScreenContent(
                             }
                         }
                     },
-                    scrollBehavior = scrollBehavior,
-                    searchBarPlaceHolderText = stringResource(R.string.sulog_search_placeholder),
-                    contentScrolled = {
-                        val list = if (state.searchText.isEmpty()) listState else searchListState
-                        list.firstVisibleItemIndex > 0 || list.firstVisibleItemScrollOffset > 0
-                    },
+                    state = searchBarState,
+                    searchBarPlaceholder = searchPlaceholder,
                 )
+                SearchBar(state = searchBarState, placeholder = searchPlaceholder)
             }
         },
         contentWindowInsets = adaptiveScaffoldWindowInsets(),

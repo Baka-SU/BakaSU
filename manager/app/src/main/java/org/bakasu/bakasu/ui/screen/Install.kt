@@ -37,10 +37,8 @@ import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.TopAppBarScrollBehavior
-import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -50,6 +48,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -61,14 +60,13 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import org.bakasu.bakasu.R
 import org.bakasu.bakasu.domain.model.LkmSelection
+import org.bakasu.bakasu.ui.component.AppTopAppBar
 import org.bakasu.bakasu.ui.component.DialogHandle
 import org.bakasu.bakasu.ui.component.HorizontalPagerWithInteraction
-import org.bakasu.bakasu.ui.component.TopBarScrim
-import org.bakasu.bakasu.ui.component.TopBarTitlePill
-import org.bakasu.bakasu.ui.component.pillTopAppBarWindowInsets
 import org.bakasu.bakasu.ui.component.rememberConfirmDialog
 import org.bakasu.bakasu.ui.component.rememberCustomDialog
 import org.bakasu.bakasu.ui.component.settings.AppBackButton
@@ -76,12 +74,10 @@ import org.bakasu.bakasu.ui.component.settings.SegmentedColumn
 import org.bakasu.bakasu.ui.component.settings.SettingsBaseWidget
 import org.bakasu.bakasu.ui.component.settings.SettingsChooseDialog
 import org.bakasu.bakasu.ui.component.settings.SettingsChooseWidget
-import org.bakasu.bakasu.ui.component.transparentTopAppBarColors
 import org.bakasu.bakasu.ui.navigation.LocalNavigator
 import org.bakasu.bakasu.ui.navigation.Route
 import org.bakasu.bakasu.ui.rememberMaterial3BlurBackdrop
 import org.bakasu.bakasu.ui.theme.ThemeConfig
-import org.bakasu.bakasu.ui.theme.blurEffect
 import org.bakasu.bakasu.ui.theme.blurSource
 import org.bakasu.bakasu.ui.util.LocalBlurState
 import org.bakasu.bakasu.ui.util.adaptiveScaffoldWindowInsets
@@ -128,20 +124,21 @@ fun InstallScreen(
         }
     }
 
-    val scrollBehavior =
-        TopAppBarDefaults.pinnedScrollBehavior(rememberTopAppBarState())
+    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+    LaunchedEffect(scrollBehavior) {
+        val collapsedOffset = snapshotFlow { scrollBehavior.state.heightOffsetLimit }.first { it < 0f }
+        scrollBehavior.state.heightOffset = collapsedOffset
+    }
 
     Scaffold(
         contentWindowInsets = adaptiveScaffoldWindowInsets(),
         topBar = {
-            TopBarScrim {
-                TopBar(
-                    onBack = { navigator.pop() },
-                    scrollBehavior = scrollBehavior,
-                    selectedTab = pagerState.currentPage,
-                    onTabSelected = { scope.launch { pagerState.animateScrollToPage(it) } },
-                )
-            }
+            TopBar(
+                onBack = { navigator.pop() },
+                scrollBehavior = scrollBehavior,
+                selectedTab = pagerState.currentPage,
+                onTabSelected = { scope.launch { pagerState.animateScrollToPage(it) } },
+            )
         },
         containerColor = Color.Transparent,
         contentColor = MaterialTheme.colorScheme.onSurface,
@@ -788,47 +785,38 @@ private fun TopBar(
     selectedTab: Int,
     onTabSelected: (Int) -> Unit,
 ) {
-    // The scrim behind the bar covers the title row, so this column paints nothing - a blur
-    // here would lay a second full-width rectangle over it. The tab row sits past where the
-    // scrim has faded out, so it carries its own backdrop instead.
-    Column {
-        TopAppBar(
-            title = {
-                TopBarTitlePill {
-                    Text(stringResource(R.string.install))
-                }
-            },
-            colors = transparentTopAppBarColors(),
-            navigationIcon = {
-                AppBackButton(
-                    onClick = onBack,
+    AppTopAppBar(
+        containerColor = Color.Transparent,
+        title = {
+            Text(stringResource(R.string.install))
+        },
+        navigationIcon = {
+            AppBackButton(
+                onClick = onBack,
+            )
+        },
+        scrollBehavior = scrollBehavior,
+        belowBar = {
+            PrimaryTabRow(
+                selectedTabIndex = selectedTab.coerceAtMost(1),
+                containerColor = Color.Transparent,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Tab(
+                    selected = selectedTab == 0,
+                    onClick = { onTabSelected(0) },
+                    unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                    text = { Text(stringResource(R.string.Lkm_install_methods)) },
                 )
-            },
-            windowInsets = pillTopAppBarWindowInsets(),
-            scrollBehavior = scrollBehavior,
-        )
-
-        PrimaryTabRow(
-            selectedTabIndex = selectedTab.coerceAtMost(1),
-            containerColor = Color.Transparent,
-            modifier = Modifier
-                .fillMaxWidth()
-                .blurEffect(),
-        ) {
-            Tab(
-                selected = selectedTab == 0,
-                onClick = { onTabSelected(0) },
-                unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                text = { Text(stringResource(R.string.Lkm_install_methods)) },
-            )
-            Tab(
-                selected = selectedTab == 1,
-                onClick = { onTabSelected(1) },
-                unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                text = { Text(stringResource(R.string.GKI_install_methods)) },
-            )
-        }
-    }
+                Tab(
+                    selected = selectedTab == 1,
+                    onClick = { onTabSelected(1) },
+                    unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                    text = { Text(stringResource(R.string.GKI_install_methods)) },
+                )
+            }
+        },
+    )
 }
 
 private fun isKoFile(context: Context, uri: Uri): Boolean {

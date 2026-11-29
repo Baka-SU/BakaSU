@@ -25,7 +25,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.material3.rememberTopAppBarState
@@ -76,22 +75,25 @@ fun FlashOutputScreen(
     val savedTemplate = stringResource(R.string.log_saved)
     val scope = rememberCoroutineScope()
     val scrollState = rememberScrollState()
-    val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior(rememberTopAppBarState())
+    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(
+        rememberTopAppBarState(
+            initialHeightOffset = -154f,
+            initialHeightOffsetLimit = -154f,
+        ),
+    )
     val canGoBack = state.status != FlashingStatus.FLASHING
     val cardBackgroundEnabled = cardConfig.flashCardBackgroundEnabled
 
     Scaffold(
         topBar = {
-            TopBarScrim {
-                FlashOutputTopBar(state.status, state.successTitleRes, { if (canGoBack) onBack() }, {
-                    scope.launch {
-                        val date = SimpleDateFormat("yyyy-MM-dd-HH-mm-ss", Locale.getDefault()).format(Date())
-                        val file = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "${logFilePrefix}_$date.log")
-                        file.writeText(logContent)
-                        snackbarHost.showReplacingSnackbar(savedTemplate.format(file.absolutePath))
-                    }
-                }, scrollBehavior)
-            }
+            FlashOutputTopBar(state.status, state.successTitleRes, { if (canGoBack) onBack() }, {
+                scope.launch {
+                    val date = SimpleDateFormat("yyyy-MM-dd-HH-mm-ss", Locale.getDefault()).format(Date())
+                    val file = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "${logFilePrefix}_$date.log")
+                    file.writeText(logContent)
+                    snackbarHost.showReplacingSnackbar(savedTemplate.format(file.absolutePath))
+                }
+            }, scrollBehavior)
         },
         floatingActionButton = {
             if (state.showReboot) {
@@ -210,19 +212,15 @@ private fun FlashOutputTopBar(
     } else {
         status.resId
     }
-    TopAppBar(
+    AppTopAppBar(
         title = {
-            TopBarTitlePill {
-                Text(
-                    stringResource(titleRes),
-                    color = color,
-                )
-            }
+            Text(
+                stringResource(titleRes),
+                color = color,
+            )
         },
         navigationIcon = { AppBackButton(onClick = onBack) },
         actions = { TopBarIconPill(onClick = onSave) { Icon(Icons.TwoTone.Save, stringResource(R.string.save_log)) } },
-        colors = transparentTopAppBarColors(),
-        windowInsets = pillTopAppBarWindowInsets(),
         scrollBehavior = scrollBehavior,
     )
 }

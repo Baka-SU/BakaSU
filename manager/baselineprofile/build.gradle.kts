@@ -6,6 +6,7 @@ plugins {
 }
 
 val androidCompileSdkVersion = rootProject.extra["androidCompileSdkVersion"] as Int
+val androidCompileSdkMinorVersion = rootProject.extra["androidCompileSdkMinorVersion"] as Int
 val androidMinSdkVersion = rootProject.extra["androidMinSdkVersion"] as Int
 val androidTargetSdkVersion = rootProject.extra["androidTargetSdkVersion"] as Int
 val androidSourceCompatibility = rootProject.extra["androidSourceCompatibility"] as JavaVersion
@@ -13,7 +14,11 @@ val androidTargetCompatibility = rootProject.extra["androidTargetCompatibility"]
 
 android {
     namespace = "org.bakasu.bakasu.baselineprofile"
-    compileSdk = androidCompileSdkVersion
+    compileSdk {
+        version = release(androidCompileSdkVersion) {
+            minorApiLevel = androidCompileSdkMinorVersion
+        }
+    }
 
     defaultConfig {
         minSdk = androidMinSdkVersion

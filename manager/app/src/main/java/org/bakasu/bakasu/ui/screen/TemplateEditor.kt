@@ -17,10 +17,8 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.TopAppBarScrollBehavior
-import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -48,16 +46,13 @@ import org.bakasu.bakasu.domain.model.AppProfile
 import org.bakasu.bakasu.domain.model.ProfileTemplate
 import org.bakasu.bakasu.toRawFlags
 import org.bakasu.bakasu.toRootProfileFlags
+import org.bakasu.bakasu.ui.component.AppTopAppBar
 import org.bakasu.bakasu.ui.component.NetworkRefreshContent
 import org.bakasu.bakasu.ui.component.TopBarIconPill
-import org.bakasu.bakasu.ui.component.TopBarScrim
-import org.bakasu.bakasu.ui.component.TopBarTitlePill
-import org.bakasu.bakasu.ui.component.pillTopAppBarWindowInsets
 import org.bakasu.bakasu.ui.component.profile.rootProfileConfig
 import org.bakasu.bakasu.ui.component.settings.AppBackButton
 import org.bakasu.bakasu.ui.component.settings.SegmentedColumn
 import org.bakasu.bakasu.ui.component.settings.SettingsTextFieldWidget
-import org.bakasu.bakasu.ui.component.transparentTopAppBarColors
 import org.bakasu.bakasu.ui.navigation.LocalNavigator
 import org.bakasu.bakasu.ui.theme.blurEffect
 import org.bakasu.bakasu.ui.theme.blurSource
@@ -89,9 +84,11 @@ fun TemplateEditorScreen(
     val context = LocalContext.current
     val saveTemplateFailed = stringResource(id = R.string.app_profile_template_save_failed)
 
-    val scrollBehavior =
-        TopAppBarDefaults.pinnedScrollBehavior(rememberTopAppBarState())
+    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
 
+    LaunchedEffect(Unit) {
+        scrollBehavior.state.heightOffset = scrollBehavior.state.heightOffsetLimit
+    }
     LaunchedEffect(viewModel) {
         viewModel.events.collectLatest { event ->
             when (event) {
@@ -110,38 +107,36 @@ fun TemplateEditorScreen(
 
     Scaffold(
         topBar = {
-            TopBarScrim {
-                val author =
-                    if (template.author.isNotEmpty()) "@${template.author}" else ""
-                val readOnlyHint = if (readOnly) {
-                    " - ${stringResource(id = R.string.app_profile_template_readonly)}"
-                } else {
-                    ""
-                }
-                val titleSummary = "${template.id}$author$readOnlyHint"
-
-                TopBar(
-                    title = if (isCreation) {
-                        stringResource(R.string.app_profile_template_create)
-                    } else if (readOnly) {
-                        stringResource(R.string.app_profile_template_view)
-                    } else {
-                        stringResource(R.string.app_profile_template_edit)
-                    },
-                    readOnly = readOnly,
-                    summary = titleSummary,
-                    onBack = dropUnlessResumed {
-                        if (readOnly) navigator.pop() else navigator.setResult("template_edit", true)
-                    },
-                    onDelete = {
-                        viewModel.dispatch(TemplateEditorUiAction.Delete)
-                    },
-                    onSave = {
-                        viewModel.dispatch(TemplateEditorUiAction.Save)
-                    },
-                    scrollBehavior = scrollBehavior,
-                )
+            val author =
+                if (template.author.isNotEmpty()) "@${template.author}" else ""
+            val readOnlyHint = if (readOnly) {
+                " - ${stringResource(id = R.string.app_profile_template_readonly)}"
+            } else {
+                ""
             }
+            val titleSummary = "${template.id}$author$readOnlyHint"
+
+            TopBar(
+                title = if (isCreation) {
+                    stringResource(R.string.app_profile_template_create)
+                } else if (readOnly) {
+                    stringResource(R.string.app_profile_template_view)
+                } else {
+                    stringResource(R.string.app_profile_template_edit)
+                },
+                readOnly = readOnly,
+                summary = titleSummary,
+                onBack = dropUnlessResumed {
+                    if (readOnly) navigator.pop() else navigator.setResult("template_edit", true)
+                },
+                onDelete = {
+                    viewModel.dispatch(TemplateEditorUiAction.Delete)
+                },
+                onSave = {
+                    viewModel.dispatch(TemplateEditorUiAction.Save)
+                },
+                scrollBehavior = scrollBehavior,
+            )
         },
         contentWindowInsets = adaptiveScaffoldWindowInsets(),
         containerColor = Color.Transparent,
@@ -298,20 +293,17 @@ private fun TopBar(
     onSave: () -> Unit = {},
     scrollBehavior: TopAppBarScrollBehavior,
 ) {
-    TopAppBar(
+    AppTopAppBar(
+        containerColor = Color.Transparent,
         title = {
-            TopBarTitlePill {
-                Text(
-                    text = title,
-                )
-            }
+            Text(
+                text = title,
+            )
         },
-        subtitle = {
-            if (summary.isNotEmpty()) {
-                Text(
-                    text = summary,
-                )
-            }
+        subtitle = if (summary.isNotEmpty()) {
+            { Text(summary) }
+        } else {
+            null
         },
         navigationIcon = {
             AppBackButton(
@@ -320,7 +312,7 @@ private fun TopBar(
         },
         actions = {
             if (readOnly) {
-                return@TopAppBar
+                return@AppTopAppBar
             }
             TopBarIconPill(onClick = onDelete) {
                 Icon(
@@ -335,8 +327,6 @@ private fun TopBar(
                 )
             }
         },
-        colors = transparentTopAppBarColors(),
-        windowInsets = pillTopAppBarWindowInsets(),
         scrollBehavior = scrollBehavior,
     )
 }

@@ -62,9 +62,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -94,11 +92,10 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import org.bakasu.bakasu.R
 import org.bakasu.bakasu.domain.model.availablePaletteStyles
+import org.bakasu.bakasu.ui.component.AppTopAppBar
 import org.bakasu.bakasu.ui.component.ConfirmResult
 import org.bakasu.bakasu.ui.component.KeyPointSlider
-import org.bakasu.bakasu.ui.component.TopBarScrim
-import org.bakasu.bakasu.ui.component.TopBarTitlePill
-import org.bakasu.bakasu.ui.component.pillTopAppBarWindowInsets
+import org.bakasu.bakasu.ui.component.rememberCollapsedTopAppBarState
 import org.bakasu.bakasu.ui.component.rememberConfirmDialog
 import org.bakasu.bakasu.ui.component.settings.AppBackButton
 import org.bakasu.bakasu.ui.component.settings.SegmentedColumn
@@ -108,7 +105,6 @@ import org.bakasu.bakasu.ui.component.settings.SettingsChooseDialog
 import org.bakasu.bakasu.ui.component.settings.SettingsChooseWidget
 import org.bakasu.bakasu.ui.component.settings.SettingsJumpPageWidget
 import org.bakasu.bakasu.ui.component.settings.SettingsSwitchWidget
-import org.bakasu.bakasu.ui.component.transparentTopAppBarColors
 import org.bakasu.bakasu.ui.navigation.LocalNavigator
 import org.bakasu.bakasu.ui.screen.themeSettings.component.LanguageSelectionDialog
 import org.bakasu.bakasu.ui.screen.themeSettings.component.ThemeSettingsDialogs
@@ -117,7 +113,7 @@ import org.bakasu.bakasu.ui.theme.BackgroundManager
 import org.bakasu.bakasu.ui.theme.BottomBarStyle
 import org.bakasu.bakasu.ui.theme.CardConfig
 import org.bakasu.bakasu.ui.theme.ThemeConfig
-import org.bakasu.bakasu.ui.theme.blurEffect
+import org.bakasu.bakasu.ui.theme.TopBarBlurRadiusRange
 import org.bakasu.bakasu.ui.theme.blurSource
 import org.bakasu.bakasu.ui.util.adaptiveScaffoldWindowInsets
 import org.bakasu.bakasu.ui.viewmodel.HomeUiAction
@@ -146,8 +142,7 @@ fun ThemeSettingsScreen(
     settingsViewModel: SettingsViewModel,
 ) {
     // 顶部滚动行为
-    val topAppBarState = rememberTopAppBarState()
-    val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior(topAppBarState)
+    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(rememberCollapsedTopAppBarState())
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
     // 创建设置状态管理器
@@ -298,27 +293,21 @@ fun ThemeSettingsScreen(
         contentWindowInsets = adaptiveScaffoldWindowInsets(),
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
-            TopBarScrim {
-                TopAppBar(
-                    title = {
-                        TopBarTitlePill {
-                            Text(
-                                text = stringResource(R.string.theme_settings),
-                            )
-                        }
-                    },
-                    navigationIcon = {
-                        AppBackButton(
-                            onClick = {
-                                navigator.pop()
-                            },
-                        )
-                    },
-                    colors = transparentTopAppBarColors(),
-                    windowInsets = pillTopAppBarWindowInsets(),
-                    scrollBehavior = scrollBehavior,
-                )
-            }
+            AppTopAppBar(
+                title = {
+                    Text(
+                        text = stringResource(R.string.theme_settings),
+                    )
+                },
+                navigationIcon = {
+                    AppBackButton(
+                        onClick = {
+                            navigator.pop()
+                        },
+                    )
+                },
+                scrollBehavior = scrollBehavior,
+            )
         },
         containerColor = Color.Transparent,
         contentColor = MaterialTheme.colorScheme.onSurface,
@@ -336,6 +325,14 @@ fun ThemeSettingsScreen(
             item {
                 // 外观设置
                 AppearanceSettings(
+                    state = settingsState,
+                    viewModel = settingsViewModel,
+                    coroutineScope = coroutineScope,
+                )
+            }
+
+            item {
+                CustomBackgroundSection(
                     state = settingsState,
                     viewModel = settingsViewModel,
                     pickImageLauncher = pickImageLauncher,
@@ -497,7 +494,6 @@ fun PredictiveBackAnimationDirectionWidget(
 private fun AppearanceSettings(
     state: SettingsUiState,
     viewModel: SettingsViewModel,
-    pickImageLauncher: ManagedActivityResultLauncher<String, Uri?>,
     coroutineScope: CoroutineScope,
 ) {
     val themeConfig: ThemeConfig = koinInject()
@@ -652,7 +648,19 @@ private fun AppearanceSettings(
                 },
             )
         }
+    }
+}
 
+@Composable
+private fun CustomBackgroundSection(
+    state: SettingsUiState,
+    viewModel: SettingsViewModel,
+    pickImageLauncher: ManagedActivityResultLauncher<String, Uri?>,
+    coroutineScope: CoroutineScope,
+) {
+    val themeConfig: ThemeConfig = koinInject()
+    val backgroundManager: BackgroundManager = koinInject()
+    SegmentedColumn(title = stringResource(R.string.settings_custom_background)) {
         expandableItem(
             expanded = state.isCustomBackgroundEnabled,
             topContent = {
@@ -672,6 +680,38 @@ private fun AppearanceSettings(
                 )
             },
         )
+
+        item {
+            SettingsSwitchWidget(
+                icon = Icons.TwoTone.BlurOn,
+                title = stringResource(R.string.settings_enable_glass_top_app_bar),
+                description = stringResource(R.string.settings_enable_glass_top_app_bar_summary),
+                enabled = themeConfig.canEnableGlassTopAppBar,
+                checked = themeConfig.isGlassTopAppBarEnabled,
+                onCheckedChange = backgroundManager::saveGlassTopAppBarEnabled,
+            )
+        }
+
+        item(visible = themeConfig.isGlassTopAppBarEnabled) {
+            val radius = themeConfig.topBarBlurRadius
+            SettingsBaseWidget(
+                icon = Icons.TwoTone.BlurOn,
+                title = stringResource(R.string.settings_top_bar_blur_radius),
+                descriptionColumnContent = {
+                    KeyPointSlider(
+                        value = radius.toFloat(),
+                        onValueChange = { backgroundManager.updateTopBarBlurRadius(it.roundToInt()) },
+                        onValueChangeFinished = backgroundManager::saveTopBarBlurRadius,
+                        valueRange = TopBarBlurRadiusRange.first.toFloat()..TopBarBlurRadiusRange.last.toFloat(),
+                    )
+                },
+            ) {
+                Text(
+                    text = stringResource(R.string.settings_top_bar_blur_radius_value, radius),
+                    style = MaterialTheme.typography.labelMediumEmphasized,
+                )
+            }
+        }
 
         item(topPadding = 1.dp) {
             // 刷写/输出界面卡片背景。启用自定义背景后强制开启，避免日志文字压在背景图上。

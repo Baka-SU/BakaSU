@@ -108,13 +108,14 @@ import org.bakasu.bakasu.ui.component.CatalogCard
 import org.bakasu.bakasu.ui.component.NetworkRefreshContent
 import org.bakasu.bakasu.ui.component.RepositoryEmptyContent
 import org.bakasu.bakasu.ui.component.SearchAppBar
+import org.bakasu.bakasu.ui.component.SearchBar
 import org.bakasu.bakasu.ui.component.SwipeableSnackbarHost
 import org.bakasu.bakasu.ui.component.TopBarIconPill
-import org.bakasu.bakasu.ui.component.TopBarScrim
 import org.bakasu.bakasu.ui.component.moduleAssetDetails
 import org.bakasu.bakasu.ui.component.rememberCustomDialog
 import org.bakasu.bakasu.ui.component.rememberRepositoryInstallDialog
 import org.bakasu.bakasu.ui.component.rememberSearchAppBarScrollBehavior
+import org.bakasu.bakasu.ui.component.rememberSearchBarState
 import org.bakasu.bakasu.ui.component.repositoryErrorText
 import org.bakasu.bakasu.ui.component.settings.SegmentedColumn
 import org.bakasu.bakasu.ui.component.settings.SettingsBaseWidget
@@ -157,7 +158,7 @@ fun ModuleRepoScreen(repositoryUrl: String? = null) {
     val snackBarHost = LocalSnackbarHost.current
     val topAppBarState = rememberTopAppBarState()
     val scrollBehavior = rememberSearchAppBarScrollBehavior(
-        TopAppBarDefaults.pinnedScrollBehavior(topAppBarState),
+        TopAppBarDefaults.exitUntilCollapsedScrollBehavior(topAppBarState),
     )
     val moduleListState = key(uiState.repositoryUrl, uiState.sortStargazerCountFirst, uiState.search) {
         rememberLazyListState()
@@ -231,14 +232,24 @@ fun ModuleRepoScreen(repositoryUrl: String? = null) {
         viewModel.refresh(force = false)
     }
 
+    val searchPlaceholder = stringResource(R.string.search_modules)
+    val searchBarState = rememberSearchBarState(
+        searchText = uiState.search,
+        onSearchTextChange = { query ->
+            viewModel.dispatch(ModuleRepoUiAction.Search(query))
+        },
+        scrollBehavior = scrollBehavior,
+        preserveStateOnNavigation = true,
+        searchContext = uiState.repositoryUrl,
+    )
+
     Scaffold(
         topBar = {
-            TopBarScrim {
+            Column {
                 SearchAppBar(
                     title = stringResource(R.string.module_repo),
-                    searchText = uiState.search,
-                    onSearchTextChange = { query ->
-                        viewModel.dispatch(ModuleRepoUiAction.Search(query))
+                    onBackClick = {
+                        navigator.pop()
                     },
                     dropdownContent = {
                         ModuleRepositorySelector(
@@ -262,14 +273,10 @@ fun ModuleRepoScreen(repositoryUrl: String? = null) {
                             )
                         }
                     },
-                    onBackClick = {
-                        navigator.pop()
-                    },
-                    scrollBehavior = scrollBehavior,
-                    searchBarPlaceHolderText = stringResource(R.string.search_modules),
-                    preserveStateOnNavigation = true,
-                    searchContext = uiState.repositoryUrl,
+                    state = searchBarState,
+                    searchBarPlaceholder = searchPlaceholder,
                 )
+                SearchBar(state = searchBarState, placeholder = searchPlaceholder)
             }
         },
         containerColor = Color.Transparent,

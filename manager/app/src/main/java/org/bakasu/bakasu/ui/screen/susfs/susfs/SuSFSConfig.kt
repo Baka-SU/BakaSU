@@ -21,12 +21,10 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRowDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
-import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -43,13 +41,11 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import org.bakasu.bakasu.R
+import org.bakasu.bakasu.ui.component.AppTopAppBar
 import org.bakasu.bakasu.ui.component.HorizontalPagerWithInteraction
 import org.bakasu.bakasu.ui.component.SwipeableSnackbarHost
-import org.bakasu.bakasu.ui.component.TopBarScrim
-import org.bakasu.bakasu.ui.component.TopBarTitlePill
-import org.bakasu.bakasu.ui.component.pillTopAppBarWindowInsets
+import org.bakasu.bakasu.ui.component.appTopAppBarContainerColor
 import org.bakasu.bakasu.ui.component.settings.AppBackButton
-import org.bakasu.bakasu.ui.component.transparentTopAppBarColors
 import org.bakasu.bakasu.ui.navigation.LocalNavigator
 import org.bakasu.bakasu.ui.screen.susfs.subpages.OpenRedirectTab
 import org.bakasu.bakasu.ui.screen.susfs.subpages.PriorityUidFilterTab
@@ -59,9 +55,6 @@ import org.bakasu.bakasu.ui.screen.susfs.subpages.SusKstatTab
 import org.bakasu.bakasu.ui.screen.susfs.subpages.SusMapTab
 import org.bakasu.bakasu.ui.screen.susfs.subpages.SusPathTab
 import org.bakasu.bakasu.ui.screen.susfs.subpages.SusPathUidFilterTab
-import org.bakasu.bakasu.ui.theme.CardConfig
-import org.bakasu.bakasu.ui.theme.ThemeConfig
-import org.bakasu.bakasu.ui.theme.blurEffect
 import org.bakasu.bakasu.ui.theme.blurSource
 import org.bakasu.bakasu.ui.util.ActivityResumeEffect
 import org.bakasu.bakasu.ui.util.LocalSnackbarHost
@@ -71,7 +64,6 @@ import org.bakasu.bakasu.ui.viewmodel.SuSFSUiAction
 import org.bakasu.bakasu.ui.viewmodel.SuSFSUiEvent
 import org.bakasu.bakasu.ui.viewmodel.SuSFSViewModel
 import org.bakasu.bakasu.ui.viewmodel.awaitSuSFSBoolean
-import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 
 private class SuSFSConfigSubpage(
@@ -83,16 +75,13 @@ private class SuSFSConfigSubpage(
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun SuSFSConfigScreen() {
-    val themeConfig: ThemeConfig = koinInject()
-    val cardConfig: CardConfig = koinInject()
     val configHelper = koinViewModel<SuSFSViewModel>()
     val navigator = LocalNavigator.current
     val snackBarHost = LocalSnackbarHost.current
-    val topAppBarState = rememberTopAppBarState()
     val coroutineScope = rememberCoroutineScope()
     var isRefreshing by remember { mutableStateOf(false) }
     var configEnabled by remember { mutableStateOf<Boolean?>(null) }
-    val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior(topAppBarState)
+    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     val operationFailedMsg = stringResource(R.string.susfs_operation_failed)
     val pullRefreshState = rememberPullToRefreshState()
     val refreshCoordinator = remember(coroutineScope, configHelper) {
@@ -251,42 +240,25 @@ fun SuSFSConfigScreen() {
 
     Scaffold(
         topBar = {
-            TopBarScrim {
-                // The scrim covers the title row, so this column paints nothing - a blur here
-                // would lay a second full-width rectangle over it. The tab row sits past where
-                // the scrim has faded out, so it carries its own backdrop instead.
-                Column {
-                    TopAppBar(
-                        title = {
-                            TopBarTitlePill {
-                                Text(stringResource(R.string.susfs_config_title))
-                            }
+            AppTopAppBar(
+                title = {
+                    Text(stringResource(R.string.susfs_config_title))
+                },
+                scrollBehavior = scrollBehavior,
+                navigationIcon = {
+                    AppBackButton(
+                        onClick = {
+                            navigator.pop()
                         },
-                        scrollBehavior = scrollBehavior,
-                        navigationIcon = {
-                            AppBackButton(
-                                onClick = {
-                                    navigator.pop()
-                                },
-                            )
-                        },
-                        colors = transparentTopAppBarColors(),
-                        windowInsets = pillTopAppBarWindowInsets(),
                     )
-
+                },
+                belowBar = {
                     PrimaryScrollableTabRow(
                         selectedTabIndex = selectedTabIndex,
-                        containerColor =
-                            if (themeConfig.isEnableBlur) {
-                                Color.Transparent
-                            } else {
-                                MaterialTheme.colorScheme.surfaceContainer.copy(cardConfig.cardAlpha)
-                            },
+                        containerColor = appTopAppBarContainerColor(),
                         edgePadding = 0.dp,
                         minTabWidth = 0.dp,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .blurEffect(),
+                        modifier = Modifier.fillMaxWidth(),
                     ) {
                         subpages.forEachIndexed { index, subpage ->
                             val tabVisible = !subpage.requirePersist || configEnabled == true
@@ -311,14 +283,13 @@ fun SuSFSConfigScreen() {
                             }
                         }
                     }
-
-                    BackHandler(
-                        enabled = pagerState.currentPage != defaultPage,
-                    ) {
-                        coroutineScope.launch {
-                            pagerState.animateScrollToPage(defaultPage)
-                        }
-                    }
+                },
+            )
+            BackHandler(
+                enabled = pagerState.currentPage != defaultPage,
+            ) {
+                coroutineScope.launch {
+                    pagerState.animateScrollToPage(defaultPage)
                 }
             }
         },

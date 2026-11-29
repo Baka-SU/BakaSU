@@ -40,7 +40,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
@@ -89,27 +88,24 @@ import org.bakasu.bakasu.domain.model.documentPolicy
 import org.bakasu.bakasu.domain.usecase.GetLastScriptRunUseCase
 import org.bakasu.bakasu.domain.usecase.ObserveAssetDownloadUseCase
 import org.bakasu.bakasu.ui.activity.PermissionRequestInterface
+import org.bakasu.bakasu.ui.component.AppTopAppBar
 import org.bakasu.bakasu.ui.component.CatalogCard
 import org.bakasu.bakasu.ui.component.GithubMarkdown
 import org.bakasu.bakasu.ui.component.HorizontalPagerWithInteraction
 import org.bakasu.bakasu.ui.component.SwipeableSnackbarHost
 import org.bakasu.bakasu.ui.component.TopBarIconPill
-import org.bakasu.bakasu.ui.component.TopBarScrim
-import org.bakasu.bakasu.ui.component.TopBarTitlePill
 import org.bakasu.bakasu.ui.component.WarningCard
+import org.bakasu.bakasu.ui.component.appTopAppBarContainerColor
 import org.bakasu.bakasu.ui.component.moduleAssetDetails
-import org.bakasu.bakasu.ui.component.pillTopAppBarWindowInsets
 import org.bakasu.bakasu.ui.component.rememberRepositoryInstallDialog
 import org.bakasu.bakasu.ui.component.repositoryErrorText
 import org.bakasu.bakasu.ui.component.scriptLastRunText
 import org.bakasu.bakasu.ui.component.settings.AppBackButton
 import org.bakasu.bakasu.ui.component.settings.SettingsBaseWidget
 import org.bakasu.bakasu.ui.component.settings.lazySegmentColumn
-import org.bakasu.bakasu.ui.component.transparentTopAppBarColors
 import org.bakasu.bakasu.ui.navigation.LocalNavigator
 import org.bakasu.bakasu.ui.navigation.Navigator
 import org.bakasu.bakasu.ui.navigation.Route
-import org.bakasu.bakasu.ui.theme.blurEffect
 import org.bakasu.bakasu.ui.theme.blurSource
 import org.bakasu.bakasu.ui.util.LocalPermissionRequestInterface
 import org.bakasu.bakasu.ui.util.LocalSnackbarHost
@@ -141,27 +137,26 @@ fun OnlineModuleDetailScreen(
     val module = state.module
     if (module == null) {
         val navigator = LocalNavigator.current
-        val scroll = TopAppBarDefaults.pinnedScrollBehavior(rememberTopAppBarState())
+        val scroll = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(
+            rememberTopAppBarState(
+                initialHeightOffset = -154f,
+                initialHeightOffsetLimit = -154f,
+            ),
+        )
         Scaffold(
             modifier = Modifier.nestedScroll(scroll.nestedScrollConnection),
             topBar = {
-                TopBarScrim {
-                    TopAppBar(
-                        title = {
-                            TopBarTitlePill {
-                                Text(
-                                    stringResource(R.string.module_repo),
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                            }
-                        },
-                        navigationIcon = { AppBackButton(onClick = { navigator.pop() }) },
-                        windowInsets = pillTopAppBarWindowInsets(),
-                        scrollBehavior = scroll,
-                        colors = transparentTopAppBarColors(),
-                    )
-                }
+                AppTopAppBar(
+                    title = {
+                        Text(
+                            stringResource(R.string.module_repo),
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    },
+                    navigationIcon = { AppBackButton(onClick = { navigator.pop() }) },
+                    scrollBehavior = scroll,
+                )
             },
             containerColor = Color.Transparent,
             contentColor = MaterialTheme.colorScheme.onSurface,
@@ -199,7 +194,12 @@ private fun OnlineModuleDetailContent(module: CatalogModule, viewModel: ModuleDe
     val tabTitles = listOf(stringResource(R.string.readme), stringResource(R.string.release), stringResource(R.string.info))
     val uriHandler = LocalUriHandler.current
     val pagerState = rememberPagerState(pageCount = { tabTitles.size })
-    val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior(rememberTopAppBarState())
+    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(
+        rememberTopAppBarState(
+            initialHeightOffset = -154f,
+            initialHeightOffsetLimit = -154f,
+        ),
+    )
 
     BackHandler(pagerState.currentPage != 0) {
         coroutineScope.launch { pagerState.animateScrollToPage(0) }
@@ -208,40 +208,29 @@ private fun OnlineModuleDetailContent(module: CatalogModule, viewModel: ModuleDe
     Scaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
-            // The scrim covers the title row, so this column paints nothing - a blur or tint
-            // here would lay a second full-width rectangle over it. The tab row sits past where
-            // the scrim has faded out, so it carries its own backdrop instead.
-            TopBarScrim {
-                Column {
-                    TopAppBar(
-                        title = {
-                            TopBarTitlePill {
-                                Text(
-                                    text = module.moduleName,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                            }
-                        },
-                        navigationIcon = { AppBackButton(onClick = { navigator.pop() }) },
-                        actions = {
-                            TopBarIconPill(onClick = { uriHandler.openUri(module.pageUrl) }) {
-                                Icon(
-                                    imageVector = Icons.TwoTone.OpenInBrowser,
-                                    contentDescription = stringResource(R.string.open_module_home_page),
-                                )
-                            }
-                        },
-                        windowInsets = pillTopAppBarWindowInsets(),
-                        scrollBehavior = scrollBehavior,
-                        colors = transparentTopAppBarColors(),
+            AppTopAppBar(
+                title = {
+                    Text(
+                        text = module.moduleName,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
                     )
+                },
+                navigationIcon = { AppBackButton(onClick = { navigator.pop() }) },
+                actions = {
+                    TopBarIconPill(onClick = { uriHandler.openUri(module.pageUrl) }) {
+                        Icon(
+                            imageVector = Icons.TwoTone.OpenInBrowser,
+                            contentDescription = stringResource(R.string.open_module_home_page),
+                        )
+                    }
+                },
+                scrollBehavior = scrollBehavior,
+                belowBar = {
                     PrimaryTabRow(
                         selectedTabIndex = pagerState.currentPage,
-                        containerColor = Color.Transparent,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .blurEffect(),
+                        containerColor = appTopAppBarContainerColor(),
+                        modifier = Modifier.fillMaxWidth(),
                     ) {
                         tabTitles.forEachIndexed { index, title ->
                             Tab(
@@ -252,8 +241,8 @@ private fun OnlineModuleDetailContent(module: CatalogModule, viewModel: ModuleDe
                             )
                         }
                     }
-                }
-            }
+                },
+            )
         },
         containerColor = Color.Transparent,
         contentColor = MaterialTheme.colorScheme.onSurface,

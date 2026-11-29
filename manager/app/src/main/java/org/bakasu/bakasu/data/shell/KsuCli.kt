@@ -674,9 +674,9 @@ class KsuCliRepository(context: Context) {
             }
 
             val prop = Properties()
-            prop.load(metaModuleProp.newInputStream())
+            metaModuleProp.newInputStream().use { prop.load(it) }
 
-            val name = prop.getProperty("name")
+            val name = prop.getProperty("name") ?: "None"
             Log.i(TAG, "Meta module implement: $name")
             return name
         } catch (_: Throwable) {
@@ -692,15 +692,23 @@ class KsuCliRepository(context: Context) {
         )
 
         for (moduleId in zygiskModuleIds) {
-            if (SuFile.open("/data/adb/modules/$moduleId/disable").isFile || SuFile.open("/data/adb/modules/$moduleId/remove").isFile) continue
+            val modulePath = "/data/adb/modules/$moduleId"
+            val name = try {
+                if (SuFile.open("$modulePath/disable").isFile || SuFile.open("$modulePath/remove").isFile) continue
+                val propFile = SuFile.open("$modulePath/module.prop")
+                if (!propFile.isFile) continue
 
-            val propFile = SuFile.open("/data/adb/modules/$moduleId/module.prop")
-            if (!propFile.isFile) continue
+                val properties = Properties()
+                propFile.newInputStream().use { properties.load(it) }
+                properties.getProperty("name")?.takeIf { it.isNotBlank() } ?: continue
+            } catch (e: IOException) {
+                Log.w(TAG, "Failed to read module.prop for $moduleId", e)
+                continue
+            } catch (e: IllegalArgumentException) {
+                Log.w(TAG, "Invalid module.prop for $moduleId", e)
+                continue
+            }
 
-            val prop = Properties()
-            prop.load(propFile.newInputStream())
-
-            val name = prop.getProperty("name")
             Log.i(TAG, "Zygisk implement: $name")
             return name
         }

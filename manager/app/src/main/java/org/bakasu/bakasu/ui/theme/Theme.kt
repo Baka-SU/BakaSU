@@ -115,8 +115,10 @@ import org.koin.compose.koinInject
 import top.yukonga.miuix.kmp.blur.BackdropEffectScope
 import top.yukonga.miuix.kmp.blur.BlendColorEntry
 import top.yukonga.miuix.kmp.blur.BlurColors
+import top.yukonga.miuix.kmp.blur.ProgressiveBlur
 import top.yukonga.miuix.kmp.blur.drawBackdrop
 import top.yukonga.miuix.kmp.blur.layerBackdrop
+import top.yukonga.miuix.kmp.blur.progressiveBlur
 import top.yukonga.miuix.kmp.blur.runtimeShaderEffect
 import top.yukonga.miuix.kmp.blur.textureBlurEffect
 
@@ -151,6 +153,15 @@ class ThemeConfig(
         }
     var isUseBackgroundSeedColor by mutableStateOf(false)
     var bottomBarStyle by mutableStateOf(BottomBarStyle.MATERIAL3_EXPRESSIVE)
+    internal var preferGlassTopAppBar by mutableStateOf(false)
+    val canEnableGlassTopAppBar: Boolean
+        get() = isEnableBlur && customBackgroundUri != null
+
+    val isGlassTopAppBarEnabled: Boolean
+        get() = canEnableGlassTopAppBar && preferGlassTopAppBar
+
+    var topBarBlurRadius by mutableIntStateOf(DefaultTopBarBlurRadius)
+        internal set
 
     fun resetBackgroundState() {
         backgroundImageLoaded = false
@@ -169,6 +180,11 @@ class ThemeConfig(
         isThemeChanging = false
     }
 }
+
+private const val DefaultTopBarBlurRadius = 25
+internal val TopBarBlurRadiusRange = 0..60
+private const val GlassTopAppBarKey = "enable_new_top_bar"
+private const val TopBarBlurRadiusKey = "top_bar_blur_radius"
 
 private val BuiltinspaceFontFamily = FontFamily(
     Font(org.bakasu.bakasu.R.font.jetbrains_mono),
@@ -225,6 +241,20 @@ class BackgroundManager(
     fun saveEnableBlur(enable: Boolean) {
         config.isEnableBlur = enable
         settings.putBoolean("enable_blur", enable)
+    }
+
+    fun saveGlassTopAppBarEnabled(enabled: Boolean) {
+        if (enabled && !config.canEnableGlassTopAppBar) return
+        config.preferGlassTopAppBar = enabled
+        settings.putBoolean(GlassTopAppBarKey, enabled)
+    }
+
+    fun updateTopBarBlurRadius(radius: Int) {
+        config.topBarBlurRadius = radius.coerceIn(TopBarBlurRadiusRange)
+    }
+
+    fun saveTopBarBlurRadius() {
+        settings.putInt(TopBarBlurRadiusKey, config.topBarBlurRadius)
     }
 
     fun saveEnableBlurExp(enable: Boolean) {
@@ -296,6 +326,8 @@ class BackgroundManager(
         }
 
         config.backgroundDim = prefs.getFloat("background_dim", 0f).coerceIn(0f, 1f)
+        config.preferGlassTopAppBar = prefs.getBoolean(GlassTopAppBarKey, false)
+        config.topBarBlurRadius = prefs.getInt(TopBarBlurRadiusKey, DefaultTopBarBlurRadius).coerceIn(TopBarBlurRadiusRange)
         config.isEnableBlurExp = prefs.getBoolean("enable_blur_exp", false)
         config.isUseBackgroundSeedColor = prefs.getBoolean("use_background_seed_color", false)
         config.isHighContrastMode = prefs.getBoolean("high_contrast_mode", false)
@@ -590,6 +622,8 @@ fun Modifier.blurSource(): Modifier {
  * @param compensateVerticalOverscroll reverse vertical stretch in the sampled background
  * @param useFixedSurfaceBoundsForOverscroll use this surface's bounds with the published stretch
  * amount; fixed navigation surfaces use this to stay visually stationary outside the scroller
+ * @param progressiveGradient optional direction and falloff for the backdrop blur
+ * @param blurRadiusDp blur radius in dp at full strength
  * @return modified modifier
  */
 @Composable
@@ -597,6 +631,8 @@ fun Modifier.blurEffect(
     compensateHorizontalOverscroll: Boolean = true,
     compensateVerticalOverscroll: Boolean = false,
     useFixedSurfaceBoundsForOverscroll: Boolean = false,
+    progressiveGradient: ProgressiveBlur? = null,
+    blurRadiusDp: Float = 25f,
 ): Modifier {
     val themeConfig = koinInject<ThemeConfig>()
     val cardConfig = koinInject<CardConfig>()
@@ -626,6 +662,7 @@ fun Modifier.blurEffect(
 
         val blendColor =
             MaterialTheme.colorScheme.surfaceContainer.copy(alpha = blurTintAlpha)
+        val colors = BlurColors(blendColors = listOf(BlendColorEntry(color = blendColor)))
 
         this.then(
             Modifier
@@ -636,19 +673,20 @@ fun Modifier.blurEffect(
                 .drawBackdrop(
                     backdrop = backdrop,
                     shape = { RectangleShape },
+                    progressiveGradient = progressiveGradient,
                     effects = {
                         renderState.blurFrameTick
                         stretchOverscrollState?.version
                         panelBounds.bounds
 
-                        textureBlurEffect(
-                            blurRadiusX = 25f,
-                            colors = BlurColors(
-                                blendColors = listOf(
-                                    BlendColorEntry(color = blendColor),
-                                ),
-                            ),
-                        )
+                        if (progressiveGradient == null) {
+                            textureBlurEffect(blurRadiusX = blurRadiusDp, colors = colors)
+                        } else {
+                            progressiveBlur(
+                                radiusX = blurRadiusDp * density,
+                                gradient = progressiveGradient,
+                            )
+                        }
 
                         val boundsInBackground =
                             coordinates?.boundsInBackgroundNow(backgroundAnchor)
@@ -1106,7 +1144,7 @@ private fun BackdropEffectScope.stretchOverscrollCompensationEffect(
     boundsInBackground: Rect,
     compensation: StretchBitmapCompensation,
 ) {
-    val inputScale = downscaleFactor.coerceAtLeast(1).toFloat()
+    val inputScale = downscaleFactor.coerceAtLeast(1f)
     val inputPadding = padding
 
     runtimeShaderEffect(

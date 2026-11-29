@@ -20,7 +20,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.Composable
@@ -52,19 +51,20 @@ fun ModuleActionOutput(
 ) {
     val snackBarHost = LocalSnackbarHost.current
     val state = rememberLazyListState()
-    val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
+    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+    LaunchedEffect(Unit) {
+        scrollBehavior.state.heightOffset = scrollBehavior.state.heightOffsetLimit
+    }
     BackHandler(enabled = running) {}
     Scaffold(
         topBar = {
-            TopBarScrim {
-                TopBar(
-                    isActionRunning = running,
-                    title = title,
-                    onBack = { if (!running) onBack() },
-                    onSave = onSave,
-                    scrollBehavior = scrollBehavior,
-                )
-            }
+            TopBar(
+                isActionRunning = running,
+                title = title,
+                onBack = { if (!running) onBack() },
+                onSave = onSave,
+                scrollBehavior = scrollBehavior,
+            )
         },
         floatingActionButton = {
             if (!running) {
@@ -137,11 +137,9 @@ private fun TopBar(
     onSave: () -> Unit = {},
     scrollBehavior: TopAppBarScrollBehavior,
 ) {
-    TopAppBar(
+    AppTopAppBar(
         title = {
-            TopBarTitlePill {
-                Text(title)
-            }
+            Text(title)
         },
         scrollBehavior = scrollBehavior,
         navigationIcon = {
@@ -160,7 +158,5 @@ private fun TopBar(
                 )
             }
         },
-        colors = transparentTopAppBarColors(),
-        windowInsets = pillTopAppBarWindowInsets(),
     )
 }
