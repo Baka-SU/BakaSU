@@ -7,9 +7,9 @@ from pathlib import Path
 from telebot import asyncio_helper
 from telebot.asyncio_helper import ApiTelegramException
 from telebot.async_telebot import AsyncTeleBot
-from telebot.types import (InputMediaDocument, InputRichBlockDetails, InputRichBlockDocument,
-                           InputRichBlockParagraph, InputRichBlockPreformatted, InputRichBlockSectionHeading,
-                           InputRichMessage, RichBlockCaption, RichTextBold, RichTextUrl)
+from telebot.types import (InputMediaDocument, InputRichBlockDocument, InputRichBlockParagraph,
+                           InputRichBlockPreformatted, InputRichBlockSectionHeading, InputRichMessage,
+                           RichBlockCaption, RichTextBold, RichTextUrl)
 
 BOT_TOKEN = os.environ.get("BOT_TOKEN")
 CHAT_ID = os.environ.get("CHAT_ID")
@@ -246,23 +246,14 @@ async def main():
     bot = AsyncTeleBot(BOT_TOKEN)
     rich_message = get_rich_message()
     docs = []
-    other_blocks = []
     for file in files:
         if os.path.basename(file).find("debug") != -1:
             # If the filename contains "debug", skip it.
             continue
-        block = InputRichBlockDocument(
+        docs.append(InputRichBlockDocument(
             document=InputMediaDocument(media=Path(file).resolve().as_uri()),
-            caption=get_document_caption(file))
-        if detect_arch_from_filename(file) in (None, 'arm64-v8a'):
-            docs.append(block)
-        else:
-            other_blocks.append(block)
-    if docs:
-        rich_message.blocks.append(InputRichBlockSectionHeading(text="下载 / Downloads", size=4))
-        rich_message.blocks.extend(docs)
-    if other_blocks:
-        rich_message.blocks.append(InputRichBlockDetails(summary=RichTextBold("其他架构 / Other architectures"), blocks=other_blocks))
+            caption=get_document_caption(file)))
+    rich_message.blocks = docs + rich_message.blocks
     print("[+] Rich message: ")
     print("---")
     print(rich_message.to_json())
