@@ -3,10 +3,11 @@ import os
 import random
 import re
 import sys, json
+from pathlib import Path
 from telebot import asyncio_helper
 from telebot.asyncio_helper import ApiTelegramException
 from telebot.async_telebot import AsyncTeleBot
-from telebot.types import (InputFile, InputMediaDocument, InputRichBlockDocument, InputRichBlockParagraph,
+from telebot.types import (InputMediaDocument, InputRichBlockDocument, InputRichBlockParagraph,
                            InputRichBlockPreformatted, InputRichBlockSectionHeading, InputRichMessage,
                            RichBlockCaption, RichTextBold, RichTextUrl)
 
@@ -247,7 +248,7 @@ async def main():
             # If the filename contains "debug", skip it.
             continue
         rich_message.blocks.append(InputRichBlockDocument(
-            document=InputMediaDocument(media=InputFile(open(file, "rb"), file_name=os.path.basename(file))),
+            document=InputMediaDocument(media=Path(file).resolve().as_uri()),
             caption=get_document_caption(file)))
     print("[+] Rich message: ")
     print("---")
