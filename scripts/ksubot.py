@@ -1,13 +1,14 @@
 import asyncio
 import os
 import random
+import re
 import sys, json
 from telebot import asyncio_helper
 from telebot.asyncio_helper import ApiTelegramException
 from telebot.async_telebot import AsyncTeleBot
 from telebot.types import (InputFile, InputMediaDocument, InputRichBlockDocument, InputRichBlockParagraph,
                            InputRichBlockPreformatted, InputRichBlockSectionHeading, InputRichMessage,
-                           RichTextBold, RichTextUrl)
+                           RichBlockCaption, RichTextBold, RichTextUrl)
 
 BOT_TOKEN = os.environ.get("BOT_TOKEN")
 CHAT_ID = os.environ.get("CHAT_ID")
@@ -152,6 +153,29 @@ def get_main_updated_message():
     return InputRichMessage(blocks=[InputRichBlockParagraph(text=line) for line in MAIN_UPDATED_MSG],
                             skip_entity_detection=True)
 
+ARCH_PATTERNS = {
+    r'arm64|aarch64': 'arm64-v8a',
+    r'armv7|armeabi': 'armeabi-v7a',
+    r'x86_64|amd64': 'x86_64',
+    r'x86|i686': 'x86',
+    r'riscv64': 'riscv64',
+}
+
+def detect_arch_from_filename(apk_path):
+    """Detect architecture from APK filename"""
+    name = os.path.splitext(os.path.basename(apk_path))[0].lower()
+
+    for pattern, arch in ARCH_PATTERNS.items():
+        if re.search(pattern, name):
+            return arch
+    return None
+
+def get_document_caption(apk_path):
+    arch = detect_arch_from_filename(apk_path)
+    if arch == 'arm64-v8a':
+        return RichBlockCaption(text=f"{arch}（推荐大多数设备安装）")
+    return RichBlockCaption(text=arch)
+
 def check_environ():
     global CHAT_ID, MESSAGE_THREAD_ID, DEVELOPING_THREAD_ID
     if BOT_TOKEN is None:
@@ -223,7 +247,8 @@ async def main():
             # If the filename contains "debug", skip it.
             continue
         rich_message.blocks.append(InputRichBlockDocument(
-            document=InputMediaDocument(media=InputFile(open(file, "rb"), file_name=os.path.basename(file)))))
+            document=InputMediaDocument(media=InputFile(open(file, "rb"), file_name=os.path.basename(file))),
+            caption=get_document_caption(file)))
     print("[+] Rich message: ")
     print("---")
     print(rich_message.to_json())
