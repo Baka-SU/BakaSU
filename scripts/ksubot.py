@@ -136,15 +136,15 @@ async def wait_for_bot_api():
 
 def get_rich_message():
     blocks = [
-        InputRichBlockSectionHeading(text=TITLE, size=2),
-        InputRichBlockParagraph(text=f"Branch: {BRANCH}"),
-        InputRichBlockParagraph(text=f"#ci_{VERSION}"),
+        InputRichBlockSectionHeading(text=RichTextBold(TITLE), size=1),
+        InputRichBlockParagraph(text=f"Branch: {BRANCH} · #ci_{VERSION}"),
         InputRichBlockPreformatted(text=commit_message),
     ]
+    links = []
     if commit_url:
-        blocks.append(InputRichBlockParagraph(text=RichTextUrl(commit_label, commit_url)))
-    blocks.append(InputRichBlockParagraph(text=RichTextUrl("Workflow run", RUN_URL)))
-    blocks.append(InputRichBlockParagraph(text=RichTextUrl("Get latest main Debug build", NIGHTLY_LINK)))
+        links += [RichTextUrl(commit_label, commit_url), "   ·   "]
+    links += [RichTextUrl("Workflow run", RUN_URL), "   ·   ", RichTextUrl("Latest Debug build", NIGHTLY_LINK)]
+    blocks.append(InputRichBlockParagraph(text=links))
     if BRANCH != "main" and GITHUB_REF_TYPE != "tag":
         blocks.append(InputRichBlockParagraph(text=RichTextBold("⚠️⚠️DEV VERSION, PLEASE BACKUP BEFORE INSTALLATION⚠️⚠️")))
         blocks.append(InputRichBlockParagraph(text=RichTextBold("⚠️⚠️测试版，安装前请备份⚠️⚠️")))
@@ -174,10 +174,10 @@ def detect_arch_from_filename(apk_path):
 def get_document_caption(apk_path):
     arch = detect_arch_from_filename(apk_path)
     if arch is None:
-        return RichBlockCaption(text="universal (通用包/Universal Package)")
+        return RichBlockCaption(text=[RichTextBold("universal"), " (通用包/Universal Package)"])
     if arch == 'arm64-v8a':
-        return RichBlockCaption(text=f'{arch} (推荐大多数设备安装)\n(Recommended for most of devices)')
-    return RichBlockCaption(text=arch)
+        return RichBlockCaption(text=[RichTextBold(arch), " (推荐大多数设备安装)\n(Recommended for most of devices)"])
+    return RichBlockCaption(text=RichTextBold(arch))
 
 def check_environ():
     global CHAT_ID, MESSAGE_THREAD_ID, DEVELOPING_THREAD_ID
@@ -245,6 +245,7 @@ async def main():
     print("[+] Logging in Telegram with bot")
     bot = AsyncTeleBot(BOT_TOKEN)
     rich_message = get_rich_message()
+    docs = []
     other_blocks = []
     for file in files:
         if os.path.basename(file).find("debug") != -1:
@@ -254,11 +255,14 @@ async def main():
             document=InputMediaDocument(media=Path(file).resolve().as_uri()),
             caption=get_document_caption(file))
         if detect_arch_from_filename(file) in (None, 'arm64-v8a'):
-            rich_message.blocks.append(block)
+            docs.append(block)
         else:
             other_blocks.append(block)
+    if docs:
+        rich_message.blocks.append(InputRichBlockSectionHeading(text="下载 / Downloads", size=4))
+        rich_message.blocks.extend(docs)
     if other_blocks:
-        rich_message.blocks.append(InputRichBlockDetails(summary="其他架构 / Other architectures", blocks=other_blocks))
+        rich_message.blocks.append(InputRichBlockDetails(summary=RichTextBold("其他架构 / Other architectures"), blocks=other_blocks))
     print("[+] Rich message: ")
     print("---")
     print(rich_message.to_json())
