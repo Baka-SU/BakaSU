@@ -7,9 +7,9 @@ from pathlib import Path
 from telebot import asyncio_helper
 from telebot.asyncio_helper import ApiTelegramException
 from telebot.async_telebot import AsyncTeleBot
-from telebot.types import (InputMediaDocument, InputRichBlockDocument, InputRichBlockParagraph,
-                           InputRichBlockPreformatted, InputRichBlockSectionHeading, InputRichMessage,
-                           RichBlockCaption, RichTextBold, RichTextUrl)
+from telebot.types import (InputMediaDocument, InputRichBlockDetails, InputRichBlockDocument,
+                           InputRichBlockParagraph, InputRichBlockPreformatted, InputRichBlockSectionHeading,
+                           InputRichMessage, RichBlockCaption, RichTextBold, RichTextUrl)
 
 BOT_TOKEN = os.environ.get("BOT_TOKEN")
 CHAT_ID = os.environ.get("CHAT_ID")
@@ -173,8 +173,10 @@ def detect_arch_from_filename(apk_path):
 
 def get_document_caption(apk_path):
     arch = detect_arch_from_filename(apk_path)
+    if arch is None:
+        return RichBlockCaption(text="universal (通用包/Universal Package)")
     if arch == 'arm64-v8a':
-        return RichBlockCaption(text=f"{arch}（推荐大多数设备安装）")
+        return RichBlockCaption(text=f'{arch} (推荐大多数设备安装)\n(Recommended for most of devices)')
     return RichBlockCaption(text=arch)
 
 def check_environ():
@@ -243,13 +245,20 @@ async def main():
     print("[+] Logging in Telegram with bot")
     bot = AsyncTeleBot(BOT_TOKEN)
     rich_message = get_rich_message()
+    other_blocks = []
     for file in files:
         if os.path.basename(file).find("debug") != -1:
             # If the filename contains "debug", skip it.
             continue
-        rich_message.blocks.append(InputRichBlockDocument(
+        block = InputRichBlockDocument(
             document=InputMediaDocument(media=Path(file).resolve().as_uri()),
-            caption=get_document_caption(file)))
+            caption=get_document_caption(file))
+        if detect_arch_from_filename(file) in (None, 'arm64-v8a'):
+            rich_message.blocks.append(block)
+        else:
+            other_blocks.append(block)
+    if other_blocks:
+        rich_message.blocks.append(InputRichBlockDetails(summary="其他架构 / Other architectures", blocks=other_blocks))
     print("[+] Rich message: ")
     print("---")
     print(rich_message.to_json())
