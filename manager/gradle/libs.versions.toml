@@ -28,7 +28,7 @@ documentfile = "1.1.0"
 ndk = "30.0.16248370"
 foundation = "1.12.1"
 aboutLibraries = "15.2.0"
-miuix = "0.9.4"
+miuix = "0.9.5-rc01"
 datastore = "1.2.1"
 benchmark = "1.5.0"
 profileinstaller = "1.4.1"
@@ -104,6 +104,7 @@ org-lsposed-hiddenapibypass = { group = "org.lsposed.hiddenapibypass", name = "h
 
 miuix-nav = { group = "top.yukonga.miuix.kmp", name = "miuix-nav", version.ref = "miuix" }
 miuix-blur = { group = "top.yukonga.miuix.kmp", name = "miuix-blur-android", version.ref = "miuix" }
+miuix-material = { group = "top.yukonga.miuix.kmp", name = "miuix-material", version.ref = "miuix" }
 
 markdown = { group = "io.noties.markwon", name = "core", version.ref = "markdown" }
 markwon-tables = { group = "io.noties.markwon", name = "ext-tables", version.ref = "markdown" }

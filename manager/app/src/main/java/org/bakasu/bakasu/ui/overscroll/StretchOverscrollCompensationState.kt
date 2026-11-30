@@ -1,9 +1,21 @@
 package org.bakasu.bakasu.ui.overscroll
 
+import android.view.View
 import androidx.compose.runtime.Stable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.ui.layout.LayoutCoordinates
+import java.util.WeakHashMap
+
+internal class StretchOverscrollCompensationScope(
+    private val parent: StretchOverscrollCompensationScope? = null,
+) {
+    // Dialogs and popups inherit composition locals from a page but render in their own Compose view.
+    private val states = WeakHashMap<View, StretchOverscrollCompensationState>()
+
+    fun stateFor(view: View): StretchOverscrollCompensationState = states.getOrPut(view) {
+        StretchOverscrollCompensationState(parent?.stateFor(view))
+    }
+}
 
 /**
  * Stretch information published by the vendored platform overscroll effect.
@@ -13,24 +25,27 @@ import androidx.compose.ui.layout.LayoutCoordinates
  * of only while the parent records drawContent().
  */
 @Stable
-class StretchOverscrollCompensationState {
+internal class StretchOverscrollCompensationState(
+    private val parent: StretchOverscrollCompensationState?,
+) {
     private val horizontalAxes = linkedMapOf<Any, StretchOverscrollAxis>()
     private val verticalAxes = linkedMapOf<Any, StretchOverscrollAxis>()
     private val versionState = mutableIntStateOf(0)
 
     // publishCompensation() runs on every draw pass even with no stretch, so the version must
-    // advance only when the published amounts actually change, otherwise the draw subscribers
+    // advance only when the published axes actually change, otherwise the draw subscribers
     // would invalidate themselves and loop forever at rest.
-    private var lastHorizontalAmount: Float? = null
-    private var lastVerticalAmount: Float? = null
+    private var lastHorizontal: StretchOverscrollAxis? = null
+    private var lastVertical: StretchOverscrollAxis? = null
 
-    val version: Int by versionState
+    val version: Int
+        get() = versionState.intValue + (parent?.version ?: 0)
 
     val horizontal: StretchOverscrollAxis?
-        get() = horizontalAxes.values.lastOrNull()
+        get() = horizontalAxes.values.lastOrNull() ?: parent?.horizontal
 
     val vertical: StretchOverscrollAxis?
-        get() = verticalAxes.values.lastOrNull()
+        get() = verticalAxes.values.lastOrNull() ?: parent?.vertical
 
     internal fun update(
         owner: Any,
@@ -49,11 +64,11 @@ class StretchOverscrollCompensationState {
     }
 
     private fun bumpIfChanged() {
-        val h = horizontal?.amount
-        val v = vertical?.amount
-        if (h != lastHorizontalAmount || v != lastVerticalAmount) {
-            lastHorizontalAmount = h
-            lastVerticalAmount = v
+        val h = horizontalAxes.values.lastOrNull()
+        val v = verticalAxes.values.lastOrNull()
+        if (h != lastHorizontal || v != lastVertical) {
+            lastHorizontal = h
+            lastVertical = v
             versionState.intValue++
         }
     }
@@ -63,11 +78,12 @@ private fun LinkedHashMap<Any, StretchOverscrollAxis>.update(
     owner: Any,
     axis: StretchOverscrollAxis?,
 ) {
+    if (this[owner] == axis) return
     remove(owner)
     if (axis != null) put(owner, axis)
 }
 
-class StretchOverscrollAxis internal constructor(
+internal data class StretchOverscrollAxis(
     val amount: Float,
     val coordinates: LayoutCoordinates,
 )

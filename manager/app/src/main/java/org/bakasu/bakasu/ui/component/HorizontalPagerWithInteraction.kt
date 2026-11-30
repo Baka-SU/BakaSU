@@ -1,5 +1,6 @@
 package org.bakasu.bakasu.ui.component
 
+import androidx.compose.foundation.LocalOverscrollFactory
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.TargetedFlingBehavior
 import androidx.compose.foundation.pager.HorizontalPager
@@ -17,9 +18,12 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import org.bakasu.bakasu.ui.overscroll.StretchOverscrollCompensationScope
+import org.bakasu.bakasu.ui.overscroll.rememberCustomOverscrollFactory
 import org.bakasu.bakasu.ui.theme.LocalBackgroundRenderState
 import org.bakasu.bakasu.ui.util.LocalPagerPage
 import org.bakasu.bakasu.ui.util.LocalPagerState
+import org.bakasu.bakasu.ui.util.LocalStretchOverscrollCompensationScope
 import top.yukonga.miuix.kmp.nav.core.LocalNavTransitionScope
 import top.yukonga.miuix.kmp.utils.PagerGestureNestedScrollConnection
 import top.yukonga.miuix.kmp.utils.horizontalPagerSwipeOverride
@@ -75,7 +79,18 @@ fun HorizontalPagerWithInteraction(
         pageContent = { pageIndex ->
             if (!contentReady && state.currentPage != pageIndex) return@HorizontalPager
 
+            val parentOverscrollScope = LocalStretchOverscrollCompensationScope.current
+            val overscrollScope = remember(parentOverscrollScope) {
+                parentOverscrollScope?.let { StretchOverscrollCompensationScope(it) }
+            }
+            val overscrollFactory = if (overscrollScope != null) {
+                rememberCustomOverscrollFactory(overscrollScope)
+            } else {
+                LocalOverscrollFactory.current
+            }
             CompositionLocalProvider(
+                LocalOverscrollFactory provides overscrollFactory,
+                LocalStretchOverscrollCompensationScope provides overscrollScope,
                 LocalPagerState provides state,
                 LocalPagerPage provides pageIndex,
             ) {

@@ -226,6 +226,11 @@
     <string name="background_crop_rotation_angle">Rotation</string>
     <string name="settings_config_enable_blur">Enable Blur</string>
     <string name="settings_config_enable_blur_summary">Enable blur process for this app</string>
+    <string name="settings_top_bar_blur_radius">Progressive blur radius</string>
+    <string name="settings_top_bar_blur_radius_value">%1$d dp</string>
+    <string name="settings_enable_glass_top_app_bar">Enable progressive blur</string>
+    <string name="settings_enable_glass_top_app_bar_summary">Enable Progressive Blur for TopBar and BottomBar</string>
+    <string name="settings_enable_glass_top_app_bar_warning">Experimental feature, proceed at your own risk</string>
     <string name="settings_exp_draw_background_to_blur">Draw Custom background to blur</string>
     <string name="settings_exp_draw_background_to_blur_description">Experimental feature, proceed at your own risk</string>
     <string name="settings_config_use_custom_background_seed_color">Pick color from custom background</string>
@@ -565,7 +570,7 @@
     <string name="settings_check_beta_update">Check beta updates</string>
     <string name="settings_check_beta_update_summary">Auto-check beta builds from the main branch</string>
     <string name="enable_floating_bottom_bar">Floating bottom bar</string>
-    <string name="enable_floating_bottom_bar_summary">Use Apple style floating bottom bar.</string>
+    <string name="enable_floating_bottom_bar_summary">Show a centered floating bar. Tap or drag to switch pages.</string>
     <string name="ak3_select_zip">Select an AnyKernel3 zip file to flash</string>
     <string name="install_upload_lkm_file_summary">Use a custom .ko file instead of the built-in LKM</string>
     <string name="skip_ksud">Do not install ksud</string>

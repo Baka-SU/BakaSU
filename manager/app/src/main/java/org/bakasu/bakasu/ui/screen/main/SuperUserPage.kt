@@ -7,13 +7,18 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -28,7 +33,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuDefaults
@@ -54,6 +58,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
@@ -71,10 +76,13 @@ import org.bakasu.bakasu.domain.model.SuperUserLoadFailure
 import org.bakasu.bakasu.ui.component.ConfirmResult
 import org.bakasu.bakasu.ui.component.PackageIcon
 import org.bakasu.bakasu.ui.component.SearchAppBar
+import org.bakasu.bakasu.ui.component.SearchBar
 import org.bakasu.bakasu.ui.component.SwipeableSnackbarHost
+import org.bakasu.bakasu.ui.component.TopBarIconPill
 import org.bakasu.bakasu.ui.component.WarningCard
 import org.bakasu.bakasu.ui.component.rememberConfirmDialog
 import org.bakasu.bakasu.ui.component.rememberSearchAppBarScrollBehavior
+import org.bakasu.bakasu.ui.component.rememberSearchBarState
 import org.bakasu.bakasu.ui.component.settings.SettingsBaseWidget
 import org.bakasu.bakasu.ui.component.settings.lazySegmentColumn
 import org.bakasu.bakasu.ui.navigation.LocalNavigator
@@ -83,6 +91,7 @@ import org.bakasu.bakasu.ui.screen.LabelText
 import org.bakasu.bakasu.ui.theme.blurSource
 import org.bakasu.bakasu.ui.util.LocalPagerPage
 import org.bakasu.bakasu.ui.util.LocalPagerState
+import org.bakasu.bakasu.ui.util.LocalSelectedPage
 import org.bakasu.bakasu.ui.util.LocalSnackbarHost
 import org.bakasu.bakasu.ui.util.adaptiveScaffoldWindowInsets
 import org.bakasu.bakasu.ui.util.showReplacingSnackbar
@@ -185,46 +194,56 @@ fun SuperUserPage(bottomPadding: Dp) {
         if (isPageVisible) viewModel.dispatch(SuperUserUiAction.LoadInitialData)
     }
 
+    val searchPlaceholder = stringResource(R.string.search_apps)
+    val searchBarState = rememberSearchBarState(
+        searchText = uiState.search,
+        onSearchTextChange = { viewModel.dispatch(SuperUserUiAction.Search(it)) },
+        scrollBehavior = scrollBehavior,
+        contentScrolled = {
+            listState.firstVisibleItemIndex > 0 ||
+                listState.firstVisibleItemScrollOffset > 0
+        },
+    )
+
     Scaffold(
         topBar = {
-            SearchAppBar(
-                title = stringResource(R.string.superuser),
-                searchText = uiState.search,
-                onSearchTextChange = { viewModel.dispatch(SuperUserUiAction.Search(it)) },
-                dropdownContent = {
-                    IconButton(onClick = { showDropdown = true }) {
-                        Icon(
-                            imageVector = Icons.TwoTone.MoreVert,
-                            contentDescription = stringResource(id = R.string.settings),
-                        )
+            Column {
+                SearchAppBar(
+                    title = stringResource(R.string.superuser),
+                    navigationContent = {
+                        TopBarIconPill(onClick = { navigator.push(Route.Sulog) }) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.TwoTone.Article,
+                                contentDescription = stringResource(R.string.sulog),
+                            )
+                        }
+                    },
+                    dropdownContent = {
+                        TopBarIconPill(onClick = { showDropdown = true }) {
+                            Icon(
+                                imageVector = Icons.TwoTone.MoreVert,
+                                contentDescription = stringResource(id = R.string.settings),
+                            )
 
-                        SuperUserDropdown(
-                            expanded = showDropdown,
-                            onDismissRequest = { showDropdown = false },
-                            viewModel = viewModel,
-                            uiState = uiState,
-                            onBackupAllowlist = {
-                                backupLauncher.launch(createAllowlistBackupFileName())
-                            },
-                            onRestoreAllowlist = {
-                                restoreLauncher.launch(arrayOf("application/octet-stream"))
-                            },
-                        )
-                    }
-                },
-                navigationContent = {
-                    IconButton(onClick = {
-                        navigator.push(Route.Sulog)
-                    }) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.TwoTone.Article,
-                            contentDescription = stringResource(R.string.sulog),
-                        )
-                    }
-                },
-                scrollBehavior = scrollBehavior,
-                searchBarPlaceHolderText = stringResource(R.string.search_apps),
-            )
+                            SuperUserDropdown(
+                                expanded = showDropdown,
+                                onDismissRequest = { showDropdown = false },
+                                viewModel = viewModel,
+                                uiState = uiState,
+                                onBackupAllowlist = {
+                                    backupLauncher.launch(createAllowlistBackupFileName())
+                                },
+                                onRestoreAllowlist = {
+                                    restoreLauncher.launch(arrayOf("application/octet-stream"))
+                                },
+                            )
+                        }
+                    },
+                    state = searchBarState,
+                    searchBarPlaceholder = searchPlaceholder,
+                )
+                SearchBar(state = searchBarState, placeholder = searchPlaceholder)
+            }
         },
         containerColor = Color.Transparent,
         contentColor = MaterialTheme.colorScheme.onSurface,
@@ -234,10 +253,15 @@ fun SuperUserPage(bottomPadding: Dp) {
                 hostState = snackBarHostState,
             )
         },
-        contentWindowInsets = adaptiveScaffoldWindowInsets(includeBottom = false),
+        contentWindowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal),
     ) { innerPadding ->
+        val layoutDirection = LocalLayoutDirection.current
         SuperUserContent(
-            innerPadding = innerPadding,
+            modifier = Modifier.padding(
+                start = innerPadding.calculateStartPadding(layoutDirection),
+                end = innerPadding.calculateEndPadding(layoutDirection),
+            ),
+            topBarHeight = innerPadding.calculateTopPadding(),
             viewModel = viewModel,
             uiState = uiState,
             listState = listState,
@@ -291,7 +315,8 @@ private fun createAllowlistBackupFileName(): String {
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun SuperUserContent(
-    innerPadding: PaddingValues,
+    modifier: Modifier = Modifier,
+    topBarHeight: Dp,
     viewModel: SuperUserViewModel,
     uiState: SuperUserUiState,
     listState: androidx.compose.foundation.lazy.LazyListState,
@@ -303,9 +328,10 @@ private fun SuperUserContent(
 
     if (uiState.appGroupList.isEmpty()) {
         Box(
-            modifier = Modifier
+            modifier = modifier
                 .fillMaxSize()
-                .blurSource(),
+                .blurSource()
+                .padding(top = topBarHeight, bottom = bottomPadding),
             contentAlignment = Alignment.Center,
         ) {
             if (uiState.isRefreshing) {
@@ -314,7 +340,7 @@ private fun SuperUserContent(
                 SuperUserLoadError(
                     failure = uiState.loadFailure ?: SuperUserLoadFailure.PACKAGE_LOAD_FAILED,
                     onRetry = { viewModel.dispatch(SuperUserUiAction.Refresh) },
-                    modifier = Modifier.padding(innerPadding).padding(16.dp),
+                    modifier = Modifier.padding(16.dp),
                 )
             } else {
                 Column(
@@ -344,13 +370,13 @@ private fun SuperUserContent(
         state = pullRefreshState,
         onRefresh = { viewModel.dispatch(SuperUserUiAction.Refresh) },
         isRefreshing = uiState.isRefreshing,
-        modifier = Modifier
+        modifier = modifier
             .fillMaxSize()
             .blurSource(),
         indicator = {
             PullToRefreshDefaults.LoadingIndicator(
                 modifier = Modifier
-                    .padding(top = innerPadding.calculateTopPadding())
+                    .padding(top = topBarHeight)
                     .align(Alignment.TopCenter),
                 state = pullRefreshState,
                 isRefreshing = uiState.isRefreshing,
@@ -364,7 +390,7 @@ private fun SuperUserContent(
                 .nestedScroll(scrollBehavior.nestedScrollConnection),
         ) {
             item {
-                Spacer(modifier = Modifier.height(innerPadding.calculateTopPadding()))
+                Spacer(modifier = Modifier.height(topBarHeight))
             }
             uiState.loadFailure?.let { failure ->
                 item(key = "load-error") {
@@ -389,7 +415,7 @@ private fun SuperUserContent(
             }
 
             item {
-                Spacer(modifier = Modifier.height(bottomPadding + innerPadding.calculateBottomPadding() + 15.dp))
+                Spacer(modifier = Modifier.height(bottomPadding + 15.dp))
             }
         }
     }

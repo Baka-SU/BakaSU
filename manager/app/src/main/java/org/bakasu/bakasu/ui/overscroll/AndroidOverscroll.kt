@@ -54,6 +54,7 @@ import androidx.compose.ui.node.DelegatableNode
 import androidx.compose.ui.node.DelegatingNode
 import androidx.compose.ui.node.DrawModifierNode
 import androidx.compose.ui.node.GlobalPositionAwareModifierNode
+import androidx.compose.ui.node.requireView
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
@@ -84,8 +85,8 @@ import org.bakasu.bakasu.ui.overscroll.EdgeEffectCompat.onReleaseWithOppositeDel
  *   before drawing it if the platform effect is a glow effect, otherwise ignored.
  */
 @Composable
-fun rememberCustomOverscrollFactory(
-    compensationState: StretchOverscrollCompensationState,
+internal fun rememberCustomOverscrollFactory(
+    compensationScope: StretchOverscrollCompensationScope,
     glowColor: Color = DefaultGlowColor,
     glowDrawPadding: PaddingValues = DefaultGlowPaddingValues,
 ): OverscrollFactory {
@@ -96,7 +97,7 @@ fun rememberCustomOverscrollFactory(
         density,
         glowColor,
         glowDrawPadding,
-        compensationState,
+        compensationScope,
     )
 }
 
@@ -105,14 +106,14 @@ private class AndroidEdgeEffectOverscrollFactory(
     private val density: Density,
     private val glowColor: Color = DefaultGlowColor,
     private val glowDrawPadding: PaddingValues = DefaultGlowPaddingValues,
-    private val compensationState: StretchOverscrollCompensationState,
+    private val compensationScope: StretchOverscrollCompensationScope,
 ) : OverscrollFactory {
     override fun createOverscrollEffect(): OverscrollEffect = AndroidEdgeEffectOverscrollEffect(
         context,
         density,
         glowColor,
         glowDrawPadding,
-        compensationState,
+        compensationScope,
     )
 
     override fun equals(other: Any?): Boolean {
@@ -125,7 +126,7 @@ private class AndroidEdgeEffectOverscrollFactory(
         if (density != other.density) return false
         if (glowColor != other.glowColor) return false
         if (glowDrawPadding != other.glowDrawPadding) return false
-        if (compensationState !== other.compensationState) return false
+        if (compensationScope !== other.compensationScope) return false
 
         return true
     }
@@ -135,7 +136,7 @@ private class AndroidEdgeEffectOverscrollFactory(
         result = 31 * result + density.hashCode()
         result = 31 * result + glowColor.hashCode()
         result = 31 * result + glowDrawPadding.hashCode()
-        result = 31 * result + compensationState.hashCode()
+        result = 31 * result + compensationScope.hashCode()
         return result
     }
 }
@@ -145,7 +146,7 @@ private class StretchOverscrollNode(
     pointerInputNode: DelegatableNode,
     private val overscrollEffect: AndroidEdgeEffectOverscrollEffect,
     private val edgeEffectWrapper: EdgeEffectWrapper,
-    private val compensationState: StretchOverscrollCompensationState,
+    private val compensationScope: StretchOverscrollCompensationScope,
 ) : DelegatingNode(),
     DrawModifierNode,
     GlobalPositionAwareModifierNode {
@@ -153,6 +154,7 @@ private class StretchOverscrollNode(
         delegate(pointerInputNode)
     }
 
+    private var compensationState: StretchOverscrollCompensationState? = null
     private var layoutCoordinates: LayoutCoordinates? = null
     private var publishedHorizontal: StretchOverscrollAxis? = null
     private var publishedVertical: StretchOverscrollAxis? = null
@@ -160,6 +162,7 @@ private class StretchOverscrollNode(
     private var verticalZeroDraws = 0
 
     override fun onAttach() {
+        compensationState = compensationScope.stateFor(requireView())
         overscrollEffect.onStretchChanged = {
             publishCompensation(advanceZeroFrame = false)
         }
@@ -379,12 +382,13 @@ private class StretchOverscrollNode(
     override fun onDetach() {
         overscrollEffect.onStretchChanged = null
         clearPublishedCompensation()
+        compensationState = null
         layoutCoordinates = null
         super.onDetach()
     }
 
     private fun clearPublishedCompensation() {
-        compensationState.clear(this)
+        compensationState?.clear(this)
         publishedHorizontal = null
         publishedVertical = null
         horizontalZeroDraws = 0
@@ -435,7 +439,7 @@ private class StretchOverscrollNode(
             }
         }
 
-        compensationState.update(
+        compensationState?.update(
             owner = this,
             horizontal = publishedHorizontal,
             vertical = publishedVertical,
@@ -598,7 +602,7 @@ internal class AndroidEdgeEffectOverscrollEffect(
     private val density: Density,
     glowColor: Color,
     glowDrawPadding: PaddingValues,
-    private val compensationState: StretchOverscrollCompensationState,
+    private val compensationScope: StretchOverscrollCompensationScope,
 ) : OverscrollEffect {
     internal var onStretchChanged: (() -> Unit)? = null
 
@@ -897,7 +901,7 @@ internal class AndroidEdgeEffectOverscrollEffect(
                 pointerInputNode,
                 this@AndroidEdgeEffectOverscrollEffect,
                 edgeEffectWrapper,
-                compensationState,
+                compensationScope,
             )
         } else {
             GlowOverscrollNode(
