@@ -8,9 +8,8 @@ from telebot import asyncio_helper
 from telebot.asyncio_helper import ApiTelegramException
 from telebot.async_telebot import AsyncTeleBot
 from telebot.types import (InputMediaDocument, InputRichBlockDetails, InputRichBlockDocument,
-                           InputRichBlockParagraph,
-                           InputRichBlockPreformatted, InputRichBlockSectionHeading, InputRichMessage,
-                           RichBlockCaption, RichTextBold, RichTextUrl)
+                           InputRichBlockParagraph, InputRichBlockPreformatted, InputRichBlockSectionHeading,
+                           InputRichMessage, RichBlockCaption, RichTextBold, RichTextUrl)
 
 BOT_TOKEN = os.environ.get("BOT_TOKEN")
 CHAT_ID = os.environ.get("CHAT_ID")
@@ -180,11 +179,21 @@ def get_document_caption(apk_path):
         return RichBlockCaption(text=[RichTextBold(arch), " (推荐大多数设备安装)\n(Recommended for most of devices)"])
     return RichBlockCaption(text=RichTextBold(arch))
 
-# Match the device segment after the version code, not "wear" in the version name.
-WEAR_RELEASE_APK = re.compile(
-    r"_\d+-wear(?:-(?:arm64-v8a|armeabi-v7a|x86_64|riscv64|universal))?-release\.apk$",
-    re.IGNORECASE,
-)
+UI_PATTERNS = {
+    # Match the device segment after the version code, not "wear" in the version name.
+    r'_\d+-wear(?:-(?:arm64-v8a|armeabi-v7a|x86_64|riscv64|universal))?-release\.apk$': 'Wear OS',
+    r'miuix': 'MiUIX',
+    r'md3': 'Material Design 3',
+    r'coui': 'COUI',
+}
+
+
+def detect_ui_from_filename(apk_path):
+    name = Path(apk_path).name.lower()
+    for pattern, ui in UI_PATTERNS.items():
+        if re.search(pattern, name):
+            return ui
+    return None
 
 
 def get_release_document_blocks(files):
@@ -197,13 +206,13 @@ def get_release_document_blocks(files):
             document=InputMediaDocument(media=path.resolve().as_uri()),
             caption=get_document_caption(file),
         )
-        if WEAR_RELEASE_APK.search(path.name):
+        if detect_ui_from_filename(path) == 'Wear OS':
             wear_docs.append(doc)
-        else:
-            phone_docs.append(doc)
+            continue
+        phone_docs.append(doc)
     if wear_docs:
         phone_docs.append(InputRichBlockDetails(
-            summary=RichTextBold("Wear Manager / 手表管理器"),
+            summary=RichTextBold("Wear OS"),
             blocks=wear_docs,
         ))
     return phone_docs
