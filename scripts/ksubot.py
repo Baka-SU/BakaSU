@@ -1,10 +1,15 @@
 import asyncio
-import os,re
+import os
 import random
-import sys,json
-from telegram import Bot,InputMediaDocument
-from telegram.error import RetryAfter
-from telegram.constants import ParseMode
+import re
+import sys, json
+from pathlib import Path
+from telebot import asyncio_helper
+from telebot.asyncio_helper import ApiTelegramException
+from telebot.async_telebot import AsyncTeleBot
+from telebot.types import (InputMediaDocument, InputRichBlockDocument, InputRichBlockParagraph,
+                           InputRichBlockPreformatted, InputRichBlockSectionHeading, InputRichMessage,
+                           RichBlockCaption, RichTextBold, RichTextUrl)
 
 BOT_TOKEN = os.environ.get("BOT_TOKEN")
 CHAT_ID = os.environ.get("CHAT_ID")
@@ -18,11 +23,19 @@ BRANCH = os.environ.get("BRANCH")
 API_ID = 21724
 API_HASH = "3e0cb5efcd52300aec5994fdfc5bdc16"
 
+BOT_API_BASE_URL = "http://127.0.0.1:8081"
+NIGHTLY_LINK = "https://nightly.link/Baka-SU/BakaSU/workflows/build-manager/main/Manager-debug.zip"
+
+asyncio_helper.API_URL = f"{BOT_API_BASE_URL}/bot{{0}}/{{1}}"
+asyncio_helper.FILE_URL = f"{BOT_API_BASE_URL}/file/bot{{0}}/{{1}}"
+asyncio_helper.REQUEST_TIMEOUT = 350
+
 GITHUB_EVENT = json.loads(open(os.environ.get("GITHUB_EVENT_PATH"), "r").read())
 GITHUB_REF_TYPE = os.environ.get("GITHUB_REF_TYPE")
 
 commit_message = ''
-commit_line = ''
+commit_url = ''
+commit_label = ''
 
 def format_commit_messages(commits, max_length=600):
     formatted_commits = []
@@ -80,40 +93,17 @@ except:
     print_exc()
     commit_message = f'(Unexpected Error! So no commit message)'
 
-def escape_markdown_v2(text: str) -> str:
-    return re.sub(r'([_*\[\]()~`>#+\-=|{}.!\\])', r'\\\1', text)
-
-def escape_markdown_code(text: str) -> str:
-    return text.replace('\\', '\\\\').replace('`', '\\`')
-
-def escape_markdown_url(url: str) -> str:
-    return url.replace('\\', '\\\\').replace(')', '\\)')
-
 if 'compare' in GITHUB_EVENT:
     commit_url = GITHUB_EVENT['compare']
-    commit_line = '[Compare](' + escape_markdown_url(commit_url) + ')'
+    commit_label = 'Compare'
 elif 'head_commit' in GITHUB_EVENT:
     commit_url = GITHUB_EVENT['head_commit']['url']
-    commit_line = '[Commit](' + escape_markdown_url(commit_url) + ')'
-else:
-    commit_line = ''
+    commit_label = 'Commit'
 
-MSG_TEMPLATE = """
-*{title}*
-Branch: {branch}
-\\#ci\\_{version}
-```
-{commit_message}
-```
-{commit_line}
-[Workflow run]({run_url})
-[Get latest main Debug build](https://nightly.link/Baka-SU/BakaSU/workflows/build-manager/main/Manager-debug.zip)
-""".strip()
-
-MAIN_UPDATED_MSG ="""
-main branch updated, manager in there may outdated 
-main 分支已更新，此 topic 的管理器可能已过时
-""".strip()
+MAIN_UPDATED_MSG = [
+    "main branch updated, manager in there may outdated",
+    "main 分支已更新，此 topic 的管理器可能已过时",
+]
 
 async def start_bot_api():
     print("[+] Starting Telegram Bot API")
@@ -123,18 +113,17 @@ async def start_bot_api():
     
 
 async def wait_for_bot_api():
-    import httpx
+    import aiohttp
     await start_bot_api()
     print("[+] Waiting for Telegram Bot API to start...")
-    async with httpx.AsyncClient() as client:
+    async with aiohttp.ClientSession() as session:
         for count in range(30):
             try:
-                response = await client.get(f"http://127.0.0.1:8081/bot{BOT_TOKEN}/getMe")
-                if response.status_code < 500:
-                    print("[+] Telegram Bot API started")
-                    break
+                async with session.get(f"{BOT_API_BASE_URL}/bot{BOT_TOKEN}/getMe") as response:
+                    if response.status < 500:
+                        print("[+] Telegram Bot API started")
+                        break
             except:
-                #print(process.stdout.readline())
                 print("Still wait..." + str(count))
                 await asyncio.sleep(1)
                 pass
@@ -142,36 +131,53 @@ async def wait_for_bot_api():
             process.kill()
             print("[-] Failed to start Telegram Bot API")
             exit(1)
-        return 
+        return
         
 
-def get_caption():
-    msg = MSG_TEMPLATE.format(
-        title=escape_markdown_v2(TITLE),
-        branch=escape_markdown_v2(BRANCH),
-        version=escape_markdown_v2(VERSION),
-        commit_message=escape_markdown_code(commit_message),
-        commit_line=commit_line,
-        run_url=escape_markdown_url(RUN_URL),
-    )
+def get_rich_message():
+    blocks = [
+        InputRichBlockSectionHeading(text=RichTextBold(TITLE), size=1),
+        InputRichBlockParagraph(text=f"Branch: {BRANCH} · #ci_{VERSION}"),
+        InputRichBlockPreformatted(text=commit_message),
+    ]
+    links = []
+    if commit_url:
+        links += [RichTextUrl(commit_label, commit_url), "   ·   "]
+    links += [RichTextUrl("Workflow run", RUN_URL), "   ·   ", RichTextUrl("Latest Debug build", NIGHTLY_LINK)]
+    blocks.append(InputRichBlockParagraph(text=links))
     if BRANCH != "main" and GITHUB_REF_TYPE != "tag":
-        msg += "\n⚠️⚠️*DEV VERSION, PLEASE BACKUP BEFORE INSTALLATION*⚠️⚠️"
-        msg += "\n⚠️⚠️*测试版，安装前请备份*⚠️⚠️"
-    return msg
+        blocks.append(InputRichBlockParagraph(text=RichTextBold("⚠️⚠️DEV VERSION, PLEASE BACKUP BEFORE INSTALLATION⚠️⚠️")))
+        blocks.append(InputRichBlockParagraph(text=RichTextBold("⚠️⚠️测试版，安装前请备份⚠️⚠️")))
+    return InputRichMessage(blocks=blocks, skip_entity_detection=True)
 
-def get_caption_for_debug():
-    msg = MSG_TEMPLATE.format(
-        title=escape_markdown_v2(f"{TITLE}-Debug"),
-        branch=escape_markdown_v2(BRANCH),
-        version=escape_markdown_v2(VERSION),
-        commit_message=escape_markdown_code(commit_message),
-        commit_line=commit_line,
-        run_url=escape_markdown_url(RUN_URL),
-    )
-    if BRANCH != "main" and GITHUB_REF_TYPE != "tag":
-        msg += "\n⚠️⚠️*DEV VERSION, PLEASE BACKUP BEFORE INSTALLATION*⚠️⚠️"
-        msg += "\n⚠️⚠️*测试版，安装前请备份*⚠️⚠️"
-    return msg
+def get_main_updated_message():
+    return InputRichMessage(blocks=[InputRichBlockParagraph(text=line) for line in MAIN_UPDATED_MSG],
+                            skip_entity_detection=True)
+
+ARCH_PATTERNS = {
+    r'arm64|aarch64': 'arm64-v8a',
+    r'armv7|armeabi': 'armeabi-v7a',
+    r'x86_64|amd64': 'x86_64',
+    r'x86|i686': 'x86',
+    r'riscv64': 'riscv64',
+}
+
+def detect_arch_from_filename(apk_path):
+    """Detect architecture from APK filename"""
+    name = os.path.splitext(os.path.basename(apk_path))[0].lower()
+
+    for pattern, arch in ARCH_PATTERNS.items():
+        if re.search(pattern, name):
+            return arch
+    return None
+
+def get_document_caption(apk_path):
+    arch = detect_arch_from_filename(apk_path)
+    if arch is None:
+        return RichBlockCaption(text=[RichTextBold("universal"), " (通用包/Universal Package)"])
+    if arch == 'arm64-v8a':
+        return RichBlockCaption(text=[RichTextBold(arch), " (推荐大多数设备安装)\n(Recommended for most of devices)"])
+    return RichBlockCaption(text=RichTextBold(arch))
 
 def check_environ():
     global CHAT_ID, MESSAGE_THREAD_ID, DEVELOPING_THREAD_ID
@@ -215,29 +221,17 @@ def check_environ():
     else:
         DEVELOPING_THREAD_ID = None
         
-async def send_message(bot: Bot, chat_id: int, text: str, message_thread_id=None):
+async def send_rich_message(bot: AsyncTeleBot, chat_id: int, rich_message: InputRichMessage, message_thread_id=None):
     try:
         await asyncio.sleep(random.uniform(0.2, 0.8))
-        return await bot.send_message(chat_id=chat_id, text=text, parse_mode=ParseMode.MARKDOWN_V2, message_thread_id=message_thread_id,
-                                       read_timeout=350,write_timeout=350,connect_timeout=350,pool_timeout=350,disable_web_page_preview=True)
-    except RetryAfter as e:
-        print(f"[-] Hit Telegram flood limit, retrying after {e.retry_after} seconds...")
-        await asyncio.sleep(e.retry_after)
-        return await send_message(bot, chat_id, text, message_thread_id)
-    except:
-        raise
-
-async def send_media_group(bot: Bot, chat_id: int, media: list, message_thread_id=None):
-    try:
-        await asyncio.sleep(random.uniform(0.2, 0.8))
-        return await bot.send_media_group(chat_id=chat_id, media=media, message_thread_id=message_thread_id,
-                                       read_timeout=350,write_timeout=350,connect_timeout=350,pool_timeout=350)
-    except RetryAfter as e:
-        print(f"[-] Hit Telegram flood limit, retrying after {e.retry_after} seconds...")
-        await asyncio.sleep(e.retry_after)
-        return await send_media_group(bot, chat_id, media, message_thread_id)
-    except:
-        raise
+        return await bot.send_rich_message(chat_id=chat_id, rich_message=rich_message, message_thread_id=message_thread_id)
+    except ApiTelegramException as e:
+        if e.error_code != 429:
+            raise
+        retry_after = e.result_json['parameters']['retry_after']
+        print(f"[-] Hit Telegram flood limit, retrying after {retry_after} seconds...")
+        await asyncio.sleep(retry_after)
+        return await send_rich_message(bot, chat_id, rich_message, message_thread_id)
 
 async def main():
     print("[+] Uploading to telegram")
@@ -249,37 +243,27 @@ async def main():
         print("[-] No files to upload")
         exit(1)
     print("[+] Logging in Telegram with bot")
-    no_caption=False
-    bot = Bot(token=BOT_TOKEN,base_url="http://127.0.0.1:8081/bot",base_file_url="http://127.0.0.1:8081/file/bot")
-    caption = get_caption()
-    caption_debug = get_caption_for_debug()
-    if len(caption) > 1024 or len(caption_debug) > 1024:
-        print("[-] Caption is too long,so it will be sent as a separate message without caption for files")
-        no_caption = True
-    upload_release_files = []
-
-    for index, file in enumerate(files):
+    bot = AsyncTeleBot(BOT_TOKEN)
+    rich_message = get_rich_message()
+    docs = []
+    for file in files:
         if os.path.basename(file).find("debug") != -1:
             # If the filename contains "debug", skip it.
             continue
-        elif index == len(files) - 1:
-            # Only add caption to the last file
-            upload_release_files.append(InputMediaDocument(media=open(file, "rb"), filename=os.path.basename(file), caption=f"{caption if not no_caption else '*Release Manager*'}", parse_mode=ParseMode.MARKDOWN_V2))
-            continue
-        upload_release_files.append(InputMediaDocument(media=open(file, "rb"), filename=os.path.basename(file)))
-
-    print("[+] Caption: ")
+        docs.append(InputRichBlockDocument(
+            document=InputMediaDocument(media=Path(file).resolve().as_uri()),
+            caption=get_document_caption(file)))
+    rich_message.blocks = docs + rich_message.blocks
+    print("[+] Rich message: ")
     print("---")
-    print(caption)
+    print(rich_message.to_json())
     print("---")
     print("[+] Sending")
-    if no_caption:
-        await send_message(bot=bot, chat_id=CHAT_ID, text=caption, message_thread_id=MESSAGE_THREAD_ID)
-    if len(upload_release_files) > 0:
-        await send_media_group(bot=bot, chat_id=CHAT_ID, media=upload_release_files, message_thread_id=MESSAGE_THREAD_ID)
+    await send_rich_message(bot=bot, chat_id=CHAT_ID, rich_message=rich_message, message_thread_id=MESSAGE_THREAD_ID)
     if TITLE.lower() == "manager" and (BRANCH == "main" or GITHUB_REF_TYPE == "tag"):
         print("[+] Sending main branch updated message")
-        await send_message(bot=bot,chat_id=CHAT_ID, text=MAIN_UPDATED_MSG, message_thread_id=DEVELOPING_THREAD_ID)
+        await send_rich_message(bot=bot, chat_id=CHAT_ID, rich_message=get_main_updated_message(),
+                                message_thread_id=DEVELOPING_THREAD_ID)
     print("[+] Done!")
 
 if __name__ == "__main__":

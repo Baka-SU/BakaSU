@@ -405,7 +405,7 @@ jobs:
           TITLE: Manager
           BRANCH: ${{ github.ref_name }}
         run: |
-          pip3 install python-telegram-bot
+          pip3 install pyTelegramBotAPI
           export VERSION=$(git rev-list --count HEAD)
           APK_RELEASE=apk/release/*.apk
           chmod +x telegram-bot-api-binary
