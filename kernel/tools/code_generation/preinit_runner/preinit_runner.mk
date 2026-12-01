@@ -18,7 +18,12 @@ KSU_RUNNER_BIN := $(KSU_RUNNER_OBJ)/preinit/runner.elf
 KSU_RUNNER_TARGET := $(obj)/preinit/runner.elf
 KSU_RUNNER_SRC := $(KSU_SRC)/preinit/runner
 
-KSU_RUNNER_CFLAGS := $(CLANG_FLAGS) -std=gnu11 -Os -Wall \
+# Some legacy kernels append CLANG_FLAGS to KBUILD_CFLAGS without exporting it to sub-makes.
+KSU_RUNNER_TARGET_FLAGS := $(if $(strip $(CLANG_FLAGS)),$(CLANG_FLAGS), \
+	$(filter --target=% --prefix=% --gcc-toolchain=% --sysroot=%, \
+		$(KBUILD_CPPFLAGS) $(KBUILD_CFLAGS)))
+
+KSU_RUNNER_CFLAGS := $(KSU_RUNNER_TARGET_FLAGS) -std=gnu11 -Os -Wall \
 	-nostdinc -isystem $(shell $(CC) -print-file-name=include) \
 	-I$(KSU_RUNNER_SRC)/nolibc -I$(KSU_UAPI_INC) \
 	-I$(KSU_SRC)/include \
@@ -28,7 +33,7 @@ KSU_RUNNER_CFLAGS := $(CLANG_FLAGS) -std=gnu11 -Os -Wall \
 
 KSU_RUNNER_LIBS :=
 ifeq ($(ARCH),arm)
-KSU_RUNNER_LIBS := $(shell $(CC) $(CLANG_FLAGS) -print-libgcc-file-name)
+KSU_RUNNER_LIBS := $(shell $(CC) $(KSU_RUNNER_TARGET_FLAGS) -print-libgcc-file-name)
 endif
 
 # The runner is exec'd by PID 1, so it has to load on every page size a
