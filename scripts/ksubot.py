@@ -180,7 +180,7 @@ def get_document_caption(apk_path):
     return RichBlockCaption(text=RichTextBold(arch))
 
 UI_PATTERNS = {
-    r'wearos': 'Wear OS',
+    r'wear': 'Wear OS',
     # todo,not implemented yet
     # r'miuix': 'MiUIX',
     # r'md3': 'Material Design 3',
