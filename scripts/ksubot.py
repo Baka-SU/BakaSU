@@ -173,10 +173,16 @@ def detect_arch_from_filename(apk_path):
 
 def get_document_caption(apk_path):
     arch = detect_arch_from_filename(apk_path)
+    wear = detect_ui_from_filename(apk_path) == 'Wear OS'
     if arch is None:
         return RichBlockCaption(text=[RichTextBold("universal"), " (通用包/Universal Package)"])
     if arch == 'arm64-v8a':
+        if wear:
+            # Wear devices run 32-bit userspace on a 64-bit kernel, so the arm64 build is not the one to recommend.
+            return RichBlockCaption(text=[RichTextBold(arch), " (仅 64 位用户空间设备)\n(64-bit userspace devices only)"])
         return RichBlockCaption(text=[RichTextBold(arch), " (推荐大多数设备安装)\n(Recommended for most of devices)"])
+    if arch == 'armeabi-v7a' and wear:
+        return RichBlockCaption(text=[RichTextBold(arch), " (推荐大多数 Wear 设备)\n(Recommended for most Wear devices)"])
     return RichBlockCaption(text=RichTextBold(arch))
 
 UI_PATTERNS = {
