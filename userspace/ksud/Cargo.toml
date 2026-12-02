@@ -61,7 +61,7 @@ serde = { version = "1.0", features = ["derive"] }
 ksuinit = { path = "../ksuinit" }
 adb_client = { git = "https://github.com/Baka-SU/adb_client" }
 num_enum = "0.7"
-prop-rs-android = { git = "https://github.com/Baka-SU/ksu_props", rev = "ddb6ee7294467f7f25bad2118e9e24eee104144b" }
+prop-rs-android = { git = "https://github.com/Baka-SU/ksu_props", rev = "f5c0e7385634e417092aee53611d9447033045de" }
 
 [target.'cfg(not(target_os = "android"))'.dependencies]
 env_logger = { version = "0.11.10", default-features = false }
