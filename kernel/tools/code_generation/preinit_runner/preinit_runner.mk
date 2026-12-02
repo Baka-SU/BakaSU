@@ -45,10 +45,19 @@ endif
 KSU_RUNNER_LDFLAGS := -static -nostdlib -e _start --gc-sections -s \
 	-z max-page-size=0x10000 -z noseparate-code
 
+# ld.gold doesn't support option 'noseparate-code', fallback to ld.lld or ld.
+ifneq ($(shell $(LD) -z noseparate-code -v 2>/dev/null),)
+KSU_RUNNER_LD := $(LD)
+else ifneq ($(LLVM),)
+KSU_RUNNER_LD := ld.lld
+else
+KSU_RUNNER_LD := $(CROSS_COMPILE)ld
+endif
+
 quiet_cmd_ksu_runner = CC      $@
       cmd_ksu_runner = mkdir -p $(dir $@) && \
 		$(CC) $(KSU_RUNNER_CFLAGS) -c -o $@.o $< && \
-		$(LD) $(KSU_RUNNER_LDFLAGS) -o $@ $@.o $(KSU_RUNNER_LIBS) && \
+		$(KSU_RUNNER_LD) $(KSU_RUNNER_LDFLAGS) -o $@ $@.o $(KSU_RUNNER_LIBS) && \
 		rm -f $@.o
 
 $(KSU_RUNNER_TARGET): $(KSU_RUNNER_SRC)/runner.c \
@@ -64,4 +73,3 @@ else
 $(warning -- $(REPO_NAME): $(KSU_UAPI_INC) not found, preinit disabled)
 ccflags-y += -DKSU_NO_PREINIT
 endif
-
