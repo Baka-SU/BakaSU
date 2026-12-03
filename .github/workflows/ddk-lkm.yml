@@ -15,7 +15,7 @@ on:
       ddk_release:
         description: 'DDK release version'
         required: false
-        default: '20260828'
+        default: '20261202'
         type: string
       expected_pr_build_size:
         description: 'Second expected signature size (for PR builds)'
