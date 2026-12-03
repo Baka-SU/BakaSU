@@ -274,6 +274,7 @@ int __init kernelsu_init(void)
         ksu_allowlist_init();
         ksu_load_allow_list();
 
+        ksu_stop_ksud_execve_hook();
         ksu_hook_init();
 
         ksu_throne_tracker_init();
