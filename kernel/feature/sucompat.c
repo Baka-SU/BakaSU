@@ -269,7 +269,7 @@ static long ksu_handle_execve_sucompat_common_internal(const char __user **filen
     PT_REGS_NATIVE_SYSCALL_PARM4(regs) = envp;
     PT_REGS_NATIVE_PARM3(regs) = (unsigned long)argv_user;
     PT_REGS_NATIVE_PARM2(regs) = (unsigned long)empty_user_path();
-    PT_REGS_NATIVE_SYSCALL_PARM1(regs) = tmp_fd;
+    PT_REGS_SET_SYSCALL_PARM1(regs, tmp_fd);
 
     ret = escape_with_root_profile();
     if (ret) {
@@ -285,7 +285,7 @@ static long ksu_handle_execve_sucompat_common_internal(const char __user **filen
         ret = ksu_call_syscall(__NR_execveat, regs);
     if (ret < 0) {
         ksu_close_fd(tmp_fd);
-        PT_REGS_NATIVE_SYSCALL_PARM1(regs) = orig_regs[0];
+        PT_REGS_SET_SYSCALL_PARM1(regs, orig_regs[0]);
         PT_REGS_NATIVE_PARM2(regs) = orig_regs[1];
         PT_REGS_NATIVE_PARM3(regs) = orig_regs[2];
         PT_REGS_NATIVE_SYSCALL_PARM4(regs) = orig_regs[3];
