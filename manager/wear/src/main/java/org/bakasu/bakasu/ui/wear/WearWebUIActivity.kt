@@ -7,9 +7,8 @@ import android.net.Uri
 import android.os.Bundle
 import android.os.SystemClock
 import android.view.View
-import android.webkit.WebView
 import androidx.activity.ComponentActivity
-import androidx.activity.compose.PredictiveBackHandler
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
@@ -36,7 +35,6 @@ import androidx.wear.compose.material3.AppScaffold
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.Text
 import com.materialkolor.dynamicColorScheme
-import kotlinx.coroutines.CancellationException
 import org.bakasu.bakasu.R
 import org.bakasu.bakasu.data.AppSettingsRepository
 import org.bakasu.bakasu.data.packageinfo.AppIconDataSource
@@ -206,24 +204,9 @@ internal fun WearWebUIScreen(state: WebUIState, onFinish: () -> Unit) {
             navigator.back()
         }
     }
-    PredictiveBackHandler(navigator.backStack.size == 1) { progress ->
-        var previewing = false
-        try {
-            progress.collect { event ->
-                if (state.webCanGoBack) {
-                    previewing = true
-                    state.webView?.dispatchWearBackGesture("progress", event.progress, event.swipeEdge)
-                }
-            }
-            if (previewing) state.webView?.dispatchWearBackGesture("commit")
-            back()
-        } catch (cancelled: CancellationException) {
-            if (previewing) state.webView?.dispatchWearBackGesture("cancel")
-            throw cancelled
-        }
-    }
+    BackHandler(navigator.backStack.size == 1) { back() }
     AppScaffold(timeText = {}, containerColor = Color.Transparent) {
-        // Older Wear versions use swipe-dismiss; API 36+ sends platform progress to the WebUI.
+        // Web history and Activity exit own Back; native prompts keep their navigation.
         WearSwipeToDismissBox(onDismissed = back, userSwipeEnabled = navigator.backStack.size == 1) { background ->
             if (!background) {
                 Box(Modifier.fillMaxSize()) {
@@ -254,13 +237,6 @@ internal fun WearWebUIScreen(state: WebUIState, onFinish: () -> Unit) {
             }
         }
     }
-}
-
-private fun WebView.dispatchWearBackGesture(phase: String, progress: Float = 0f, edge: Int = 0) {
-    evaluateJavascript(
-        "window.dispatchEvent(new CustomEvent('wear-back-gesture', {detail: {phase: '$phase', progress: $progress, edge: $edge}}));",
-        null,
-    )
 }
 
 @Composable

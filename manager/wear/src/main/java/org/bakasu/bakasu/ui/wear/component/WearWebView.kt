@@ -280,6 +280,11 @@ internal class WearViewportWebView(context: Context) : WebView(context) {
 
         @JavascriptInterface
         fun getEnvironment(): String = snapshot
+
+        @JavascriptInterface
+        fun resetRotaryTarget() {
+            post { (parent as? WearWebViewViewport)?.resetRotaryTarget() }
+        }
     }
 
     init {
@@ -339,6 +344,7 @@ internal class WearWebViewViewport(context: Context, private val webView: WebVie
     private var onCornerLimit: (WebCorner) -> Unit = {}
     private var cornerAtLimit = false
     private var rotaryTarget: Pair<Float, Float>? = null
+    private var rotaryTargetUrl: String? = null
     private val configuration = ViewConfiguration.get(context)
     private val touchSlop = configuration.scaledTouchSlop
     private val pullThreshold = WearPullThreshold.value * resources.displayMetrics.density
@@ -348,8 +354,6 @@ internal class WearWebViewViewport(context: Context, private val webView: WebVie
         // CSS dimensions. The host owns boundary gestures, including after a corner reveal.
         webView.overScrollMode = OVER_SCROLL_NEVER
         webView.settings.apply {
-            // Keep tiles for the fixed layout when host scaling or panning shrinks its visible area.
-            offscreenPreRaster = true
             useWideViewPort = true
             loadWithOverviewMode = false
             // The tools menu owns visual zoom. Native pinch/double-tap zoom would change the
@@ -375,7 +379,7 @@ internal class WearWebViewViewport(context: Context, private val webView: WebVie
         onEnd: (Boolean) -> Unit,
     ) {
         if (interactionEnabled && !enabled) {
-            gesture++
+            resetRotaryTarget()
             finishCorner(false)
         }
         interactionEnabled = enabled
@@ -399,8 +403,7 @@ internal class WearWebViewViewport(context: Context, private val webView: WebVie
             offsetX = corner.x * width / 4f
             offsetY = corner.y * height / 4f
             resetPosition = reset
-            rotaryTarget = null
-            gesture++
+            resetRotaryTarget()
         }
         webView.scaleX = scale
         webView.scaleY = scale
@@ -510,8 +513,16 @@ internal class WearWebViewViewport(context: Context, private val webView: WebVie
         }
     }
 
+    fun resetRotaryTarget() {
+        rotaryTarget = null
+        rotaryTargetUrl = null
+        gesture++
+    }
+
     fun rotate(pixels: Float) {
-        val point = rotaryTarget ?: pagePoint(width / 2f, height / 2f)
+        if (!interactionEnabled || webView.width <= 0 || webView.height <= 0) return
+        val point = rotaryTarget?.takeIf { rotaryTargetUrl == webView.url }
+            ?: pagePoint(width / 2f, height / 2f)
         val now = SystemClock.uptimeMillis()
         val coords = MotionEvent.PointerCoords().apply {
             x = point.first * webView.width
@@ -557,7 +568,10 @@ internal class WearWebViewViewport(context: Context, private val webView: WebVie
                 queryScroll(point) { top, scrollable ->
                     if (!gestureDecided) atTop = top
                     // Tapping a fixed footer does not replace the last scrollable target.
-                    if (scrollable) rotaryTarget = point
+                    if (scrollable) {
+                        rotaryTarget = point
+                        rotaryTargetUrl = webView.url
+                    }
                 }
                 // Keep the platform/outer page's left-edge back gesture available. Interior
                 // drags still belong to the webpage and its nested scrolling elements.
@@ -676,7 +690,7 @@ internal class WearWebViewViewport(context: Context, private val webView: WebVie
         if (!panning) return
         panning = false
         if (commit) corner = cornerTarget
-        rotaryTarget = null
+        resetRotaryTarget()
         val startX = offsetX
         val startY = offsetY
         restoring?.cancel()
