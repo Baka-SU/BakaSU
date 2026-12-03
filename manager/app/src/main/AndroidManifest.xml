@@ -95,13 +95,16 @@
             </intent-filter>
         </activity>
         <!-- 切换图标 -->
-        <activity-alias
+        <activity
             android:name=".ui.MainActivityAlias"
-            android:targetActivity=".ui.MainActivity"
             android:exported="true"
             android:enabled="false"
+            android:launchMode="standard"
+            android:documentLaunchMode="intoExisting"
+            android:autoRemoveFromRecents="true"
             android:icon="@mipmap/ic_launcher_alt"
-            android:roundIcon="@mipmap/ic_launcher_alt">
+            android:roundIcon="@mipmap/ic_launcher_alt"
+            android:theme="@style/Theme.KernelSU.Starting.Alt">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -126,8 +129,6 @@
                 <data android:mimeType="application/zip" />
                 <data android:mimeType="application/vnd.android.package-archive" />
             </intent-filter>
-            <!-- Mirrors MainActivity: when the alternative icon is enabled this alias replaces
-                 MainActivity, so the ksu:// deep links must stay resolvable here as well. -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
 
@@ -146,7 +147,7 @@
                     android:host="webui"
                     android:scheme="ksu" />
             </intent-filter>
-        </activity-alias>
+        </activity>
 
         <activity
             android:name=".ui.webui.WebUIActivity"
