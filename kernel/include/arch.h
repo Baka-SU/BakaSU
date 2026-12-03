@@ -119,6 +119,21 @@
 #define PT_REGS_NATIVE_PARM5(x) (__PT_REGS_CAST(x)->__PT_PARM5_REG)
 #define PT_REGS_NATIVE_PARM6(x) (__PT_REGS_CAST(x)->__PT_PARM6_REG)
 
+/*
+ * Rewrite the first argument of the current syscall. On arm64 7.3+ native
+ * syscall wrappers read it from orig_x0 while compat wrappers still read
+ * regs[0], so write both, as syscall_set_arguments() does.
+ */
+#if defined(__aarch64__) && LINUX_VERSION_CODE >= KERNEL_VERSION(7, 3, 0)
+#define PT_REGS_SET_SYSCALL_PARM1(x, v)                                                                                \
+    do {                                                                                                               \
+        __PT_REGS_CAST(x)->regs[0] = (v);                                                                              \
+        __PT_REGS_CAST(x)->orig_x0 = (v);                                                                              \
+    } while (0)
+#else
+#define PT_REGS_SET_SYSCALL_PARM1(x, v) (PT_REGS_NATIVE_SYSCALL_PARM1(x) = (v))
+#endif
+
 #if defined(__aarch64__) && defined(CONFIG_COMPAT)
 #include <linux/compat.h>
 
@@ -127,9 +142,13 @@
     (is_compat_task() ? (unsigned long)(u32)(__PT_REGS_CAST(x)->compat) : (__PT_REGS_CAST(x)->native))
 #define PT_REGS_ORIG_SYSCALL(x)                                                                                        \
     (*(is_compat_task() ? &__PT_REGS_CAST(x)->regs[7] : &__PT_REGS_CAST(x)->__PT_ORIG_SYSCALL_REG))
+/* Where the syscall wrapper of the current task reads the first argument. */
+#define PT_REGS_SYSCALL_PARM1_PTR(x)                                                                                   \
+    (is_compat_task() ? &__PT_REGS_CAST(x)->regs[0] : &__PT_REGS_CAST(x)->__PT_SYSCALL_PARM1_REG)
 #else
 #define __PT_REGS_READ(x, native, compat) (__PT_REGS_CAST(x)->native)
 #define PT_REGS_ORIG_SYSCALL(x) (__PT_REGS_CAST(x)->__PT_ORIG_SYSCALL_REG)
+#define PT_REGS_SYSCALL_PARM1_PTR(x) (&__PT_REGS_CAST(x)->__PT_SYSCALL_PARM1_REG)
 #endif
 
 #define PT_REGS_SYSCALL_PARM1(x) __PT_REGS_READ(x, __PT_SYSCALL_PARM1_REG, regs[0])

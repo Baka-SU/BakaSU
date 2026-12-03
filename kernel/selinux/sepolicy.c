@@ -1128,8 +1128,27 @@ struct ksu_original_symbols *ksu_advance_original_symbols(struct policydb *db, s
     return snapshot;
 }
 
+// NOTE: This func is designed to provide same API with original KernelSU for other kernel modules
+// Some other kernel modules, e.g. YukiZygisk call this func to apply original_symbols changes
+// if we without this func, theirs calling will failed
+// and the selinux_hide side channel attack fix will became an joke
+bool ksu_advance_original_types(struct policydb *db, struct policydb *old_db, u32 old_policy_generation,
+                                u32 policy_generation)
+{
+    struct ksu_original_symbols *symbols =
+        ksu_advance_original_symbols(db, old_db, old_policy_generation, policy_generation);
+
+    if (symbols == NULL) {
+        return false;
+    }
+
+    ksu_publish_original_symbols(symbols);
+
+    return true;
+}
+
 /* The caller holds the policy's RCU read lock or legacy policy lock. */
-static bool ksu_symbol_is_original(struct policydb *db, u32 policy_generation, u32 value, u32 sym)
+static int ksu_symbol_is_original(struct policydb *db, u32 policy_generation, u32 value, u32 sym)
 {
     const struct ksu_original_symbols *snapshot;
     u32 limit = 0;
@@ -1140,20 +1159,22 @@ static bool ksu_symbol_is_original(struct policydb *db, u32 policy_generation, u
         limit = snapshot->limits[sym];
     rcu_read_unlock();
 
+    if (!limit)
+        return -EAGAIN;
     return value && value <= limit;
 }
 
-bool ksu_type_is_original(struct policydb *db, u32 policy_generation, u32 type_value)
+int ksu_type_is_original(struct policydb *db, u32 policy_generation, u32 type_value)
 {
     return ksu_symbol_is_original(db, policy_generation, type_value, SYM_TYPES);
 }
 
-bool ksu_role_is_original(struct policydb *db, u32 policy_generation, u32 role_value)
+int ksu_role_is_original(struct policydb *db, u32 policy_generation, u32 role_value)
 {
     return ksu_symbol_is_original(db, policy_generation, role_value, SYM_ROLES);
 }
 
-bool ksu_user_is_original(struct policydb *db, u32 policy_generation, u32 user_value)
+int ksu_user_is_original(struct policydb *db, u32 policy_generation, u32 user_value)
 {
     return ksu_symbol_is_original(db, policy_generation, user_value, SYM_USERS);
 }

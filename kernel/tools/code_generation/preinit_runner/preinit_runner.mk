@@ -18,7 +18,12 @@ KSU_RUNNER_BIN := $(KSU_RUNNER_OBJ)/preinit/runner.elf
 KSU_RUNNER_TARGET := $(obj)/preinit/runner.elf
 KSU_RUNNER_SRC := $(KSU_SRC)/preinit/runner
 
-KSU_RUNNER_CFLAGS := $(CLANG_FLAGS) -std=gnu11 -Os -Wall \
+# Some legacy kernels append CLANG_FLAGS to KBUILD_CFLAGS without exporting it to sub-makes.
+KSU_RUNNER_TARGET_FLAGS := $(if $(strip $(CLANG_FLAGS)),$(CLANG_FLAGS), \
+	$(filter --target=% --prefix=% --gcc-toolchain=% --sysroot=%, \
+		$(KBUILD_CPPFLAGS) $(KBUILD_CFLAGS)))
+
+KSU_RUNNER_CFLAGS := $(KSU_RUNNER_TARGET_FLAGS) -std=gnu11 -Os -Wall \
 	-nostdinc -isystem $(shell $(CC) -print-file-name=include) \
 	-I$(KSU_RUNNER_SRC)/nolibc -I$(KSU_UAPI_INC) \
 	-I$(KSU_SRC)/include \
@@ -28,7 +33,7 @@ KSU_RUNNER_CFLAGS := $(CLANG_FLAGS) -std=gnu11 -Os -Wall \
 
 KSU_RUNNER_LIBS :=
 ifeq ($(ARCH),arm)
-KSU_RUNNER_LIBS := $(shell $(CC) $(CLANG_FLAGS) -print-libgcc-file-name)
+KSU_RUNNER_LIBS := $(shell $(CC) $(KSU_RUNNER_TARGET_FLAGS) -print-libgcc-file-name)
 endif
 
 # The runner is exec'd by PID 1, so it has to load on every page size a
@@ -40,10 +45,19 @@ endif
 KSU_RUNNER_LDFLAGS := -static -nostdlib -e _start --gc-sections -s \
 	-z max-page-size=0x10000 -z noseparate-code
 
+# ld.gold doesn't support option 'noseparate-code', fallback to ld.lld or ld.
+ifneq ($(shell $(LD) -z noseparate-code -v 2>/dev/null),)
+KSU_RUNNER_LD := $(LD)
+else ifneq ($(LLVM),)
+KSU_RUNNER_LD := ld.lld
+else
+KSU_RUNNER_LD := $(CROSS_COMPILE)ld
+endif
+
 quiet_cmd_ksu_runner = CC      $@
       cmd_ksu_runner = mkdir -p $(dir $@) && \
 		$(CC) $(KSU_RUNNER_CFLAGS) -c -o $@.o $< && \
-		$(LD) $(KSU_RUNNER_LDFLAGS) -o $@ $@.o $(KSU_RUNNER_LIBS) && \
+		$(KSU_RUNNER_LD) $(KSU_RUNNER_LDFLAGS) -o $@ $@.o $(KSU_RUNNER_LIBS) && \
 		rm -f $@.o
 
 $(KSU_RUNNER_TARGET): $(KSU_RUNNER_SRC)/runner.c \
@@ -59,4 +73,3 @@ else
 $(warning -- $(REPO_NAME): $(KSU_UAPI_INC) not found, preinit disabled)
 ccflags-y += -DKSU_NO_PREINIT
 endif
-
