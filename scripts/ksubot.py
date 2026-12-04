@@ -9,7 +9,7 @@ from telebot.asyncio_helper import ApiTelegramException
 from telebot.async_telebot import AsyncTeleBot
 from telebot.types import (InputMediaDocument, InputRichBlockDocument, InputRichBlockParagraph,
                            InputRichBlockPreformatted, InputRichBlockSectionHeading, InputRichMessage,
-                           RichBlockCaption, RichTextBold, RichTextHashtag, RichTextUrl)
+                           RichBlockCaption, RichTextBold, RichTextUrl)
 
 BOT_TOKEN = os.environ.get("BOT_TOKEN")
 CHAT_ID = os.environ.get("CHAT_ID")
@@ -137,7 +137,7 @@ async def wait_for_bot_api():
 def get_rich_message():
     blocks = [
         InputRichBlockSectionHeading(text=RichTextBold(TITLE), size=1),
-        InputRichBlockParagraph(text=[f"Branch: {BRANCH} · ", RichTextHashtag(f"#ci_{VERSION}", f"#ci_{VERSION}")]),
+        InputRichBlockParagraph(text=f"Branch: {BRANCH} · #ci_{VERSION}"),
         InputRichBlockPreformatted(text=commit_message),
     ]
     links = []
@@ -148,7 +148,7 @@ def get_rich_message():
     if BRANCH != "main" and GITHUB_REF_TYPE != "tag":
         blocks.append(InputRichBlockParagraph(text=RichTextBold("⚠️⚠️DEV VERSION, PLEASE BACKUP BEFORE INSTALLATION⚠️⚠️")))
         blocks.append(InputRichBlockParagraph(text=RichTextBold("⚠️⚠️测试版，安装前请备份⚠️⚠️")))
-    return InputRichMessage(blocks=blocks, skip_entity_detection=True)
+    return InputRichMessage(blocks=blocks)
 
 def get_main_updated_message():
     return InputRichMessage(blocks=[InputRichBlockParagraph(text=line) for line in MAIN_UPDATED_MSG],
