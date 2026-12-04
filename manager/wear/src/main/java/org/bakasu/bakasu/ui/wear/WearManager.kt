@@ -243,6 +243,10 @@ fun WearManagerScreen(intentChannel: ReceiveChannel<Intent>) {
     var signatureHash by rememberSaveable { mutableStateOf("") }
     var colorDraft by rememberSaveable { mutableStateOf<FloatArray?>(null) }
     val operationFailedText = stringResource(R.string.operation_failed)
+    val rebootToApplyText = stringResource(R.string.reboot_to_apply)
+    val failedEnable = stringResource(R.string.module_failed_to_enable)
+    val failedDisable = stringResource(R.string.module_failed_to_disable)
+    val failedUninstall = stringResource(R.string.module_uninstall_failed)
     // Missing root is explained by the home warning; other load failures show on the list.
     val superuserError = superuser.loadFailure
         ?.takeIf { it != SuperUserLoadFailure.ROOT_ACCESS_REQUIRED }
@@ -386,10 +390,10 @@ fun WearManagerScreen(intentChannel: ReceiveChannel<Intent>) {
     LaunchedEffect(homeViewModel) {
         homeViewModel.events.collect { event -> if (event is HomeUiEvent.Error) homeError = event.message }
     }
-    LaunchedEffect(moduleViewModel, operationFailedText) {
+    LaunchedEffect(moduleViewModel, rebootToApplyText, failedEnable, failedDisable, failedUninstall) {
         moduleViewModel.events.collect { event ->
             when (event) {
-                is ModuleUiEvent.Error -> moduleError = event.message
+                is ModuleUiEvent.Error -> toast.show(event.message)
 
                 ModuleUiEvent.RefreshCompleted -> moduleError = null
 
@@ -398,18 +402,27 @@ fun WearManagerScreen(intentChannel: ReceiveChannel<Intent>) {
                 is ModuleUiEvent.EnabledChanged -> {
                     if (event.successful) {
                         moduleViewModel.dispatch(ModuleUiAction.Refresh())
-                    } else {
-                        moduleError = operationFailedText
+                        toast.show(rebootToApplyText)
+                        return@collect
                     }
+                    val moduleName = moduleViewModel.uiState.value.moduleList
+                        .find { it.dirId == event.moduleId }
+                        ?.name ?: event.moduleId
+                    val message = if (event.enabled) failedEnable else failedDisable
+                    toast.show(message.format(moduleName))
                 }
 
                 is ModuleUiEvent.RemovedChanged -> {
                     if (event.successful) {
                         moduleError = null
                         moduleViewModel.dispatch(ModuleUiAction.Refresh())
-                    } else {
-                        moduleError = operationFailedText
+                        if (event.removed) toast.show(rebootToApplyText)
+                        return@collect
                     }
+                    val moduleName = moduleViewModel.uiState.value.moduleList
+                        .find { it.dirId == event.moduleId }
+                        ?.name ?: event.moduleId
+                    toast.show(failedUninstall.format(moduleName))
                 }
             }
         }
@@ -436,10 +449,11 @@ fun WearManagerScreen(intentChannel: ReceiveChannel<Intent>) {
                         R.string.icon_switched,
                         R.string.background_set_success,
                         R.string.background_removed,
+                        R.string.settings_selinux_hide_reboot_required,
                         ->
                             toast.show(message)
 
-                        R.string.background_crop_failed, R.string.settings_selinux_hide_failed -> settingsError = message
+                        R.string.background_crop_failed, R.string.settings_selinux_hide_failed -> toast.show(message)
 
                         else -> settingsMessageResource = event.stringResource to event.formatArg
                     }
