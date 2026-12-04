@@ -15,15 +15,12 @@ import org.bakasu.bakasu.domain.usecase.EnsureManagerInstalledUseCase
 import org.bakasu.bakasu.domain.usecase.ObserveStartupStateUseCase
 import org.bakasu.bakasu.ui.viewmodel.HomeUiAction
 import org.bakasu.bakasu.ui.viewmodel.HomeViewModel
-import org.bakasu.bakasu.ui.viewmodel.SuperUserUiAction
-import org.bakasu.bakasu.ui.viewmodel.SuperUserViewModel
 import org.koin.android.ext.android.inject
 import org.koin.androidx.viewmodel.ext.android.viewModel
 
 /** Wear implementation behind the variant's stable MainActivity launcher component. */
 open class WearMainActivity : WearActivity() {
     private val homeViewModel: HomeViewModel by viewModel()
-    private val superUserViewModel: SuperUserViewModel by viewModel()
     private val observeStartupState: ObserveStartupStateUseCase by inject()
     private val ensureManagerInstalled: EnsureManagerInstalledUseCase by inject()
     private val applyLanguage: ApplyLanguageUseCase by inject()
@@ -40,8 +37,6 @@ open class WearMainActivity : WearActivity() {
         // background would keep that base black after the Compose layer becomes transparent.
         window.setBackgroundDrawableResource(android.R.color.transparent)
         lifecycleScope.launch { ensureManagerInstalled() }
-        // Repository data is not restored with the Activity's saved state.
-        superUserViewModel.dispatch(SuperUserUiAction.LoadInitialData)
         if (savedInstanceState == null) {
             intent?.let { intentChannel.trySend(it) }
         }

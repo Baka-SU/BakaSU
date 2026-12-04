@@ -58,6 +58,7 @@ import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.PagerScaffoldDefaults
 import androidx.wear.compose.navigation3.rememberSwipeDismissableSceneStrategy
 import kotlinx.coroutines.channels.ReceiveChannel
+import kotlinx.coroutines.flow.first
 import org.bakasu.bakasu.R
 import org.bakasu.bakasu.domain.model.CatalogModule
 import org.bakasu.bakasu.domain.model.FlashOperation
@@ -194,6 +195,8 @@ private const val HOME = 0
 private const val SUPERUSER = 1
 private const val MODULES = 2
 private const val SETTINGS = 3
+
+private var initialListsRequested = false
 
 @Composable
 fun WearManagerScreen(intentChannel: ReceiveChannel<Intent>) {
@@ -335,15 +338,14 @@ fun WearManagerScreen(intentChannel: ReceiveChannel<Intent>) {
     LaunchedEffect(home.isInitialDataLoaded, home.systemStatus.isFullFeatured, home.systemInfo.susfsEnabled, home.systemStatus.isRootAvailable) {
         navigator.closeUnavailable(home)
     }
-    ActivityResumeEffect(superUserViewModel) {
-        superUserViewModel.dispatch(SuperUserUiAction.LoadInitialData)
-    }
     // A restored detail or search route can be visible without composing the main pager.
-    // Load once per process snapshot; resume and palette changes keep the existing list and query.
-    ActivityResumeEffect(moduleViewModel, home.isInitialDataLoaded, home.systemStatus.isFullFeatured) {
-        if (home.isInitialDataLoaded && home.systemStatus.isFullFeatured) {
-            moduleViewModel.dispatch(ModuleUiAction.LoadInitialData)
-        }
+    // Wait here for readiness once, independently of the visible navigation entry or resume.
+    LaunchedEffect(Unit) {
+        homeViewModel.uiState.first { it.isInitialDataLoaded && it.systemStatus.isFullFeatured }
+        if (initialListsRequested) return@LaunchedEffect
+        initialListsRequested = true
+        superUserViewModel.dispatch(SuperUserUiAction.LoadInitialData)
+        moduleViewModel.dispatch(ModuleUiAction.LoadInitialData)
     }
     // Restored detail/filter/search destinations also need the process-local log repository.
     val logsActive = navigator.backStack.any { it == WearRoute.Logs || it == WearRoute.LogSearchResults }
@@ -1244,7 +1246,6 @@ private fun WearMainPages(
             previousPages = pages
         }
     }
-    // App and module lists load once; returning to a page preserves their data and query.
     LaunchedEffect(pagerState.currentPage, home.systemStatus.isFullFeatured) {
         onTitleChange(
             when (pages.getOrNull(pagerState.currentPage)) {
@@ -1254,8 +1255,12 @@ private fun WearMainPages(
                 else -> R.string.home
             },
         )
+        if (pages.getOrNull(pagerState.currentPage) == HOME) onHome(HomeUiAction.Refresh(showIndicator = false))
+    }
+    // ViewModel gates preserve loaded lists and queries when returning to a page.
+    LaunchedEffect(pagerState.currentPage, home.isInitialDataLoaded, home.systemStatus.isFullFeatured) {
+        if (!home.isInitialDataLoaded || !home.systemStatus.isFullFeatured) return@LaunchedEffect
         when (pages.getOrNull(pagerState.currentPage)) {
-            HOME -> onHome(HomeUiAction.Refresh(showIndicator = false))
             SUPERUSER -> onSuperUser(SuperUserUiAction.LoadInitialData)
             MODULES -> onModule(ModuleUiAction.LoadInitialData)
         }
