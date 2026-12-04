@@ -80,6 +80,7 @@ import androidx.core.content.FileProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -151,6 +152,7 @@ fun SettingsPage(bottomPadding: Dp) {
         val loadingDialog = rememberLoadingDialog()
         var showBottomsheet by remember { mutableStateOf(false) }
         val logSaved = stringResource(R.string.log_saved)
+        val operationFailed = stringResource(R.string.operation_failed)
         val context = LocalContext.current
         val scope = rememberCoroutineScope()
         val exportBugreportLauncher = rememberLauncherForActivityResult(
@@ -159,13 +161,23 @@ fun SettingsPage(bottomPadding: Dp) {
             if (uri == null) return@rememberLauncherForActivityResult
             scope.launch(Dispatchers.IO) {
                 loadingDialog.show()
-                context.contentResolver.openOutputStream(uri)?.use { output ->
-                    generateBugreport().inputStream().use {
-                        it.copyTo(output)
+                val message = try {
+                    val output = context.contentResolver.openOutputStream(uri)
+                        ?: error("Failed to open output stream for $uri")
+                    output.use { out ->
+                        generateBugreport().inputStream().use { input ->
+                            input.copyTo(out)
+                        }
                     }
+                    logSaved
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    e.message?.let { "$operationFailed: $it" } ?: operationFailed
+                } finally {
+                    loadingDialog.hide()
                 }
-                loadingDialog.hide()
-                snackBarHost.showReplacingSnackbar(logSaved)
+                snackBarHost.showReplacingSnackbar(message)
             }
         }
 
