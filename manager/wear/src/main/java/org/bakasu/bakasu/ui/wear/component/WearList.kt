@@ -56,7 +56,6 @@ import androidx.compose.ui.unit.dp
 import androidx.wear.compose.foundation.LocalReduceMotion
 import androidx.wear.compose.foundation.LocalScreenIsActive
 import androidx.wear.compose.foundation.lazy.TransformingLazyColumn
-import androidx.wear.compose.foundation.lazy.TransformingLazyColumnDefaults
 import androidx.wear.compose.foundation.lazy.TransformingLazyColumnScope
 import androidx.wear.compose.foundation.lazy.TransformingLazyColumnState
 import androidx.wear.compose.foundation.lazy.rememberTransformingLazyColumnState
@@ -93,7 +92,6 @@ val LocalWearPanelPull = compositionLocalOf { mutableFloatStateOf(0f) }
  *
  * The list uses the [ScreenScaffold] content padding (5.2% side and 10% vertical margins); items
  * raise the top and bottom padding with `minimumVerticalContentPadding` when they sit at an edge.
- * [snap] centers items after a fling or crown rotation, for lists of similarly sized items.
  */
 @Composable
 fun WearList(
@@ -113,7 +111,6 @@ fun WearList(
     onPanelClosing: (() -> Unit)? = null,
     closePanelRequested: Boolean = false,
     panelLabel: String? = null,
-    snap: Boolean = false,
     itemSpacing: Dp = WearItemSpacing,
     topContentPadding: Dp = 0.dp,
     listState: TransformingLazyColumnState = rememberTransformingLazyColumnState(),
@@ -128,16 +125,11 @@ fun WearList(
     val timeTitleBottom = LocalWearTimeTitleBottom.current
     val configuration = LocalConfiguration.current
     val density = LocalDensity.current
-    val rotaryBehavior = if (snap) {
-        val behavior = RotaryScrollableDefaults.snapBehavior(listState)
-        remember(listState, density, configuration) { behavior }
-    } else {
-        val flingBehavior = ScrollableDefaults.flingBehavior()
-        val behavior = RotaryScrollableDefaults.behavior(listState, flingBehavior)
-        // In Wear Compose 1.7.1 the default factory creates a new scroll accumulator on every call.
-        // Keep it across recompositions so a stream of crown events can finish its scroll animation.
-        remember(listState, flingBehavior, density, configuration) { behavior }
-    }
+    val flingBehavior = ScrollableDefaults.flingBehavior()
+    val behavior = RotaryScrollableDefaults.behavior(listState, flingBehavior)
+    // In Wear Compose 1.7.1 the default factory creates a new scroll accumulator on every call.
+    // Keep it across recompositions so a stream of crown events can finish its scroll animation.
+    val rotaryBehavior = remember(listState, flingBehavior, density, configuration) { behavior }
     var viewportTop by remember { mutableFloatStateOf(0f) }
     val transformationSpec = rememberWearTransformationSpec()
     val pullOffset = remember { mutableFloatStateOf(0f) }
@@ -397,11 +389,7 @@ fun WearList(
                             )
                         },
                         verticalArrangement = Arrangement.spacedBy(itemSpacing, Alignment.Top),
-                        flingBehavior = if (snap) {
-                            TransformingLazyColumnDefaults.snapFlingBehavior(listState)
-                        } else {
-                            ScrollableDefaults.flingBehavior()
-                        },
+                        flingBehavior = ScrollableDefaults.flingBehavior(),
                         rotaryScrollableBehavior = rotaryBehavior,
                     ) {
                         if (pageTitle != null) {

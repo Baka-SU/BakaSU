@@ -164,7 +164,7 @@ internal fun WearOperationsPanel(
     WearList(onClosePanel = {
         onBack()
         if (refreshRequested) onRefresh?.invoke()
-    }, onPanelClosing = onClosing, closePanelRequested = refreshRequested, snap = false, listState = listState) { spec ->
+    }, onPanelClosing = onClosing, closePanelRequested = refreshRequested, listState = listState) { spec ->
         LazySegmentedColumn(menuActions, { it.label }) { action ->
             WearSettingsJumpPageWidget(
                 spec,
@@ -180,7 +180,7 @@ internal fun WearOperationsPanel(
 @Composable
 internal fun WearSuperUserPanel(state: SuperUserUiState, onBack: () -> Unit, onAction: (SuperUserUiAction) -> Unit) {
     val listState = rememberPanelListState()
-    WearList(onBack = onBack, snap = true, listState = listState) { spec ->
+    WearList(onBack = onBack, listState = listState) { spec ->
         item { WearPageHeader(spec, stringResource(WearR.string.wear_filter_sort)) }
         item {
             WearSettingsSwitchWidget(
@@ -217,7 +217,7 @@ internal fun WearSuperUserPanel(state: SuperUserUiState, onBack: () -> Unit, onA
 @Composable
 internal fun WearModulePanel(state: ModuleUiState, onBack: () -> Unit, onAction: (ModuleUiAction) -> Unit) {
     val listState = rememberPanelListState()
-    WearList(onBack = onBack, snap = true, listState = listState) { spec ->
+    WearList(onBack = onBack, listState = listState) { spec ->
         item { WearPageHeader(spec, stringResource(WearR.string.wear_sort)) }
         item {
             WearSettingsSwitchWidget(
@@ -244,7 +244,7 @@ internal fun WearModulePanel(state: ModuleUiState, onBack: () -> Unit, onAction:
 internal fun WearRebootPanel(rootAvailable: Boolean, onBack: () -> Unit, onReboot: (String) -> Unit) {
     val listState = rememberPanelListState()
     val methods = wearRebootMethods()
-    WearList(onBack = onBack, onClosePanel = onBack, snap = true, listState = listState) { spec ->
+    WearList(onBack = onBack, onClosePanel = onBack, listState = listState) { spec ->
         item { WearPageHeader(spec, stringResource(R.string.reboot)) }
         methods.forEach { (label, reason) ->
             item {

@@ -52,7 +52,7 @@ internal fun WearSuperUserPage(
         isLoading = loading, isRefreshing = state.isRefreshing && !loading,
         onBack = onBack, onOpenPanel = onOpenPanel, panelLabel = stringResource(WearR.string.wear_operations),
         hasOperationsPanel = hasOperationsPanel,
-        snap = true, listState = listState, backToTop = backToTop,
+        listState = listState, backToTop = backToTop,
     ) { spec ->
         if (state.appGroupList.isEmpty() && error.isNullOrBlank()) {
             item {

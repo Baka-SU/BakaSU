@@ -88,7 +88,7 @@ internal fun WearInstallPage(onBack: () -> Unit, onOpen: (WearRoute) -> Unit, on
         WearLoadFailureScreen(installError.ifBlank { stringResource(WearR.string.wear_load_failed) }, onBack, onRetry = { viewModel.dispatch(InstallUiAction.Refresh) })
         return
     }
-    WearList(isLoading = installState.loading || !environment.rootAvailable, onBack = onBack, snap = true) { spec ->
+    WearList(isLoading = installState.loading || !environment.rootAvailable, onBack = onBack) { spec ->
         item { WearPageHeader(spec, stringResource(R.string.install)) }
         item {
             WearSettingsJumpPageWidget(
@@ -203,7 +203,6 @@ internal fun WearLkmInstallPage(onBack: () -> Unit, onOpen: (WearRoute) -> Unit)
             else -> WearList(
                 isLoading = installState.loading,
                 onBack = onBack,
-                snap = true,
                 onConfirm = {
                     if (environment.isGki && lkmUri == null && environment.currentKmi.isBlank()) navigator.open(WearRoute.LkmKmi) else flash(null)
                 },
@@ -349,7 +348,6 @@ internal fun WearAk3InstallPage(onBack: () -> Unit, onOpen: (WearRoute) -> Unit,
     WearList(
         isLoading = installState.loading,
         onBack = onBack,
-        snap = true,
         onConfirm = { zipUri?.let { onOpen(WearRoute.KernelFlash(it, slot, skipKsud)) } },
         confirmEnabled = ready,
         confirmLabel = stringResource(R.string.install_next),

@@ -38,7 +38,6 @@ internal fun WearAppSearchResults(
     val title = stringResource(R.string.search_apps)
     WearList(
         onBack = onBack,
-        snap = true,
         isLoading = state.isRefreshing && state.appGroupList.isEmpty(),
         isRefreshing = state.isRefreshing && state.appGroupList.isNotEmpty(),
     ) { spec ->
@@ -64,7 +63,6 @@ internal fun WearModuleSearchResults(
     val title = stringResource(R.string.search_modules)
     WearList(
         onBack = onBack,
-        snap = true,
         isLoading = state.isRefreshing && state.moduleList.isEmpty(),
         isRefreshing = state.isRefreshing && state.moduleList.isNotEmpty(),
     ) { spec ->

@@ -173,7 +173,7 @@ internal fun WearSettingsPage(
     val linkSummary = linkModeLabel(preferences.link)
     val suCompatSummary = suCompatModeLabel(state.suCompatMode)
     val version = wearAppVersion()
-    WearList(onBack = onBack, snap = true, listState = listState, backToTop = backToTop) { spec ->
+    WearList(onBack = onBack, listState = listState, backToTop = backToTop) { spec ->
         item { WearPageHeader(spec, stringResource(settingsCategoryTitle(category))) }
         if (category == null) {
             val categories = buildList {

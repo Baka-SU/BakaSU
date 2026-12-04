@@ -178,7 +178,7 @@ internal fun WearLanguagePage(selected: Locale?, system: List<Locale>, onBack: (
         stringResource(WearR.string.wear_other_languages) to (supportedAppLocales - recommended.toSet()).map { it.choice() }.sortedBy { it.second },
     )
     val selectedTag = selected?.let { recommendedWearLanguages(listOf(it)).firstOrNull() ?: it }?.settingTag() ?: "system"
-    WearList(onBack = onBack, snap = true) { spec ->
+    WearList(onBack = onBack) { spec ->
         item { WearPageHeader(spec, stringResource(R.string.settings_language)) }
         groups.forEach { (heading, choices) ->
             if (choices.isNotEmpty()) {

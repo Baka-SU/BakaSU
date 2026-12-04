@@ -204,7 +204,6 @@ internal fun WearFilePage(
             WearList(
                 isLoading = state.loading || directory == null && !state.failed,
                 onBack = onBack,
-                snap = true,
                 onConfirm = if (saving && directory?.writable == true) ({ perform { viewModel.create() } }) else null,
             ) { spec ->
                 item { WearPageHeader(spec, stringResource(WearR.string.wear_picker_mode)) }

@@ -75,7 +75,6 @@ internal fun WearModulesPage(
         isLoading = loading,
         isRefreshing = state.isRefreshing && !loading,
         backToTop = true,
-        snap = true,
         listState = listState,
         onOpenPanel = onOpenPanel,
         panelLabel = stringResource(WearR.string.wear_operations),

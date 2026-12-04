@@ -37,7 +37,6 @@ fun WearChoicePage(
         onBack = onBack,
         onConfirm = onConfirm,
         confirmEnabled = enabled,
-        snap = true,
         isLoading = isLoading,
         isRefreshing = isRefreshing,
         onOpenPanel = onOpenPanel,

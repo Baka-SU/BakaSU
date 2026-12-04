@@ -58,7 +58,7 @@ internal fun WearAboutDetail(onBack: () -> Unit, onOpenLink: (String) -> Unit, o
             text = { Text(stringResource(R.string.about_app_icon, stringResource(WearR.string.wear_icon_author))) },
         )
     }
-    WearList(onBack = onBack, snap = true) { spec ->
+    WearList(onBack = onBack) { spec ->
         item { WearPageHeader(spec, stringResource(R.string.about)) }
         item {
             WearScaledItem(spec) {
