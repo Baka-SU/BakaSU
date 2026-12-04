@@ -21,6 +21,7 @@ enum class BottomBarDestination(
     val iconSelected: ImageVector,
     val iconNotSelected: ImageVector,
     val rootRequired: Boolean,
+    /** Whether this page's top bar carries a search field. */
 ) {
     Home(
         { bottomPadding -> HomePage(bottomPadding) },

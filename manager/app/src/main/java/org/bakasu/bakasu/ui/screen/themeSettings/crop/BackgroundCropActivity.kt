@@ -19,8 +19,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.add
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -36,8 +34,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.LargeFlexibleTopAppBar
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PlainTooltip
@@ -47,7 +43,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TooltipBox
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberTooltipState
-import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
@@ -78,8 +73,11 @@ import java.io.Serializable
 import kotlin.math.max
 import kotlin.math.min
 import org.bakasu.bakasu.R
+import org.bakasu.bakasu.ui.component.AppTopAppBar
 import org.bakasu.bakasu.ui.component.KeyPointSlider
+import org.bakasu.bakasu.ui.component.TopBarIconPill
 import org.bakasu.bakasu.ui.theme.KernelSUTheme
+import org.bakasu.bakasu.ui.theme.ScreenEdgePadding
 import org.bakasu.bakasu.ui.util.adaptiveScaffoldWindowInsets
 
 class BackgroundCropActivity : ComponentActivity() {
@@ -188,8 +186,7 @@ private fun BackgroundCropScreen(
     var loadFailed by remember { mutableStateOf(false) }
     var rotationAngle by remember { mutableFloatStateOf(0f) }
     var cropViewReloadToken by remember { mutableIntStateOf(0) }
-    val topAppBarState = rememberTopAppBarState()
-    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(topAppBarState)
+    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
 
     val primaryColor = MaterialTheme.colorScheme.primary.toArgb()
     val onSurfaceColor = MaterialTheme.colorScheme.onSurface.toArgb()
@@ -217,8 +214,7 @@ private fun BackgroundCropScreen(
     }
 
     SideEffect {
-        topAppBarState.heightOffset = topAppBarState.heightOffsetLimit
-        topAppBarState.contentOffset = 0f
+        scrollBehavior.state.contentOffset = 0f
     }
 
     fun cropCurrentImage() {
@@ -255,8 +251,11 @@ private fun BackgroundCropScreen(
     Scaffold(
         contentWindowInsets = adaptiveScaffoldWindowInsets(),
         topBar = {
-            LargeFlexibleTopAppBar(
-                title = { Text(stringResource(R.string.background_crop_title)) },
+            AppTopAppBar(
+                containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                title = {
+                    Text(stringResource(R.string.background_crop_title))
+                },
                 navigationIcon = {
                     CropTooltipIconButton(
                         tooltip = stringResource(R.string.cancel),
@@ -287,11 +286,6 @@ private fun BackgroundCropScreen(
                         )
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainer,
-                    scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
-                ),
-                windowInsets = TopAppBarDefaults.windowInsets.add(WindowInsets(left = 12.dp)),
                 scrollBehavior = scrollBehavior,
             )
         },
@@ -306,7 +300,7 @@ private fun BackgroundCropScreen(
                         .fillMaxWidth()
                         .wrapContentHeight()
                         .navigationBarsPadding()
-                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                        .padding(horizontal = ScreenEdgePadding, vertical = 12.dp),
                 ) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -485,7 +479,7 @@ private fun CropTooltipIconButton(
         },
         state = rememberTooltipState(),
     ) {
-        IconButton(
+        TopBarIconPill(
             onClick = onClick,
             enabled = enabled,
         ) {

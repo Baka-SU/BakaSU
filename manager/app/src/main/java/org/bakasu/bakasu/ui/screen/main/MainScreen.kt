@@ -7,9 +7,11 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.PagerDefaults
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
@@ -74,13 +76,16 @@ fun MainScreen(
     var animating by remember { mutableStateOf(false) }
     var animateJob by remember { mutableStateOf<Job?>(null) }
     var lastRequestedPage by remember { mutableIntStateOf(pagerState.currentPage) }
-
     val pagerMode = PagerInterceptionMode.entries.getOrElse(pagerInterceptionMode) {
         PagerInterceptionMode.Native
     }
     val interceptPagerGestures = pagerMode == PagerInterceptionMode.CrossAxisInterceptor
 
-    val handlePageChange: (Int) -> Unit = remember(pagerState, coroutineScope, pages) {
+    // A tap has no gesture behind it, so it crosses the whole page on its own: it travels on
+    // the theme's spatial spec rather than the spec a fling settles on, which is tuned for the
+    // last fraction of a page and lands a tap in about a tenth of a second.
+    val navSpec = MaterialTheme.motionScheme.defaultSpatialSpec<Float>()
+    val handlePageChange: (Int) -> Unit = remember(pagerState, coroutineScope, pages, navSpec) {
         { page ->
             if (page !in pages.indices) return@remember
             uiSelectedPage = page
@@ -103,7 +108,7 @@ fun MainScreen(
                         // A held pager gesture owns the scroll mutation at UserInput
                         // priority. Stop it explicitly so a navigation tap always wins.
                         pagerState.scroll(MutatePriority.PreventUserInput) { }
-                        pagerState.animateScrollToPage(page)
+                        pagerState.animateScrollToPage(page = page, animationSpec = navSpec)
                     } finally {
                         if (animateJob === this) {
                             animating = false
@@ -176,8 +181,6 @@ fun MainScreen(
 
         if (LocalPortraitState.current) {
             Scaffold(
-                // The child pages own their top-bar insets. The outer scaffold only reserves the
-                // measured bottom navigation bar height for the pager content.
                 contentWindowInsets = WindowInsets(),
                 modifier = Modifier.fillMaxSize(),
                 bottomBar = {
@@ -188,9 +191,7 @@ fun MainScreen(
                 },
                 containerColor = Color.Transparent,
             ) { innerPadding ->
-                Box(
-                    modifier = Modifier.blurSource(),
-                ) {
+                Box(Modifier.blurSource()) {
                     content(innerPadding.calculateBottomPadding())
                 }
             }

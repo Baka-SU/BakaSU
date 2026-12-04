@@ -23,7 +23,6 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.add
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -41,14 +40,11 @@ import androidx.compose.material.icons.twotone.Search
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.LargeFlexibleTopAppBar
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SearchBarDefaults.inputFieldColors
 import androidx.compose.material3.SearchBarDefaults.inputFieldShape
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextFieldDefaults
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -65,7 +61,6 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawWithCache
@@ -78,6 +73,7 @@ import androidx.compose.ui.graphics.ColorProducer
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.drawOutline
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.layout.layout
@@ -97,6 +93,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.bakasu.bakasu.ui.component.settings.AppBackButton
 import org.bakasu.bakasu.ui.theme.CardConfig
+import org.bakasu.bakasu.ui.theme.ScreenEdgePadding
 import org.bakasu.bakasu.ui.theme.ThemeConfig
 import org.bakasu.bakasu.ui.theme.blurEffect
 import org.bakasu.bakasu.ui.theme.renderBackgroundBlur
@@ -152,9 +149,20 @@ class SearchAppBarScrollBehavior internal constructor(
 
     fun reset() {
         searchBarHeightOffset = 0f
+        endGesture()
+    }
+
+    /** Forgets a gesture in flight without changing how far the field is open. */
+    fun endGesture() {
         lastSearchBarScrollDelta = 0f
         isUserScrollInProgress = false
         ignoreCurrentScroll = false
+    }
+
+    /** Runs the field up out of the way, the way scrolling would, instead of cutting it. */
+    suspend fun animateCollapse() {
+        endGesture()
+        animateSearchBarTo(-searchBarHeight)
     }
 
     private fun consumeSearchBarScroll(delta: Float): Float {
@@ -308,7 +316,9 @@ private fun Modifier.textFieldBackground(color: ColorProducer, shape: Shape): Mo
     onDrawBehind { drawOutline(outline, color = color()) }
 }
 
-private fun Modifier.collapseWithTopAppBar(scrollBehavior: SearchAppBarScrollBehavior?): Modifier = clipToBounds().layout { measurable, constraints ->
+private fun Modifier.collapseWithTopAppBar(
+    scrollBehavior: SearchAppBarScrollBehavior?,
+): Modifier = clipToBounds().layout { measurable, constraints ->
     val placeable = measurable.measure(constraints.copy(minHeight = 0))
     scrollBehavior?.updateSearchBarHeight(placeable.height.toFloat())
     val fraction = scrollBehavior?.searchBarExpandedFraction ?: 1f
@@ -344,6 +354,16 @@ private fun CompactSearchBar(
     val focused by interactionSource.collectIsFocusedAsState()
     val pressed by interactionSource.collectIsPressedAsState()
     val colors = inputFieldColors()
+    val glass = isGlassTopAppBarActive
+    val fieldBackground = if (glass) {
+        Modifier.glassTopBarSurface()
+    } else {
+        val color = MaterialTheme.colorScheme.surfaceContainerHighest
+        Modifier
+            .clip(CircleShape)
+            .renderBackgroundBlur(color)
+            .background(if (themeConfig.isEnableBlurExp) Color.Transparent else color.copy(alpha = cardConfig.cardAlpha))
+    }
     val coroutineScope = rememberCoroutineScope()
 
     val isImeVisible = WindowInsets.isImeVisible
@@ -403,13 +423,7 @@ private fun CompactSearchBar(
         state = textFieldState,
         modifier = modifier
             .fillMaxWidth()
-            .background(
-                if (themeConfig.isEnableBlurExp) {
-                    Color.Transparent
-                } else {
-                    MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = cardConfig.cardAlpha)
-                },
-            )
+            .then(fieldBackground)
             .heightIn(0.dp, 45.dp)
             .focusRequester(focusRequester)
             .focusProperties {
@@ -447,17 +461,19 @@ private fun CompactSearchBar(
             colors = colors,
             contentPadding = PaddingValues(),
             container = {
-                val containerColor =
-                    animateColorAsState(
-                        targetValue =
-                            colors.containerColor(
-                                enabled = true,
-                                isError = false,
-                                focused = focused,
-                            ),
-                        animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
-                    )
-                Box(Modifier.textFieldBackground(containerColor::value, shape))
+                if (!glass) {
+                    val containerColor =
+                        animateColorAsState(
+                            targetValue =
+                                colors.containerColor(
+                                    enabled = true,
+                                    isError = false,
+                                    focused = focused,
+                                ),
+                            animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
+                        )
+                    Box(Modifier.textFieldBackground(containerColor::value, shape))
+                }
             },
             enabled = true,
             lineLimits = TextFieldLineLimits.SingleLine,
@@ -467,22 +483,37 @@ private fun CompactSearchBar(
     )
 }
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
+@OptIn(ExperimentalMaterial3Api::class)
+@Stable
+class SearchBarState internal constructor(
+    internal val textField: TextFieldState,
+    internal val scrollBehavior: SearchAppBarScrollBehavior?,
+) {
+    internal val expandedFraction: Float
+        get() = scrollBehavior?.searchBarExpandedFraction ?: 1f
+    internal val isCollapsing: Boolean
+        get() = expandedFraction < 0.99f
+    internal val isCollapsed: Boolean
+        get() = expandedFraction <= 0.01f
+
+    internal var requestFocus by mutableStateOf(false)
+
+    internal fun open() {
+        scrollBehavior?.expandSearchBar()
+        requestFocus = true
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SearchAppBar(
-    title: String,
+fun rememberSearchBarState(
     searchText: String,
     onSearchTextChange: (String) -> Unit,
-    onBackClick: (() -> Unit)? = null,
-    dropdownContent: @Composable (() -> Unit)? = null,
-    navigationContent: @Composable (() -> Unit)? = null,
-    scrollBehavior: TopAppBarScrollBehavior? = null,
-    searchBarPlaceHolderText: String,
+    scrollBehavior: SearchAppBarScrollBehavior? = null,
+    contentScrolled: () -> Boolean = { false },
     preserveStateOnNavigation: Boolean = false,
     searchContext: String? = null,
-) {
-    val themeConfig: ThemeConfig = koinInject()
-    val cardConfig: CardConfig = koinInject()
+): SearchBarState {
     val textFieldState = key(searchContext) { rememberTextFieldState(initialText = searchText) }
     val focusManager = LocalFocusManager.current
     val keyboardController = LocalSoftwareKeyboardController.current
@@ -492,15 +523,12 @@ fun SearchAppBar(
     val isCurrentPage = pagerPage == null || pagerPage == LocalSelectedPage.current
     val currentIsCurrentPage by rememberUpdatedState(isCurrentPage)
     val isPageActive = isCurrentPage && lifecycleState.isAtLeast(Lifecycle.State.RESUMED)
-    val searchAppBarScrollBehavior = scrollBehavior as? SearchAppBarScrollBehavior
-    val searchBarExpansionFraction =
-        searchAppBarScrollBehavior?.searchBarExpandedFraction ?: 1f
-    val isSearchBarCollapsing = searchBarExpansionFraction < 0.99f
-    val isSearchBarCollapsed = searchBarExpansionFraction <= 0.01f
-    var requestSearchFocus by remember { mutableStateOf(false) }
+    val state = remember(textFieldState, scrollBehavior) {
+        SearchBarState(textFieldState, scrollBehavior)
+    }
     val currentOnSearchTextChange by rememberUpdatedState(onSearchTextChange)
     val resetSearch by rememberUpdatedState {
-        requestSearchFocus = false
+        state.requestFocus = false
         if (!preserveStateOnNavigation) textFieldState.clearText()
         focusManager.clearFocus(force = true)
         keyboardController?.hide()
@@ -511,15 +539,13 @@ fun SearchAppBar(
         currentOnSearchTextChange(textFieldState.text.toString())
     }
 
-    LaunchedEffect(isCurrentPage, preserveStateOnNavigation) {
-        if (!preserveStateOnNavigation && !isCurrentPage && scrollBehavior?.state?.collapsedFraction?.toDouble() == 1.0) {
-            searchAppBarScrollBehavior?.collapseSearchBar()
-        }
+    LaunchedEffect(scrollBehavior) {
+        if (contentScrolled()) scrollBehavior?.animateCollapse()
     }
 
-    LaunchedEffect(isSearchBarCollapsing, isPageActive) {
-        if (isSearchBarCollapsing && isPageActive) {
-            requestSearchFocus = false
+    LaunchedEffect(state.isCollapsing, isPageActive) {
+        if (state.isCollapsing && isPageActive) {
+            state.requestFocus = false
             focusManager.clearFocus(force = true)
             keyboardController?.hide()
         }
@@ -527,19 +553,21 @@ fun SearchAppBar(
 
     DisposableEffect(isPageActive) {
         onDispose {
-            if (!isPageActive) resetSearch()
+            if (isPageActive) resetSearch()
         }
     }
 
     // Navigation changes the entry lifecycle while it is still visible in the transition.
-    // Only switching pager pages should reset the search bar's expansion.
-    DisposableEffect(isCurrentPage, searchAppBarScrollBehavior, preserveStateOnNavigation) {
+    // Forget the in-flight gesture when the user switches pager pages.
+    DisposableEffect(isCurrentPage, scrollBehavior) {
         onDispose {
-            if (isCurrentPage && !preserveStateOnNavigation) searchAppBarScrollBehavior?.reset()
+            // Only the gesture is forgotten. Reopening the field here is what left a page that
+            // had been scrolled showing it again on the way back in.
+            if (isPageActive) scrollBehavior?.endGesture()
         }
     }
 
-    DisposableEffect(lifecycleOwner, searchAppBarScrollBehavior, preserveStateOnNavigation) {
+    DisposableEffect(lifecycleOwner, scrollBehavior, preserveStateOnNavigation) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_PAUSE && currentIsCurrentPage) {
                 resetSearch()
@@ -551,103 +579,88 @@ fun SearchAppBar(
         }
     }
 
-    Column {
-        LargeFlexibleTopAppBar(
-            modifier = Modifier.blurEffect(),
-            scrollBehavior = scrollBehavior,
-            title = {
-                Text(text = title)
-            },
-            navigationIcon = {
-                if (onBackClick != null) {
-                    AppBackButton(
-                        onClick = {
-                            onBackClick.invoke()
-                        },
-                    )
-                } else {
-                    navigationContent?.invoke()
-                }
-            },
-            actions = {
-                AnimatedVisibility(
-                    visible = isSearchBarCollapsed,
-                    enter = fadeIn(),
-                    exit = fadeOut(),
-                ) {
-                    IconButton(
-                        onClick = {
-                            searchAppBarScrollBehavior?.expandSearchBar()
-                            requestSearchFocus = true
-                        },
-                    ) {
-                        Icon(
-                            imageVector = Icons.TwoTone.Search,
-                            contentDescription = searchBarPlaceHolderText,
-                        )
-                    }
-                }
-                dropdownContent?.invoke()
-            },
-            windowInsets = TopAppBarDefaults.windowInsets.add(WindowInsets(left = 12.dp)),
-            colors = TopAppBarDefaults.topAppBarColors(
-                containerColor =
-                    if (themeConfig.isEnableBlur) {
-                        Color.Transparent
-                    } else {
-                        MaterialTheme.colorScheme.surfaceContainer.copy(alpha = cardConfig.cardAlpha)
-                    },
-                scrolledContainerColor =
-                    if (themeConfig.isEnableBlur) {
-                        Color.Transparent
-                    } else {
-                        MaterialTheme.colorScheme.surfaceContainer.copy(alpha = cardConfig.cardAlpha)
-                    },
-            ),
-        )
+    return state
+}
 
-        AnimatedVisibility(
-            visible = !isSearchBarCollapsed,
-            enter = EnterTransition.None,
-            exit = ExitTransition.None,
-            modifier = Modifier
-                .fillMaxWidth()
-                .alpha(searchBarExpansionFraction)
-                .collapseWithTopAppBar(searchAppBarScrollBehavior),
-        ) {
-            Column {
-                CompactSearchBar(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = 16.dp)
-                        .padding(horizontal = 16.dp)
-                        .clip(CircleShape)
-                        .renderBackgroundBlur(MaterialTheme.colorScheme.surfaceContainerHighest),
-                    textFieldState = textFieldState,
-                    onSearch = {
-                        keyboardController?.hide()
-                    },
-                    placeholder = {
-                        Text(
-                            text = searchBarPlaceHolderText,
-                            style = MaterialTheme.typography.bodyLarge,
-                        )
-                    },
-                    leadingIcon = {
-                        Icon(
-                            Icons.TwoTone.Search,
-                            contentDescription = null,
-                            modifier = Modifier.padding(start = 8.dp),
-                        )
-                    },
-                    requestFocus = requestSearchFocus,
-                    onFocusRequestHandled = {
-                        requestSearchFocus = false
-                    },
-                )
-
-                Spacer(modifier = Modifier.height(16.dp))
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+fun SearchAppBar(
+    title: String,
+    state: SearchBarState,
+    searchBarPlaceholder: String,
+    onBackClick: (() -> Unit)? = null,
+    dropdownContent: @Composable (() -> Unit)? = null,
+    navigationContent: @Composable (() -> Unit)? = null,
+) {
+    AppTopAppBar(
+        title = { Text(text = title) },
+        navigationIcon = {
+            if (onBackClick != null) {
+                AppBackButton(onClick = onBackClick)
+            } else {
+                navigationContent?.invoke()
             }
+        },
+        actions = {
+            AnimatedVisibility(
+                visible = state.isCollapsed,
+                enter = fadeIn(),
+                exit = fadeOut(),
+            ) {
+                TopBarIconPill(onClick = state::open) {
+                    Icon(
+                        imageVector = Icons.TwoTone.Search,
+                        contentDescription = searchBarPlaceholder,
+                    )
+                }
+            }
+            dropdownContent?.invoke()
+        },
+        scrollBehavior = state.scrollBehavior,
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun SearchBar(
+    state: SearchBarState,
+    placeholder: String,
+) {
+    val keyboardController = LocalSoftwareKeyboardController.current
+    AnimatedVisibility(
+        visible = !state.isCollapsed,
+        enter = EnterTransition.None,
+        exit = ExitTransition.None,
+        modifier = Modifier
+            .fillMaxWidth()
+            .graphicsLayer { alpha = state.expandedFraction }
+            .collapseWithTopAppBar(state.scrollBehavior),
+    ) {
+        Column {
+            CompactSearchBar(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 16.dp)
+                    .padding(horizontal = ScreenEdgePadding),
+                textFieldState = state.textField,
+                onSearch = { keyboardController?.hide() },
+                placeholder = {
+                    Text(
+                        text = placeholder,
+                        style = MaterialTheme.typography.bodyLarge,
+                    )
+                },
+                leadingIcon = {
+                    Icon(
+                        Icons.TwoTone.Search,
+                        contentDescription = null,
+                        modifier = Modifier.padding(start = 8.dp),
+                    )
+                },
+                requestFocus = state.requestFocus,
+                onFocusRequestHandled = { state.requestFocus = false },
+            )
+            Spacer(modifier = Modifier.height(16.dp))
         }
     }
 }
@@ -655,11 +668,9 @@ fun SearchAppBar(
 @OptIn(ExperimentalMaterial3Api::class)
 @Preview
 @Composable
-private fun SearchAppBarPreview() {
-    SearchAppBar(
-        title = "",
-        searchText = "",
-        onSearchTextChange = {},
-        searchBarPlaceHolderText = "",
+private fun SearchBarPreview() {
+    SearchBar(
+        state = rememberSearchBarState(searchText = "", onSearchTextChange = {}),
+        placeholder = "",
     )
 }
