@@ -9,7 +9,7 @@ from telebot.asyncio_helper import ApiTelegramException
 from telebot.async_telebot import AsyncTeleBot
 from telebot.types import (InputMediaDocument, InputRichBlockDocument, InputRichBlockParagraph,
                            InputRichBlockPreformatted, InputRichBlockSectionHeading, InputRichMessage,
-                           RichBlockCaption, RichTextBold, RichTextUrl)
+                           RichBlockCaption, RichTextBold, RichTextHashtag, RichTextUrl)
 
 BOT_TOKEN = os.environ.get("BOT_TOKEN")
 CHAT_ID = os.environ.get("CHAT_ID")
@@ -137,7 +137,7 @@ async def wait_for_bot_api():
 def get_rich_message():
     blocks = [
         InputRichBlockSectionHeading(text=RichTextBold(TITLE), size=1),
-        InputRichBlockParagraph(text=f"Branch: {BRANCH} · #ci_{VERSION}"),
+        InputRichBlockParagraph(text=[f"Branch: {BRANCH} · ", RichTextHashtag(f"#ci_{VERSION}", f"#ci_{VERSION}")]),
         InputRichBlockPreformatted(text=commit_message),
     ]
     links = []
