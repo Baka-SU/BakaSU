@@ -75,7 +75,6 @@ internal fun settingsCategoryTitle(category: WearSettingsCategory?): Int = when 
 private enum class SettingsSection(val title: Int) {
     Updates(WearR.string.wear_settings_updates),
     LinksFiles(WearR.string.wear_settings_links_files),
-    AppBehavior(WearR.string.wear_settings_app_behavior),
     Diagnostics(WearR.string.wear_settings_diagnostics),
     AccessProfiles(WearR.string.wear_settings_access_profiles),
     MountIsolation(WearR.string.wear_settings_mount_isolation),
@@ -167,8 +166,6 @@ internal fun WearSettingsPage(
     listState: TransformingLazyColumnState = rememberTransformingLazyColumnState(),
     backToTop: Boolean = false,
 ) {
-    val languageSummary = state.currentAppLocale?.let { it.getDisplayName(it) }
-        ?: stringResource(R.string.language_system_default)
     val pickerSummary = pickerModeLabel(preferences.picker)
     val linkSummary = linkModeLabel(preferences.link)
     val suCompatSummary = suCompatModeLabel(state.suCompatMode)
@@ -331,9 +328,6 @@ internal fun WearSettingsPage(
             }
             val pages = buildList {
                 if (category == WearSettingsCategory.General) {
-                    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
-                        add(SettingsPageLink(SettingsSection.AppBehavior, R.string.settings_language, WearRoute.Selection(WearSelection.Language), languageSummary))
-                    }
                     add(
                         SettingsPageLink(
                             SettingsSection.LinksFiles,
