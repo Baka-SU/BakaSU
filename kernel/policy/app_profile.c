@@ -286,14 +286,15 @@ void __init ksu_app_profile_init(void)
 #if NEED_BACKPORT_COMPAT
     unsigned long size = 0;
     int ret;
-    void *raw_spin_lock_irq_sym = find_kernel_symbol_exact("_raw_spin_lock_irq");
-    void *seccomp_filter_release_sym = find_kernel_symbol_exact("seccomp_filter_release");
+    unsigned long raw_spin_lock_irq_sym = find_kernel_symbol_exact("_raw_spin_lock_irq");
+    unsigned long seccomp_filter_release_sym = find_kernel_symbol_exact("seccomp_filter_release");
     ret = kallsyms_lookup_size_offset(seccomp_filter_release_sym, &size, NULL);
     if (!ret || !size) {
         pr_err("failed to get size of seccomp_filter_release: %d, use 128\n", ret);
         size = 128;
     }
-    has_call_to_spin_lock = scan_call_to(seccomp_filter_release_sym, size, raw_spin_lock_irq_sym) != NULL;
+    has_call_to_spin_lock =
+        scan_call_to((void *)seccomp_filter_release_sym, size, (void *)raw_spin_lock_irq_sym) != NULL;
     pr_info("seccomp_filter_release has_call_to_spin_lock = %d\n", has_call_to_spin_lock);
 #endif
 }

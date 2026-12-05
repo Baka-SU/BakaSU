@@ -10,7 +10,7 @@
 [![最新发行](https://img.shields.io/github/v/release/Baka-SU/BakaSU?label=Release&logo=github)](https://github.com/Baka-SU/BakaSU/releases/latest)
 [![最新 CI 构建（nightly.link）](https://img.shields.io/badge/nightly.link-%E6%9C%80%E6%96%B0%20CI%20%E6%9E%84%E5%BB%BA-800080)](https://nightly.link/Baka-SU/BakaSU/workflows/build-manager/main)
 [![频道](https://img.shields.io/badge/Follow-Telegram-blue.svg?logo=telegram)](https://t.me/BakaSU_Grp)
-[![Kernel License: GPL v2](https://img.shields.io/badge/License-GPL%20v2-orange.svg?logo=gnu)](https://www.gnu.org/licenses/old-licenses/gpl-2.0.en.html)
+[![Kernel 和 UAPI License: GPL v2](https://img.shields.io/badge/License-GPL%20v2-orange.svg?logo=gnu)](https://www.gnu.org/licenses/old-licenses/gpl-2.0.en.html)
 [![其他部分 License：GPL v3](https://img.shields.io/github/license/Baka-SU/BakaSU?logo=gnu)](../../LICENSE)
 
 ## 特性
@@ -47,7 +47,8 @@
 
 ## 许可证
 
-- 目录 `kernel` 下所有文件为 [GPL-2.0-only](https://www.gnu.org/licenses/old-licenses/gpl-2.0.en.html)。
+- 目录 `kernel` 与 `uapi` 下所有文件为 [GPL-2.0-only](https://www.gnu.org/licenses/old-licenses/gpl-2.0.en.html)。
+- 此外 `uapi` 头文件附带 [Linux-syscall-note](https://spdx.org/licenses/Linux-syscall-note.html) 例外, 因此用户空间程序也可以包含这些头文件。
 - 美术及视觉资源（[`docs/BakaSU_Clean.svg`](../BakaSU_Clean.svg)、[`docs/BakaSU_Full.svg`](../BakaSU_Full.svg) 与 [`manager/app/src/main/res/drawable/ic_launcher_foreground.xml`](../../manager/app/src/main/res/drawable/ic_launcher_foreground.xml)）由 [OukaroMF](https://github.com/OukaroMF) 原创制作并采用分层版权协议，详见 [`ASSETS_LICENSE.md`](../../ASSETS_LICENSE.md) 与 [`ASSETS_LICENSE.zh-CN.md`](../../ASSETS_LICENSE.zh-CN.md)。
 - 除上述文件及目录的其他部分均为 [GPL-3.0-or-later](https://www.gnu.org/licenses/gpl-3.0.html)。
 
