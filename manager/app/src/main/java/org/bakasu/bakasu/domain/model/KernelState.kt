@@ -30,6 +30,7 @@ data class KernelStatus(
     val isSafeMode: Boolean = false,
     val isLateLoadMode: Boolean = false,
     val isPrBuild: Boolean = false,
+    val isDynamicManagerSupported: Boolean = false,
 )
 
 data class KernelFeatureSettings(

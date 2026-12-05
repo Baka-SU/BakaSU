@@ -47,6 +47,7 @@ class KernelRepository(
             isSafeMode = runCatching { Natives.isSafeMode }.getOrDefault(false),
             isLateLoadMode = runCatching { Natives.isLateLoadMode }.getOrDefault(false),
             isPrBuild = runCatching { Natives.isPrBuild }.getOrDefault(false),
+            isDynamicManagerSupported = runCatching { Natives.isDynamicManagerSupported }.getOrDefault(false),
         )
     }
 
