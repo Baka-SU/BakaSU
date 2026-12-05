@@ -12,7 +12,9 @@ kernelsu-objs += feature/module_blacklist.o
 kernelsu-objs += hook/setuid_hook.o
 
 ifndef CONFIG_KSU_DISABLE_MANAGER
+ifeq ($(CONFIG_KSU_MULTI_MANAGER_SUPPORT),y)
 kernelsu-objs += feature/dynamic_manager.o
+endif
 kernelsu-objs += manager/apk_sign.o
 kernelsu-objs += manager/throne_tracker.o
 kernelsu-objs += manager/manager.o
