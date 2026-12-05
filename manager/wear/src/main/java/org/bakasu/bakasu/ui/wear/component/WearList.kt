@@ -6,6 +6,10 @@ import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.ScrollableDefaults
 import androidx.compose.foundation.gestures.scrollable
@@ -334,8 +338,16 @@ fun WearList(
                 AnimatedVisibility(
                     visible = isRefreshing,
                     modifier = Modifier.align(Alignment.TopCenter).padding(top = contentPadding.calculateTopPadding()),
-                    enter = fadeIn(animationSpec = if (reduceMotion) snap() else tween(180)),
-                    exit = fadeOut(animationSpec = if (reduceMotion) snap() else tween(180)),
+                    enter = slideInVertically(
+                        animationSpec = if (reduceMotion) snap() else tween(180),
+                        initialOffsetY = { with(density) { -16.dp.roundToPx() } },
+                    ) + fadeIn(animationSpec = if (reduceMotion) snap() else tween(180)) +
+                        scaleIn(animationSpec = if (reduceMotion) snap() else tween(180), initialScale = 0.9f),
+                    exit = slideOutVertically(
+                        animationSpec = if (reduceMotion) snap() else tween(180),
+                        targetOffsetY = { with(density) { -16.dp.roundToPx() } },
+                    ) + fadeOut(animationSpec = if (reduceMotion) snap() else tween(180)) +
+                        scaleOut(animationSpec = if (reduceMotion) snap() else tween(180), targetScale = 0.9f),
                 ) {
                     WearLoadingIndicator(
                         Modifier.semantics { contentDescription = loadingDescription },
