@@ -1,22 +1,20 @@
 package org.bakasu.bakasu.ui.wear.component
 
-import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.ScrollableDefaults
 import androidx.compose.foundation.gestures.scrollable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberOverscrollEffect
 import androidx.compose.material.icons.Icons
@@ -29,7 +27,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -41,9 +38,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -62,7 +57,6 @@ import androidx.wear.compose.foundation.lazy.rememberTransformingLazyColumnState
 import androidx.wear.compose.foundation.rotary.RotaryScrollableDefaults
 import androidx.wear.compose.material3.EdgeButton
 import androidx.wear.compose.material3.Icon
-import androidx.wear.compose.material3.ListHeaderDefaults
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.ScreenScaffold
 import androidx.wear.compose.material3.lazy.ResponsiveTransformationSpec
@@ -121,8 +115,6 @@ fun WearList(
     val scope = rememberCoroutineScope()
     val subPageTitle = LocalWearSubPageTitle.current
     val screenTimeText: (@Composable () -> Unit)? = timeText ?: subPageTitle?.let { title -> { WearTimeText(title) } }
-    val timeMode = LocalWearTimeOptions.current.mode
-    val timeTitleBottom = LocalWearTimeTitleBottom.current
     val configuration = LocalConfiguration.current
     val density = LocalDensity.current
     val flingBehavior = ScrollableDefaults.flingBehavior()
@@ -130,23 +122,10 @@ fun WearList(
     // In Wear Compose 1.7.1 the default factory creates a new scroll accumulator on every call.
     // Keep it across recompositions so a stream of crown events can finish its scroll animation.
     val rotaryBehavior = remember(listState, flingBehavior, density, configuration) { behavior }
-    var viewportTop by remember { mutableFloatStateOf(0f) }
     val transformationSpec = rememberWearTransformationSpec()
     val pullOffset = remember { mutableFloatStateOf(0f) }
     val pullProgress = remember { mutableFloatStateOf(0f) }
     val reduceMotion = LocalReduceMotion.current
-    // Keep the refresh gap stable while the list scrolls, including at its bottom boundary.
-    val showRefreshGap = isRefreshing && !isLoading
-    val titleBottomPadding = if (timeMode == "title") 0.dp else ListHeaderDefaults.ContentPadding.calculateBottomPadding()
-    val refreshHeight = WearLoadingIndicatorSize + WearRefreshSpacing * 2 - if (pageTitle != null) itemSpacing else 0.dp
-    // A display change starts with its own geometry instead of animating from the old title gap.
-    val refreshOffset by key(timeMode, configuration, density) {
-        animateDpAsState(
-            targetValue = if (showRefreshGap) refreshHeight else 0.dp,
-            animationSpec = if (reduceMotion) snap() else tween(180),
-            label = "wear-refresh-content-offset",
-        )
-    }
     val screenActive = LocalScreenIsActive.current
     // The page yields gestures and reveal updates while the shared menu is active.
     val panelHosted = LocalWearPanelHosted.current
@@ -269,7 +248,7 @@ fun WearList(
     )
     val loadingDescription = stringResource(WearR.string.wear_loading)
     val hasFooterButton = !isLoading && (onBack != null || onConfirm != null || backToTop)
-    val footerEnabled = !isRefreshing && (onConfirm == null || confirmEnabled) &&
+    val footerEnabled = (onConfirm == null || confirmEnabled) &&
         (onClosePanel != null || onConfirm != null || !backToTop || listState.canScrollBackward)
     val footerIcon = when {
         onClosePanel != null -> Icons.Rounded.KeyboardArrowDown
@@ -317,31 +296,7 @@ fun WearList(
                 WearLoadingIndicator(Modifier.semantics { contentDescription = loadingDescription })
             }
         } else {
-            val keepRefreshSpace = showRefreshGap || refreshOffset > 0.dp
-            val pinTitle = keepRefreshSpace && pageTitle != null
-            val refreshBoundary = remember(pinTitle) {
-                when {
-                    listState.isAtWearListStart(with(density) { 2.dp.roundToPx() }) -> -1
-                    !listState.canScrollForward -> 1
-                    else -> 0
-                }
-            }
-            LaunchedEffect(pinTitle, refreshOffset) {
-                if (!keepRefreshSpace || pageTitle == null) return@LaunchedEffect
-                // A resizing viewport must retain its top/bottom boundary rather than an old
-                // header-relative offset. Middle-of-list anchors remain untouched.
-                when (refreshBoundary) {
-                    -1 -> listState.requestScrollToItem(0)
-                    1 -> listState.requestScrollToItem((listState.layoutInfo.totalItemsCount - 1).coerceAtLeast(0))
-                }
-            }
-            val timeBottom = timeTitleBottom?.value
-            val pinnedTopPadding = if (timeMode == "title" && timeBottom != null) {
-                with(density) { ((timeBottom - viewportTop) / pageScale.coerceAtLeast(0.01f)).toDp().coerceAtLeast(0.dp) }
-            } else {
-                contentPadding.calculateTopPadding()
-            }
-            Column(
+            Box(
                 Modifier.fillMaxSize().graphicsLayer {
                     translationY = if (panelHosted && onClosePanel != null) {
                         0f
@@ -352,65 +307,40 @@ fun WearList(
                     }
                 },
             ) {
-                if (keepRefreshSpace) {
-                    Box(
-                        Modifier.fillMaxWidth().padding(
-                            start = contentPadding.calculateStartPadding(layoutDirection),
-                            end = contentPadding.calculateEndPadding(layoutDirection),
-                            top = pinnedTopPadding,
-                        ),
-                    ) {
-                        if (pinTitle) {
-                            val progress = (refreshOffset / refreshHeight).coerceIn(0f, 1f)
-                            WearPageHeader(pageTitle, bottomPadding = titleBottomPadding * (1f - progress))
-                        }
+                TransformingLazyColumn(
+                    modifier = Modifier.fillMaxSize().clipToBounds(),
+                    state = listState,
+                    contentPadding = contentPadding,
+                    verticalArrangement = Arrangement.spacedBy(itemSpacing, Alignment.Top),
+                    flingBehavior = ScrollableDefaults.flingBehavior(),
+                    rotaryScrollableBehavior = rotaryBehavior,
+                ) {
+                    if (pageTitle != null) {
+                        item { WearPageHeader(transformationSpec, pageTitle) }
                     }
-                }
-                if (keepRefreshSpace) {
-                    Box(Modifier.fillMaxWidth().height(refreshOffset).clipToBounds(), contentAlignment = Alignment.TopCenter) {
-                        WearLoadingIndicator(
-                            Modifier.padding(top = WearRefreshSpacing).semantics { contentDescription = loadingDescription },
-                            contained = true,
-                        )
-                    }
-                }
-                Box(Modifier.weight(1f).fillMaxWidth().clipToBounds()) {
-                    TransformingLazyColumn(
-                        modifier = Modifier.fillMaxSize(),
-                        userScrollEnabled = !isRefreshing,
-                        state = listState,
-                        contentPadding = if (!keepRefreshSpace) {
-                            contentPadding
-                        } else {
-                            PaddingValues(
-                                start = contentPadding.calculateStartPadding(layoutDirection),
-                                end = contentPadding.calculateEndPadding(layoutDirection),
-                                bottom = contentPadding.calculateBottomPadding(),
+                    content(transformationSpec)
+                    if (!configuration.isScreenRound && hasFooterButton) {
+                        item {
+                            WearPageFooterButton(
+                                onClick = onFooterClick,
+                                enabled = footerEnabled,
+                                icon = footerIcon,
+                                contentDescription = if (onConfirm != null) confirmLabel ?: footerDescription else footerDescription,
+                                label = confirmLabel.takeIf { onConfirm != null },
                             )
-                        },
-                        verticalArrangement = Arrangement.spacedBy(itemSpacing, Alignment.Top),
-                        flingBehavior = ScrollableDefaults.flingBehavior(),
-                        rotaryScrollableBehavior = rotaryBehavior,
-                    ) {
-                        if (pageTitle != null) {
-                            item {
-                                // Retain index zero while refreshing so existing item anchors stay valid.
-                                if (!pinTitle) WearPageHeader(transformationSpec, pageTitle) else Spacer(Modifier.height(with(density) { 1.toDp() }))
-                            }
-                        }
-                        content(transformationSpec)
-                        if (!configuration.isScreenRound && hasFooterButton) {
-                            item {
-                                WearPageFooterButton(
-                                    onClick = onFooterClick,
-                                    enabled = footerEnabled,
-                                    icon = footerIcon,
-                                    contentDescription = if (onConfirm != null) confirmLabel ?: footerDescription else footerDescription,
-                                    label = confirmLabel.takeIf { onConfirm != null },
-                                )
-                            }
                         }
                     }
+                }
+                AnimatedVisibility(
+                    visible = isRefreshing,
+                    modifier = Modifier.align(Alignment.TopCenter).padding(top = contentPadding.calculateTopPadding()),
+                    enter = fadeIn(animationSpec = if (reduceMotion) snap() else tween(180)),
+                    exit = fadeOut(animationSpec = if (reduceMotion) snap() else tween(180)),
+                ) {
+                    WearLoadingIndicator(
+                        Modifier.semantics { contentDescription = loadingDescription },
+                        contained = true,
+                    )
                 }
             }
         }
@@ -423,8 +353,10 @@ fun WearList(
         }
     }
     Box(
-        Modifier.fillMaxSize().then(gestureModifier).onGloballyPositioned { viewportTop = it.positionInRoot().y }.onSizeChanged { viewportHeight = it.height.toFloat().coerceAtLeast(1f) },
+        Modifier.fillMaxSize().then(gestureModifier).onSizeChanged { viewportHeight = it.height.toFloat().coerceAtLeast(1f) },
     ) {
+        // Keep this scaffold and its list alive throughout refresh to preserve item
+        // transformation nodes and their scroll progress; only the indicator changes.
         if (configuration.isScreenRound && hasFooterButton) {
             ScreenScaffold(
                 scrollState = listState,
@@ -432,26 +364,21 @@ fun WearList(
                 timeText = screenTimeText,
                 scrollIndicator = { if (!LocalScrollCaptureInProgress.current) WearScrollIndicator(listState) },
                 edgeButton = {
-                    // Keep this scaffold and its list alive throughout refresh. Hiding only the
-                    // edge action preserves item transformation nodes and their scroll progress.
-                    if (!isRefreshing && refreshOffset == 0.dp) {
-                        EdgeButton(
-                            enabled = footerEnabled,
-                            onClick = onFooterClick,
-                            // Let drags on the edge button scroll the list.
-                            modifier = Modifier.scrollable(
-                                listState,
-                                enabled = !isRefreshing,
-                                orientation = Orientation.Vertical,
-                                reverseDirection = true,
-                                overscrollEffect = rememberOverscrollEffect(),
-                            ),
-                        ) {
-                            if (onConfirm != null && confirmLabel != null) {
-                                WearAutoMarqueeText(confirmLabel)
-                            } else {
-                                Icon(footerIcon, contentDescription = footerDescription)
-                            }
+                    EdgeButton(
+                        enabled = footerEnabled,
+                        onClick = onFooterClick,
+                        // Let drags on the edge button scroll the list.
+                        modifier = Modifier.scrollable(
+                            listState,
+                            orientation = Orientation.Vertical,
+                            reverseDirection = true,
+                            overscrollEffect = rememberOverscrollEffect(),
+                        ),
+                    ) {
+                        if (onConfirm != null && confirmLabel != null) {
+                            WearAutoMarqueeText(confirmLabel)
+                        } else {
+                            Icon(footerIcon, contentDescription = footerDescription)
                         }
                     }
                 },
@@ -474,8 +401,6 @@ internal const val WearPanelMaxDim = 1f
 
 /** A bound on the page overshoot, so a long pull cannot shrink it far out of shape. */
 private const val WearPageRecessLimit = 1.2f
-
-private val WearRefreshSpacing = 8.dp
 
 val WearItemSpacing = 4.dp
 
