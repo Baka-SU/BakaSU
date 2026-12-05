@@ -158,6 +158,9 @@ object Natives {
 
     external fun getHookType(): String
 
+    val isDynamicManagerSupported: Boolean
+        external get
+
     /**
      * Get current dynamic manager configuration
      * @return DynamicManagerConfig object containing current configuration, or null if not set
