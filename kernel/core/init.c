@@ -32,7 +32,6 @@
 #include "feature/shell_su_adb_only.h"
 #include "feature/sulog.h"
 #include "feature/adb_root.h"
-#include "feature/dynamic_manager.h"
 #include "feature/module_blacklist.h"
 #include "feature/sucompat.h"
 #include "feature/selinux_hide/selinux_hide.h"

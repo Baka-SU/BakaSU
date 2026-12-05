@@ -279,6 +279,13 @@ int get_kernel_patch_implement() {
     return cmd.type;
 }
 
+bool is_dynamic_manager_supported() {
+    // -EPERM for old version, old version always support dynamic manager
+    // -EFAULT for new version but not supported dynamic manager (disable CONFIG_KSU_MULTI_MANAGER_SUPPORT)
+    // return true only if the ioctl is supported by the kernel
+    return ksuctl(KSU_IOCTL_DYNAMIC_MANAGER, NULL) < 0 && (errno == EPERM || errno == EFAULT);
+}
+
 bool get_dynamic_manager(struct ksu_dynamic_manager_cmd *cfg)
 {
 	if (!cfg) 

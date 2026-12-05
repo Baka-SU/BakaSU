@@ -483,7 +483,7 @@ fun SettingsPage(bottomPadding: Dp) {
                         }
 
                         if (homeState.systemStatus.isFullFeatured) {
-                            item {
+                            item(visible = homeState.systemStatus.isDynamicManagerSupported) {
                                 SettingsJumpPageWidget(
                                     icon = Icons.TwoTone.Security,
                                     title = stringResource(R.string.dynamic_manager_title),
