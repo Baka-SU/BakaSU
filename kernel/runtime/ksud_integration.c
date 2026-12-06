@@ -774,8 +774,14 @@ int ksu_handle_sys_read(unsigned int fd, char __user **buf_ptr, size_t *count_pt
 }
 
 static unsigned int volumedown_pressed_count = 0;
+static unsigned int volumeup_pressed_count = 0;
 
 static bool is_volumedown_enough(unsigned int count)
+{
+    return count >= 3;
+}
+
+static bool is_volumeup_enough(unsigned int count)
 {
     return count >= 3;
 }
@@ -802,6 +808,20 @@ int ksu_handle_input_handle_event(unsigned int *type, unsigned int *code, int *v
         }
     }
 
+    if (*type == EV_KEY && *code == KEY_VOLUMEUP) {
+        int val = *value;
+        if (val) {
+            // key pressed, count it
+            volumeup_pressed_count += 1;
+            // don't stop hook, or sleep in atomic context
+            // keep for on_post_fs_data do that
+            // check https://github.com/Baka-SU/BakaSU/issues/363
+            // if (is_volumeup_enough(volumeup_pressed_count)) {
+            //     ksu_stop_input_hook_runtime();
+            // }
+        }
+    }
+
     return 0;
 #endif
 }
@@ -815,13 +835,17 @@ static void vol_detector_event(struct input_handle *handle, unsigned int type, u
     if (type != EV_KEY)
         return;
 
-    if (code != KEY_VOLUMEDOWN)
-        return;
+    if (code == KEY_VOLUMEDOWN) {
+        pr_info("KEY_VOLUMEDOWN press detected!\n");
 
-    pr_info("KEY_VOLUMEDOWN press detected!\n");
+        volumedown_pressed_count += 1;
+        pr_info("volumedown_pressed_count: %d\n", volumedown_pressed_count);
+    } else if (code == KEY_VOLUMEUP) {
+        pr_info("KEY_VOLUMEUP press detected!\n");
 
-    volumedown_pressed_count += 1;
-    pr_info("volumedown_pressed_count: %d\n", volumedown_pressed_count);
+        volumeup_pressed_count += 1;
+        pr_info("volumeup_pressed_count: %d\n", volumeup_pressed_count);
+    }
 
     // yeah this fucks up, seems unreg in the same context is an issue
     // but then again, tehres no need to unreg here, just let on_post_fs_data do it
@@ -866,6 +890,11 @@ static const struct input_device_id vol_detector_ids[] = {
         .flags = INPUT_DEVICE_ID_MATCH_EVBIT | INPUT_DEVICE_ID_MATCH_KEYBIT,
         .evbit = { BIT_MASK(EV_KEY) },
         .keybit = { [BIT_WORD(KEY_VOLUMEDOWN)] = BIT_MASK(KEY_VOLUMEDOWN) },
+    },
+    {
+        .flags = INPUT_DEVICE_ID_MATCH_EVBIT | INPUT_DEVICE_ID_MATCH_KEYBIT,
+        .evbit = { BIT_MASK(EV_KEY) },
+        .keybit = { [BIT_WORD(KEY_VOLUMEUP)] = BIT_MASK(KEY_VOLUMEUP) },
     },
     {}
 };
@@ -916,6 +945,11 @@ void ksu_stop_ksud_execve_hook(void)
     ksud_execve_key = false;
 }
 #endif
+
+bool ksu_is_fastbootd_requested(void)
+{
+    return !ksu_boot_completed && is_volumeup_enough(volumeup_pressed_count);
+}
 
 bool ksu_is_safe_mode()
 {
@@ -1151,4 +1185,5 @@ void __exit ksu_ksud_exit(void)
     vol_detector_exit();
 #endif
     volumedown_pressed_count = 0;
+    volumeup_pressed_count = 0;
 }
