@@ -74,7 +74,7 @@
     <string name="module_downloading">Đang tải xuống mô-đun: %s</string>
     <string name="module_start_downloading">Bắt đầu tải xuống: %s</string>
     <string name="new_version_available">Phiên bản mới %s đã có sẵn, nhấn để cập nhật</string>
-    <string name="launch_app">Mở</string>
+    <string name="launch_app">Khởi chạy</string>
     <string name="force_stop_app" formatted="false">Buộc dừng</string>
     <string name="restart_app">Khởi động lại</string>
     <string name="failed_to_update_sepolicy">Cập nhật quy tắc SELinux cho %s thất bại</string>
@@ -670,4 +670,15 @@
     <plurals name="repo_module_count">
         <item quantity="other">%1$d module</item>
     </plurals>
+    <string name="external_link_open_failed">Không thể mở liên kết</string>
+    <string name="open">Mở</string>
+    <string name="local_network_permission_description">Cần quyền mạng nội bộ để kiểm tra cập nhật mô-đun từ máy chủ cục bộ.</string>
+    <string name="susfs_priority_uid_filter_title">Bộ lọc UID ưu tiên</string>
+    <string name="susfs_priority_uid_filter_description">Chọn các ứng dụng cần ẩn UID khỏi lời gọi hệ thống (syscall) về độ ưu tiên và độ ưu tiên I/O. Áp dụng cho các ứng dụng có UID từ 10000–19999. Thay đổi có hiệu lực ngay lập tức và được khôi phục sau khi khởi động lại. Các ứng dụng dùng chung UID sẽ bị ảnh hưởng cùng nhau.</string>
+    <string name="susfs_priority_uid_filter_search">Tìm kiếm ứng dụng</string>
+    <string name="susfs_priority_uid_filter_loading">Đang tải ứng dụng…</string>
+    <string name="susfs_sus_path_uid_filter_title">Hiển thị đường dẫn SUS</string>
+    <string name="susfs_sus_path_uid_filter_description">Chọn các ứng dụng có thể thấy các đường dẫn bị ẩn bởi SUSFS. Các ứng dụng thông thường khác không thể thấy các đường dẫn này. Chỉ có thể chọn các ứng dụng có UID từ 10000–19999. Thay đổi có hiệu lực ngay lập tức và được khôi phục sau khi khởi động lại. Các ứng dụng dùng chung UID sẽ bị ảnh hưởng cùng nhau.</string>
+    <string name="susfs_uid_filter_search">Tìm ứng dụng</string>
+    <string name="susfs_uid_filter_loading">Đang tải ứng dụng…</string>
 </resources>
