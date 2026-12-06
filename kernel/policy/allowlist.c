@@ -490,7 +490,7 @@ out:
     filp_close(fp, 0);
 }
 
-void do_ksu_load_allow_list(void *unused)
+void ksu_load_allow_list_sync(void *unused)
 {
     loff_t off = 0;
     ssize_t ret = 0;
@@ -568,7 +568,7 @@ void ksu_load_allow_list(void)
     pr_info("allowlist load skipped because policy is disabled\n");
     return;
 #endif
-    ksu_run_in_init_if_possible(do_ksu_load_allow_list, NULL);
+    ksu_run_in_init_if_possible(ksu_load_allow_list_sync, NULL);
 }
 
 void ksu_prune_allowlist(bool (*is_uid_valid)(uid_t, char *, void *), void *data)
