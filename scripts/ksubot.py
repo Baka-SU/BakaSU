@@ -7,9 +7,9 @@ from pathlib import Path
 from telebot import asyncio_helper
 from telebot.asyncio_helper import ApiTelegramException
 from telebot.async_telebot import AsyncTeleBot
-from telebot.types import (InputMediaDocument, InputRichBlockDocument, InputRichBlockParagraph,
-                           InputRichBlockPreformatted, InputRichBlockSectionHeading, InputRichMessage,
-                           RichBlockCaption, RichTextBold, RichTextUrl)
+from telebot.types import (InputMediaDocument, InputRichBlockDetails, InputRichBlockDocument,
+                           InputRichBlockParagraph, InputRichBlockPreformatted, InputRichBlockSectionHeading,
+                           InputRichMessage, RichBlockCaption, RichTextBold, RichTextUrl)
 
 BOT_TOKEN = os.environ.get("BOT_TOKEN")
 CHAT_ID = os.environ.get("CHAT_ID")
@@ -173,11 +173,56 @@ def detect_arch_from_filename(apk_path):
 
 def get_document_caption(apk_path):
     arch = detect_arch_from_filename(apk_path)
+    wear = detect_ui_from_filename(apk_path) == 'Wear OS'
     if arch is None:
         return RichBlockCaption(text=[RichTextBold("universal"), " (通用包/Universal Package)"])
     if arch == 'arm64-v8a':
+        if wear:
+            # Wear devices run 32-bit userspace on a 64-bit kernel, so the arm64 build is not the one to recommend.
+            return RichBlockCaption(text=[RichTextBold(arch), " (仅 64 位用户空间设备)\n(64-bit userspace devices only)"])
         return RichBlockCaption(text=[RichTextBold(arch), " (推荐大多数设备安装)\n(Recommended for most of devices)"])
+    if arch == 'armeabi-v7a' and wear:
+        return RichBlockCaption(text=[RichTextBold(arch), " (推荐大多数 Wear 设备)\n(Recommended for most Wear devices)"])
     return RichBlockCaption(text=RichTextBold(arch))
+
+UI_PATTERNS = {
+    r'wear': 'Wear OS',
+    # todo,not implemented yet
+    # r'miuix': 'MiUIX',
+    # r'md3': 'Material Design 3',
+    # r'coui': 'COUI',
+}
+
+
+def detect_ui_from_filename(apk_path):
+    name = Path(apk_path).name.lower()
+    for pattern, ui in UI_PATTERNS.items():
+        if re.search(pattern, name):
+            return ui
+    return None
+
+
+def get_release_document_blocks(files):
+    phone_docs, wear_docs = [], []
+    for file in files:
+        path = Path(file)
+        if path.name.lower().endswith("-debug.apk"):
+            continue
+        doc = InputRichBlockDocument(
+            document=InputMediaDocument(media=path.resolve().as_uri()),
+            caption=get_document_caption(file),
+        )
+        if detect_ui_from_filename(path) == 'Wear OS':
+            wear_docs.append(doc)
+            continue
+        phone_docs.append(doc)
+    if wear_docs:
+        phone_docs.append(InputRichBlockDetails(
+            summary=RichTextBold("Wear OS"),
+            blocks=wear_docs,
+        ))
+    return phone_docs
+
 
 def check_environ():
     global CHAT_ID, MESSAGE_THREAD_ID, DEVELOPING_THREAD_ID
@@ -245,15 +290,7 @@ async def main():
     print("[+] Logging in Telegram with bot")
     bot = AsyncTeleBot(BOT_TOKEN)
     rich_message = get_rich_message()
-    docs = []
-    for file in files:
-        if os.path.basename(file).find("debug") != -1:
-            # If the filename contains "debug", skip it.
-            continue
-        docs.append(InputRichBlockDocument(
-            document=InputMediaDocument(media=Path(file).resolve().as_uri()),
-            caption=get_document_caption(file)))
-    rich_message.blocks = docs + rich_message.blocks
+    rich_message.blocks = get_release_document_blocks(files) + rich_message.blocks
     print("[+] Rich message: ")
     print("---")
     print(rich_message.to_json())
