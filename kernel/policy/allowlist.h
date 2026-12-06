@@ -17,6 +17,7 @@ void ksu_allowlist_init(void);
 void ksu_allowlist_exit(void);
 
 void ksu_load_allow_list(void);
+void ksu_load_allow_list_sync(void *unused);
 
 // Check if the uid is in allow list
 bool __ksu_is_allow_uid(uid_t uid);
