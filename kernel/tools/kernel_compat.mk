@@ -392,3 +392,17 @@ ifeq ($(shell grep -q -F 'static inline struct audit_context *audit_context(void
 $(info -- $(REPO_NAME)/compat: found audit_context func)
 ccflags-y += -DKSU_COMPAT_HAS_AUDIT_CONTEXT
 endif
+
+# https://github.com/torvalds/linux/commit/30035e45753b708e7d47a98398500ca005e02b86
+# 4.3
+ifeq ($(shell grep -wq "strscpy" $(srctree)/include/linux/string.h 2>/dev/null; echo $$?),0)
+$(info -- $(REPO_NAME)/compat: strscpy found)
+ccflags-y += -DKSU_COMPAT_HAS_STRSCPY
+endif
+
+# https://github.com/torvalds/linux/commit/458a3bf82df4fe1f951d0f52b1e0c1e9d5a88a3b
+# 5.2
+ifeq ($(shell grep -wq "strscpy_pad" $(srctree)/include/linux/string.h 2>/dev/null; echo $$?),0)
+$(info -- $(REPO_NAME)/compat: strscpy_pad found)
+ccflags-y += -DKSU_COMPAT_HAS_STRSCPY_PAD
+endif

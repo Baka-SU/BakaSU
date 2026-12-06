@@ -90,18 +90,6 @@ static u16 allow_list_count = 0;
 
 void ksu_persistent_allow_list(void);
 
-void ksu_show_allow_list(void)
-{
-    int i;
-    struct perm_data *p = NULL;
-    pr_info("ksu_show_allow_list\n");
-    rcu_read_lock();
-    hash_for_each_rcu (allow_list, i, p, list) {
-        pr_info("uid :%d, allow: %d\n", p->profile.curr_uid, p->profile.allow_su);
-    }
-    rcu_read_unlock();
-}
-
 struct app_profile *ksu_get_app_profile(uid_t uid)
 {
     struct perm_data *p = NULL;
@@ -445,8 +433,7 @@ static void migrate_profile(u32 version, struct app_profile *profile)
             domain = profile->rp_config.profile.selinux_domain;
             if (strncmp(domain, "u:r:su:s0", domain_len) == 0) {
                 memset(domain, 0, domain_len);
-                // domain_len - 1 as implicit null termination
-                strncpy(domain, KSU_DEFAULT_SELINUX_DOMAIN, domain_len - 1);
+                strscpy(domain, KSU_DEFAULT_SELINUX_DOMAIN, domain_len);
                 pr_info("migrated domain of profile: %s\n", profile->key);
             }
         }
@@ -503,7 +490,7 @@ out:
     filp_close(fp, 0);
 }
 
-void do_ksu_load_allow_list(void *unused)
+void ksu_load_allow_list_sync(void *unused)
 {
     loff_t off = 0;
     ssize_t ret = 0;
@@ -558,7 +545,6 @@ void do_ksu_load_allow_list(void *unused)
         pr_info("load_allow_uid, name: %s, uid: %d, allow: %d\n", profile.key, profile.curr_uid, profile.allow_su);
         ksu_set_app_profile(&profile);
     }
-    ksu_show_allow_list();
     filp_close(fp, 0);
     revert_creds(saved);
     if (version < KSU_APP_PROFILE_VER)
@@ -566,7 +552,6 @@ void do_ksu_load_allow_list(void *unused)
     return;
 
 exit:
-    ksu_show_allow_list();
     filp_close(fp, 0);
 revert_creds:
     revert_creds(saved);
@@ -583,7 +568,7 @@ void ksu_load_allow_list(void)
     pr_info("allowlist load skipped because policy is disabled\n");
     return;
 #endif
-    ksu_run_in_init_if_possible(do_ksu_load_allow_list, NULL);
+    ksu_run_in_init_if_possible(ksu_load_allow_list_sync, NULL);
 }
 
 void ksu_prune_allowlist(bool (*is_uid_valid)(uid_t, char *, void *), void *data)
@@ -606,7 +591,6 @@ void ksu_prune_allowlist(bool (*is_uid_valid)(uid_t, char *, void *), void *data
         bool is_preserved_uid = uid == KSU_APP_PROFILE_PRESERVE_UID;
         if (!is_preserved_uid && !is_uid_valid(uid, package, data)) {
             modified = true;
-            pr_info("prune uid: %d, package: %s\n", uid, package);
             hlist_del_rcu(&np->list);
             put_perm_data(np);
             --allow_list_count;

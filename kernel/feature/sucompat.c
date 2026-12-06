@@ -25,9 +25,9 @@
 #ifdef CONFIG_KSU_SUSFS
 #include <linux/susfs_def.h>
 #include <linux/namei.h>
-#include "selinux/selinux.h"
 #include "objsec.h"
 #endif // #ifdef CONFIG_KSU_SUSFS
+#include "selinux/selinux.h"
 
 #include "arch.h"
 #include "policy/allowlist.h"
@@ -269,7 +269,7 @@ static long ksu_handle_execve_sucompat_common_internal(const char __user **filen
     PT_REGS_NATIVE_SYSCALL_PARM4(regs) = envp;
     PT_REGS_NATIVE_PARM3(regs) = (unsigned long)argv_user;
     PT_REGS_NATIVE_PARM2(regs) = (unsigned long)empty_user_path();
-    PT_REGS_NATIVE_SYSCALL_PARM1(regs) = tmp_fd;
+    PT_REGS_SET_SYSCALL_PARM1(regs, tmp_fd);
 
     ret = escape_with_root_profile();
     if (ret) {
@@ -285,7 +285,7 @@ static long ksu_handle_execve_sucompat_common_internal(const char __user **filen
         ret = ksu_call_syscall(__NR_execveat, regs);
     if (ret < 0) {
         ksu_close_fd(tmp_fd);
-        PT_REGS_NATIVE_SYSCALL_PARM1(regs) = orig_regs[0];
+        PT_REGS_SET_SYSCALL_PARM1(regs, orig_regs[0]);
         PT_REGS_NATIVE_PARM2(regs) = orig_regs[1];
         PT_REGS_NATIVE_PARM3(regs) = orig_regs[2];
         PT_REGS_NATIVE_SYSCALL_PARM4(regs) = orig_regs[3];
@@ -397,12 +397,10 @@ static inline void ksu_handle_execveat_init(const char **filename_ptr, void *arg
 
     if (current->pid != 1 && is_init(current_cred())) {
         if (unlikely(strcmp(filename, KSUD_PATH) == 0)) {
-            pr_info("hook_manager: escape to root for init executing ksud: %d\n", current->pid);
             escape_to_root_for_init();
         }
 #if !defined(CONFIG_KSU_TRACEPOINT_HOOK)
         else if (likely(strstr(filename, "/app_process") == NULL && strstr(filename, "/adbd") == NULL)) {
-            pr_info("mark no sucompat checks for pid: '%d', exec: '%s'\n", current->pid, filename);
 
             if (!ksu_is_current_proc_unprivillege())
                 ksu_set_current_proc_unprivillege();

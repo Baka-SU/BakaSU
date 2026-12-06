@@ -21,7 +21,6 @@
 #include "manager/manager_identity.h"
 #include "manager/throne_tracker.h"
 #include "compat/kernel_compat.h"
-#include "feature/dynamic_manager.h"
 
 #define SYSTEM_PACKAGES_LIST_PATH "/data/system/packages.list"
 #define SYSTEM_PACKAGES_LIST_TMP_PATH "/data/system/packages.list.tmp"
@@ -134,7 +133,7 @@ FILLDIR_RETURN_TYPE my_actor(MY_ACTOR_CTX_ARG, const char *name, int namelen, lo
             return FILLDIR_ACTOR_CONTINUE;
         }
 
-        strncpy(data->dirpath, dirpath, DATA_PATH_LEN - 1);
+        strscpy(data->dirpath, dirpath, DATA_PATH_LEN);
         data->depth = my_ctx->depth - 1;
         list_add_tail(&data->list, my_ctx->data_path_list);
         return FILLDIR_ACTOR_CONTINUE;
@@ -142,7 +141,35 @@ FILLDIR_RETURN_TYPE my_actor(MY_ACTOR_CTX_ARG, const char *name, int namelen, lo
 
     // now put this on candidate_path
     if (d_type == DT_REG && namelen == 8 && !memcmp(name, "base.apk", 8)) {
+#ifndef CONFIG_KSU_MULTI_MANAGER_SUPPORT
+        char path[DATA_PATH_LEN];
+        char pkg[KSU_MAX_PACKAGE_NAME];
+
+        // build path first
+        snprintf(path, sizeof(path), "%s/%.*s", my_ctx->parent_dir, namelen, name);
+
+        // extract package name from path
+        if (get_pkg_from_apk_path(pkg, path) < 0) {
+            pr_err("Failed to get package name from apk path: %s\n", path);
+            return FILLDIR_ACTOR_CONTINUE;
+        }
+
+        // always allow these packages
+        if (!strcmp(pkg, "com.resukisu.resukisu") || !strcmp(pkg, "com.resukisu.resukisu.dev"))
+            goto write_candidate_path;
+
+#ifdef KSU_MANAGER_PACKAGE
+        // PR build
+        if (!strcmp(pkg, KSU_MANAGER_PACKAGE))
+            goto write_candidate_path;
+#endif
+
+        return FILLDIR_ACTOR_CONTINUE;
+    write_candidate_path:
+        strscpy(candidate_path, path, DATA_PATH_LEN);
+#else
         snprintf(candidate_path, DATA_PATH_LEN, "%s/%.*s", my_ctx->parent_dir, namelen, name);
+#endif
     }
 
     return FILLDIR_ACTOR_CONTINUE;
@@ -166,7 +193,7 @@ void search_manager(const char *path, int depth, struct list_head *uid_data)
     INIT_LIST_HEAD(&data_path_list);
 
     // First depth
-    strncpy(data.dirpath, path, DATA_PATH_LEN - 1);
+    strscpy(data.dirpath, path, DATA_PATH_LEN);
     data.depth = depth;
     list_add_tail(&data.list, &data_path_list);
 
@@ -216,16 +243,15 @@ void search_manager(const char *path, int depth, struct list_head *uid_data)
 
             iterate_dir(file, &ctx.ctx);
             filp_close(file, NULL);
-
-            // ^ oh so thats the issue!
-            // we were calling is_manager_apk inside iterate_dir
-            // now we defer file opens after iterate_dir
-            // this way we dont open apks while inside that
             if (!strstarts(candidate_path, "/data/ap"))
                 goto skip_iterate;
 
             bool is_manager = is_manager_apk(candidate_path, &signature_index);
+#ifdef CONFIG_KSU_MULTI_MANAGER_SUPPORT
             pr_info("Found new base.apk at path: %s, is_manager: %d\n", candidate_path, is_manager);
+#else
+            pr_info("Found manager base.apk at path: %s, is_manager: %d\n", candidate_path, is_manager);
+#endif
 
             if (likely(!is_manager))
                 goto skip_iterate;
@@ -334,7 +360,7 @@ void do_track_throne(void *data)
             break;
         }
         data->uid = res;
-        strncpy(data->package, package, KSU_MAX_PACKAGE_NAME);
+        strscpy(data->package, package, KSU_MAX_PACKAGE_NAME);
         list_add_tail(&data->list, &uid_list);
 
         // reset line start

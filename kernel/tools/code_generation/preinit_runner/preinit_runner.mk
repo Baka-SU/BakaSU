@@ -18,7 +18,12 @@ KSU_RUNNER_BIN := $(KSU_RUNNER_OBJ)/preinit/runner.elf
 KSU_RUNNER_TARGET := $(obj)/preinit/runner.elf
 KSU_RUNNER_SRC := $(KSU_SRC)/preinit/runner
 
-KSU_RUNNER_CFLAGS := $(CLANG_FLAGS) -std=gnu11 -Os -Wall \
+# Some legacy kernels append CLANG_FLAGS to KBUILD_CFLAGS without exporting it to sub-makes.
+KSU_RUNNER_TARGET_FLAGS := $(if $(strip $(CLANG_FLAGS)),$(CLANG_FLAGS), \
+	$(filter --target=% --prefix=% --gcc-toolchain=% --sysroot=%, \
+		$(KBUILD_CPPFLAGS) $(KBUILD_CFLAGS)))
+
+KSU_RUNNER_CFLAGS := $(KSU_RUNNER_TARGET_FLAGS) -std=gnu11 -Os -Wall \
 	-nostdinc -isystem $(shell $(CC) -print-file-name=include) \
 	-I$(KSU_RUNNER_SRC)/nolibc -I$(KSU_UAPI_INC) \
 	-I$(KSU_SRC)/include \
@@ -28,22 +33,36 @@ KSU_RUNNER_CFLAGS := $(CLANG_FLAGS) -std=gnu11 -Os -Wall \
 
 KSU_RUNNER_LIBS :=
 ifeq ($(ARCH),arm)
-KSU_RUNNER_LIBS := $(shell $(CC) $(CLANG_FLAGS) -print-libgcc-file-name)
+KSU_RUNNER_LIBS := $(shell $(CC) $(KSU_RUNNER_TARGET_FLAGS) -print-libgcc-file-name)
 endif
 
 # The runner is exec'd by PID 1, so it has to load on every page size a
 # target can use: the kernel rejects a PT_LOAD whose p_offset and p_vaddr
 # disagree modulo PAGE_SIZE (elf_map() computes p_offset - ELF_PAGEOFFSET()
 # and vm_mmap() returns -EINVAL for an unaligned offset). ld.lld defaults to
-# 4K on x86_64 and 64K on arm64, so pin the maximum and lay the segments out
-# contiguously instead of relying on the emulation's default.
+# 4K on x86_64 and 64K on arm64, so pin the maximum and request contiguous
+# segments when the linker supports it.
 KSU_RUNNER_LDFLAGS := -static -nostdlib -e _start --gc-sections -s \
-	-z max-page-size=0x10000 -z noseparate-code
+	-z max-page-size=0x10000
+
+# ld.gold doesn't support option 'noseparate-code', fallback to ld.lld or ld.
+ifneq ($(shell $(LD) -z noseparate-code -v 2>/dev/null),)
+KSU_RUNNER_LD := $(LD)
+else ifneq ($(LLVM),)
+KSU_RUNNER_LD := ld.lld
+else
+KSU_RUNNER_LD := $(CROSS_COMPILE)ld
+endif
+
+# Older GNU ld can warn about an unknown -z option and still exit successfully.
+ifeq ($(shell $(KSU_RUNNER_LD) --fatal-warnings -z noseparate-code --version 2>&1 >/dev/null || echo failed),)
+KSU_RUNNER_LDFLAGS += -z noseparate-code
+endif
 
 quiet_cmd_ksu_runner = CC      $@
       cmd_ksu_runner = mkdir -p $(dir $@) && \
 		$(CC) $(KSU_RUNNER_CFLAGS) -c -o $@.o $< && \
-		$(LD) $(KSU_RUNNER_LDFLAGS) -o $@ $@.o $(KSU_RUNNER_LIBS) && \
+		$(KSU_RUNNER_LD) $(KSU_RUNNER_LDFLAGS) -o $@ $@.o $(KSU_RUNNER_LIBS) && \
 		rm -f $@.o
 
 $(KSU_RUNNER_TARGET): $(KSU_RUNNER_SRC)/runner.c \
@@ -59,4 +78,3 @@ else
 $(warning -- $(REPO_NAME): $(KSU_UAPI_INC) not found, preinit disabled)
 ccflags-y += -DKSU_NO_PREINIT
 endif
-

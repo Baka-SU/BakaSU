@@ -57,13 +57,16 @@
             </intent-filter>
         </activity>
         <!-- 切换图标 -->
-        <activity-alias
+        <activity
             android:name="org.bakasu.bakasu.ui.MainActivityAlias"
-            android:targetActivity="org.bakasu.bakasu.ui.MainActivity"
             android:exported="true"
             android:enabled="false"
+            android:launchMode="standard"
+            android:documentLaunchMode="intoExisting"
+            android:autoRemoveFromRecents="true"
             android:icon="@mipmap/ic_launcher_alt"
-            android:roundIcon="@mipmap/ic_launcher_alt">
+            android:roundIcon="@mipmap/ic_launcher_alt"
+            android:theme="@style/Theme.KernelSU.Starting.Alt">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -88,7 +91,26 @@
                 <data android:mimeType="application/zip" />
                 <data android:mimeType="application/vnd.android.package-archive" />
             </intent-filter>
-        </activity-alias>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+
+                <category android:name="android.intent.category.DEFAULT" />
+
+                <data
+                    android:host="action"
+                    android:scheme="ksu" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+
+                <category android:name="android.intent.category.DEFAULT" />
+
+                <data
+                    android:host="webui"
+                    android:scheme="ksu" />
+            </intent-filter>
+        </activity>
+
         <activity
             android:name="org.bakasu.bakasu.ui.webui.WebUIActivity"
             android:autoRemoveFromRecents="true"

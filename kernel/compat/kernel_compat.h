@@ -2,8 +2,10 @@
 #define __KSU_H_KERNEL_COMPAT
 
 #include <linux/namei.h>
+#include <linux/string.h>
 #include <linux/cred.h>
 #include <linux/fs.h>
+#include <linux/mount.h>
 #include <linux/err.h>
 #include <linux/version.h>
 #include <linux/fdtable.h>
@@ -15,6 +17,35 @@
 #include <linux/compat.h>
 #endif
 #include "arch.h"
+
+/*
+ * Recent mainline kernels no longer have strncpy(), so callers use strscpy()
+ * and strscpy_pad(). Provide them where the kernel lacks them, with the same
+ * return value: the length of the copied string, or -E2BIG if it was cut.
+ */
+#if LINUX_VERSION_CODE < KERNEL_VERSION(4, 3, 0) && !defined(KSU_COMPAT_HAS_STRSCPY)
+static inline ssize_t ksu_strscpy(char *dst, const char *src, size_t count)
+{
+    size_t len;
+
+    if (count == 0)
+        return -E2BIG;
+    len = strnlen(src, count);
+    memset(dst, 0, count);
+    strncpy(dst, src, count - 1);
+    return len < count ? (ssize_t)len : -E2BIG;
+}
+#define strscpy ksu_strscpy
+#endif
+
+#if LINUX_VERSION_CODE < KERNEL_VERSION(5, 2, 0) && !defined(KSU_COMPAT_HAS_STRSCPY_PAD)
+static inline ssize_t ksu_strscpy_pad(char *dst, const char *src, size_t count)
+{
+    memset(dst, 0, count);
+    return strscpy(dst, src, count);
+}
+#define strscpy_pad ksu_strscpy_pad
+#endif
 
 #if LINUX_VERSION_CODE >= KERNEL_VERSION(4, 19, 0)
 #if defined(__aarch64__)
@@ -41,6 +72,7 @@ static_assert(1 == 0, "Unsupported architecture!");
         extern long KSU_SYS_PREFIX(name)(const struct pt_regs *);                                                      \
         struct pt_regs __ksu_regs = { 0 };                                                                             \
         PT_REGS_NATIVE_PARM1(&__ksu_regs) = (unsigned long)(a);                                                        \
+        PT_REGS_NATIVE_SYSCALL_PARM1(&__ksu_regs) = (unsigned long)(a);                                                \
         PT_REGS_NATIVE_PARM2(&__ksu_regs) = (unsigned long)(b);                                                        \
         PT_REGS_NATIVE_PARM3(&__ksu_regs) = (unsigned long)(c);                                                        \
         PT_REGS_NATIVE_SYSCALL_PARM4(&__ksu_regs) = (unsigned long)(d);                                                \
@@ -601,6 +633,32 @@ static struct user_arg_ptr ksu_take_user_argv(const char __user *const __user *a
 static inline struct audit_context *audit_context(void)
 {
     return current->audit_context;
+}
+#endif
+
+// 6.6+ or 4.14-
+// android has backport in 4.14
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 6, 0) ||                                                                   \
+    (LINUX_VERSION_CODE < KERNEL_VERSION(5, 10, 0) && !defined(KSU_COMPAT_HAS_SELINUX_STATE))
+#define ksu_avc_has_perm_compat(...) avc_has_perm(__VA_ARGS__)
+#else
+#define ksu_avc_has_perm_compat(...) avc_has_perm(&selinux_state, __VA_ARGS__)
+#endif
+
+#if LINUX_VERSION_CODE < KERNEL_VERSION(6, 18, 0)
+#define ksu_task_security_struct task_security_struct
+#else
+#define ksu_task_security_struct cred_security_struct
+#endif
+
+#if (LINUX_VERSION_CODE < KERNEL_VERSION(5, 10, 0)) && !defined(KSU_COMPAT_HAS_CURRENT_SID)
+#include "objsec.h"
+
+static inline u32 current_sid(void)
+{
+    const struct ksu_task_security_struct *tsec = selinux_cred(current_cred());
+
+    return tsec->sid;
 }
 #endif
 

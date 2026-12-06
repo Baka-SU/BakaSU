@@ -15,6 +15,7 @@
 #include <linux/rwlock_types.h>
 #include <linux/security.h>
 #include <linux/xattr.h>
+#include <linux/stop_machine.h>
 
 #include <ss/context.h>
 #include <ss/mls.h>
@@ -44,6 +45,35 @@ static __nocfi void ksu_security_compute_av_user(struct policydb *policydb, stru
 
 // clang-format off
 // WARN: ifdef hell
+
+// ngki compat
+// commit https://github.com/torvalds/linux/commit/c1a85a00ea66cb6f0bd0f14e47c28c2b0999799f
+#ifdef CAP_OPT_NOAUDIT
+#define KSU_COMPAT_CAP_CAPABLE_NEW_PROTO_TYPE
+#else
+#define CAP_OPT_NOAUDIT SECURITY_CAP_NOAUDIT
+#endif
+
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 6, 0) ||                                                                   \
+    (LINUX_VERSION_CODE < KERNEL_VERSION(5, 10, 0) && !defined(KSU_COMPAT_USE_SELINUX_STATE))
+    static int (*security_validate_transition_fn)(u32 oldsid, u32 newsid, u32 tasksid, u16 tclass) = NULL;
+#else
+    static int (*security_validate_transition_fn)(struct selinux_state *state, u32 oldsid, u32 newsid, u32 tasksid,
+                                                u16 tclass) = NULL;
+#endif
+
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(5, 1, 0) || defined(KSU_COMPAT_CAP_CAPABLE_NEW_PROTO_TYPE)
+static int (*cap_capable_fn)(const struct cred *cred, struct user_namespace *targ_ns, int cap,
+                             unsigned int opts) = NULL;
+#else
+static int (*cap_capable_fn)(const struct cred *cred, struct user_namespace *targ_ns, int cap,
+                             int audit) = NULL;
+#endif
+
+#ifdef CONFIG_AUDIT
+static void (*audit_log_n_untrustedstring_fn)(struct audit_buffer *ab, const char *string, size_t len) = NULL;
+#endif
+
 #if LINUX_VERSION_CODE >= KERNEL_VERSION(4, 17, 0) || defined(KSU_COMPAT_USE_SELINUX_STATE)
     static void (*security_dump_masked_av_fn)(struct policydb *policydb, struct context *scontext, struct context *tcontext,
                                             u16 tclass, u32 permissions, const char *reason) = NULL;
@@ -142,28 +172,11 @@ static void security_compute_av_user_with_policy(struct selinux_policy *policy, 
 // android has backport in 4.14
 #if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 6, 0) ||                                                                   \
     (LINUX_VERSION_CODE < KERNEL_VERSION(5, 10, 0) && !defined(KSU_COMPAT_USE_SELINUX_STATE))
-#define ksu_avc_has_perm_compat(...) avc_has_perm(__VA_ARGS__)
 #define ksu_security_bounded_transition_compat(...) security_bounded_transition(__VA_ARGS__)
-#define ksu_security_validate_transition_compat(...) security_validate_transition(__VA_ARGS__)
+#define ksu_security_validate_transition_compat(...) security_validate_transition_fn(__VA_ARGS__)
 #else
-#define ksu_avc_has_perm_compat(...) avc_has_perm(&selinux_state, __VA_ARGS__)
 #define ksu_security_bounded_transition_compat(...) security_bounded_transition(&selinux_state, __VA_ARGS__)
-#define ksu_security_validate_transition_compat(...) security_validate_transition(&selinux_state, __VA_ARGS__)
-#endif
-
-#if LINUX_VERSION_CODE < KERNEL_VERSION(6, 18, 0)
-#define ksu_task_security_struct task_security_struct
-#else
-#define ksu_task_security_struct cred_security_struct
-#endif
-
-#ifndef KSU_COMPAT_HAS_CURRENT_SID
-static inline u32 current_sid(void)
-{
-    const struct ksu_task_security_struct *tsec = selinux_cred(current_cred());
-
-    return tsec->sid;
-}
+#define ksu_security_validate_transition_compat(...) security_validate_transition_fn(&selinux_state, __VA_ARGS__)
 #endif
 
 typedef ssize_t (*write_op_fn)(struct file *, char *, size_t);
@@ -477,11 +490,7 @@ int __nocfi ksu_handle_selinux_inode_setxattr(struct dentry *dentry, const char 
         goto call_orig;
 
     // Keep native force parsing for callers with CAP_MAC_ADMIN
-#ifdef CAP_OPT_NOAUDIT
-    if (!cap_capable(current_cred(), &init_user_ns, CAP_MAC_ADMIN, CAP_OPT_NOAUDIT))
-#else
-    if (!cap_capable(current_cred(), &init_user_ns, CAP_MAC_ADMIN, SECURITY_CAP_NOAUDIT))
-#endif
+    if (!cap_capable_fn || !cap_capable_fn(current_cred(), &init_user_ns, CAP_MAC_ADMIN, CAP_OPT_NOAUDIT))
         goto call_orig;
 
     sbsec = ksu_selinux_superblock(inode->i_sb);
@@ -521,9 +530,13 @@ int __nocfi ksu_handle_selinux_inode_setxattr(struct dentry *dentry, const char 
     // Keep context parsing after native relabelfrom check
     rc = security_context_to_sid_live(value, size, &newsid);
 
+#ifdef CONFIG_AUDIT
     if (rc == -EINVAL) {
         struct audit_buffer *ab;
         size_t audit_size = value ? size : 0;
+
+        if (!audit_log_n_untrustedstring_fn)
+            goto call_orig;
 
         // Strip only final NUL so embedded NUL bytes remain in audit log
         if (audit_size && ((const char *)value)[audit_size - 1] == '\0')
@@ -531,16 +544,19 @@ int __nocfi ksu_handle_selinux_inode_setxattr(struct dentry *dentry, const char 
         ab = audit_log_start(audit_context(), GFP_ATOMIC, AUDIT_SELINUX_ERR);
         if (ab) {
             audit_log_format(ab, "op=setxattr invalid_context=");
-            audit_log_n_untrustedstring(ab, value, audit_size);
+            audit_log_n_untrustedstring_fn(ab, value, audit_size);
             audit_log_end(ab);
         }
     }
+#endif
     if (rc)
         return rc;
 
     rc = ksu_avc_has_perm_compat(sid, newsid, isec->sclass, FILE__RELABELTO, &ad);
     if (rc)
         return rc;
+    if (!security_validate_transition_fn)
+        goto call_orig;
     rc = ksu_security_validate_transition_compat(isec->sid, newsid, sid, isec->sclass);
     if (rc)
         return rc;
@@ -638,8 +654,8 @@ static void hook_selinux_status_open()
 }
 
 #if LINUX_VERSION_CODE < KERNEL_VERSION(4, 2, 0) && !defined(KSU_COMPAT_HAS_LIST_OF_LSM_HOOKS)
-extern void ksu_unregister_setprocattr_lsm_hook();
-extern void ksu_unregister_setxattr_lsm_hook();
+extern int ksu_unregister_setprocattr_lsm_hook(void *data);
+extern int ksu_unregister_setxattr_lsm_hook(void *data);
 #endif
 
 static void ksu_selinux_hide_unhook()
@@ -687,8 +703,10 @@ static void ksu_selinux_hide_unhook()
 #endif
 }
 
-extern void ksu_register_setprocattr_lsm_hook();
-extern void ksu_register_setxattr_lsm_hook();
+#if LINUX_VERSION_CODE < KERNEL_VERSION(4, 2, 0) && !defined(KSU_COMPAT_HAS_LIST_OF_LSM_HOOKS)
+extern int ksu_register_setprocattr_lsm_hook(void *data);
+extern int ksu_register_setxattr_lsm_hook(void *data);
+#endif
 
 static int ksu_selinux_hide_hook(void)
 {
@@ -779,11 +797,55 @@ static int ksu_selinux_hide_hook(void)
 
 #ifdef CONFIG_KALLSYMS_ALL
     selinux_write_op = (write_op_fn *)find_kernel_symbol_exact("write_op");
+
+    cap_capable_fn = (typeof(cap_capable_fn))find_kernel_symbol_exact("cap_capable");
+#ifdef CONFIG_AUDIT
+    audit_log_n_untrustedstring_fn =
+        (typeof(audit_log_n_untrustedstring_fn))find_kernel_symbol_exact("audit_log_n_untrustedstring");
+#endif
+    security_validate_transition_fn =
+        (typeof(security_validate_transition_fn))find_kernel_symbol_exact("security_validate_transition");
 #else
     extern ssize_t (*const write_op[])(struct file *, char *, size_t);
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(5, 1, 0) || defined(KSU_COMPAT_CAP_CAPABLE_NEW_PROTO_TYPE)
+    // https://github.com/torvalds/linux/commit/c1a85a00ea66cb6f0bd0f14e47c28c2b0999799f
+    // 5.1
+    extern int cap_capable(const struct cred *cred, struct user_namespace *target_ns, int cap, unsigned int opts);
+#else
+    extern int cap_capable(const struct cred *cred, struct user_namespace *ns, int cap, int audit);
+#endif
+
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 6, 0) ||                                                                   \
+    (LINUX_VERSION_CODE < KERNEL_VERSION(5, 10, 0) && !defined(KSU_COMPAT_USE_SELINUX_STATE))
+    extern int security_validate_transition(u32 oldsid, u32 newsid, u32 tasksid, u16 tclass);
+#else
+    extern int security_validate_transition(struct selinux_state * state, u32 oldsid, u32 newsid, u32 tasksid,
+                                            u16 tclass);
+#endif
 
     selinux_write_op = (write_op_fn *)&write_op;
+    cap_capable_fn = &cap_capable;
+    security_validate_transition_fn = &security_validate_transition;
+
+#ifdef CONFIG_AUDIT
+    extern void audit_log_n_untrustedstring(struct audit_buffer * ab, const char *string, size_t len);
+    audit_log_n_untrustedstring_fn = &audit_log_n_untrustedstring;
 #endif
+#endif
+    if (!cap_capable_fn) {
+        pr_warn("cap_capable not found!\n");
+    }
+
+#ifdef CONFIG_AUDIT
+    if (!audit_log_n_untrustedstring_fn) {
+        pr_warn("audit_log_n_untrustedstring not found!\n");
+    }
+#endif
+
+    if (!security_validate_transition_fn) {
+        pr_warn("security_validate_transition not found!\n");
+    }
+
     if (!selinux_write_op) {
         pr_err("selinux_hide: no write_op found!\n");
         return -ENOSYS;
