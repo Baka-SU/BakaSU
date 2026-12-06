@@ -574,6 +574,10 @@ NativeBridgeNP(getKernelPatchImplementation, jobject) {
 	return GetEnvironment()->GetObjectArrayElement(env, valuesArray, (jsize) type);
 }
 
+NativeBridgeNP(isDynamicManagerSupported, jboolean) {
+    return is_dynamic_manager_supported();
+}
+
 NativeBridgeNP(getDynamicManager, jobject) {
 	struct ksu_dynamic_manager_cmd cmd;
 	bool result = get_dynamic_manager(&cmd);

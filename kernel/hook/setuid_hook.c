@@ -13,6 +13,7 @@
 #include <linux/uaccess.h>
 #include <linux/uidgid.h>
 #include <linux/namei.h>
+#include <linux/mount.h>
 
 #include "policy/app_profile.h"
 #include "policy/allowlist.h"
@@ -31,6 +32,7 @@
 #include <linux/susfs_def.h>
 #include <linux/workqueue.h>
 #endif
+#include "selinux/selinux.h"
 #include "compat/syscall_no.h"
 
 static inline void ksu_set_file_immutable(const char *path_name, bool immutable)

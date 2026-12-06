@@ -15,22 +15,6 @@ config KSU_DEBUG
 	  help
 		Enable KernelSU debug mode.
 
-config KSU_TOOLKIT_SUPPORT
-      bool "KernelSU toolkit support"
-      depends on KSU
-      default n
-      help
-        Enable KernelSU Toolkit (https://github.com/backslashxx/ksu_toolkit) support.
-        For testing and debugging purposes.
-        Support ksu toolkit features as below:
-        1: CHANGE_MANAGER_UID sys_reboot extensions
-        2: CHANGE_KSUVER sys_reboot extensions
-        3: CHANGE_SPOOF_UNAME sys_reboot extensions
-        4: CHANGE_KSUFLAGS sys_reboot_extensions
-        5: allow userspace pull list entries (always supported)
-        6: sulog (Not supported for now, use ksu's upstream sulog feature instead)
-        If you don't know what is that, DON'T enable this!
-
 config KSU_FULL_NAME_FORMAT
       string "KernelSU full name format"
       depends on KSU
@@ -209,12 +193,12 @@ config KSU_SUSFS_ENABLE_LOG
         - Allow logging susfs log to kernel, uncheck it to completely disable all susfs log.
 
 config KSU_SUSFS_HIDE_KSU_SUSFS_SYMBOLS
-    bool "Enable to automatically hide ksu and susfs symbols from /proc/kallsyms"
-    depends on KSU_SUSFS
-    default y
-    help
-        - Automatically hide ksu and susfs symbols from '/proc/kallsyms'.
-        - Effective on all processes.
+	bool "Enable to hide ksu and susfs symbols from /proc/kallsyms"
+	depends on KSU_SUSFS
+	default n
+	help
+	  - Remove ksu and susfs symbols during compile time so it will be hidden from '/proc/kallsyms'.
+	  - Effective on all processes.
 
 config KSU_SUSFS_SPOOF_CMDLINE_OR_BOOTCONFIG
     bool "Enable to spoof /proc/bootconfig (gki) or /proc/cmdline (non-gki)"

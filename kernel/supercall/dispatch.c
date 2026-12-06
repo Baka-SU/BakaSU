@@ -2,6 +2,7 @@
 #include <linux/cred.h>
 #include <linux/kallsyms.h>
 #include <linux/mm.h>
+#include <linux/ratelimit.h>
 #include <linux/string.h>
 #include <linux/slab.h>
 #include <linux/kprobes.h>
@@ -15,6 +16,7 @@
 
 #include <linux/vmalloc.h>
 #include <linux/thread_info.h>
+#include "ksu.h"
 #include "uapi/supercall.h"
 #include "supercall/internal.h"
 #include "arch.h"
@@ -22,6 +24,7 @@
 #include "policy/feature.h"
 #include "klog.h" // IWYU pragma: keep
 #include "runtime/ksud.h"
+#include "runtime/ksud_boot.h"
 #include "feature/kernel_umount.h"
 #include "compat/kernel_compat.h"
 #include "manager/manager_identity.h"
@@ -30,13 +33,10 @@
 #ifdef CONFIG_KSU_TRACEPOINT_HOOK
 #include "hook/tp_marker.h"
 #endif
+#if defined(CONFIG_KSU_MULTI_MANAGER_SUPPORT) && !defined(CONFIG_KSU_DISABLE_MANAGER)
 #include "feature/dynamic_manager.h"
-#include "policy/app_profile.h"
-
-#ifdef CONFIG_KSU_TOOLKIT_SUPPORT
-#include <linux/utsname.h> // utsname() and uts_sem
-#include "manager/manager_identity.h" // for change_manager_appid
 #endif
+#include "policy/app_profile.h"
 
 #ifdef CONFIG_ARM64
 #include "compat/apatch_conflict.h"
@@ -61,11 +61,6 @@ static int do_grant_root(void __user *arg)
 
     return ret;
 }
-
-#ifdef CONFIG_KSU_TOOLKIT_SUPPORT
-static uint32_t ksuver_override = 0;
-static uint32_t ksuflags_override = 0;
-#endif
 
 static int do_get_info(void __user *arg)
 {
@@ -130,14 +125,6 @@ static int do_get_info_legacy(void __user *arg)
     cmd.flags |= KSU_GET_INFO_FLAG_PR_BUILD;
 #endif
     cmd.features = KSU_FEATURE_MAX;
-
-#ifdef CONFIG_KSU_TOOLKIT_SUPPORT
-    if (ksuver_override)
-        cmd.version = ksuver_override;
-
-    if (ksuflags_override)
-        cmd.flags = ksuflags_override;
-#endif
 
     if (copy_to_user(arg, &cmd, sizeof(cmd))) {
         pr_err("get_version: copy_to_user failed\n");
@@ -218,7 +205,7 @@ static int do_set_sepolicy(void __user *arg)
         return -EFAULT;
     }
 
-    return handle_sepolicy((void __user *)cmd.data, cmd.data_len);
+    return handle_sepolicy((void __user *)(uintptr_t)cmd.data, cmd.data_len);
 }
 
 static int do_check_safemode(void __user *arg)
@@ -683,7 +670,7 @@ static int ksu_umount_list_getsize(struct ksu_manage_try_umount_cmd *cmd, bool l
     // debug
     pr_info("cmd_manage_try_umount: total_size: %zu\n", total_size);
 
-    if (copy_to_user((size_t __user *)cmd->arg, &total_size, sizeof(total_size)))
+    if (copy_to_user((size_t __user *)(uintptr_t)cmd->arg, &total_size, sizeof(total_size)))
         return -EFAULT;
 
     return 0;
@@ -695,7 +682,7 @@ static int ksu_umount_list_getlist(struct ksu_manage_try_umount_cmd *cmd, bool l
         return -EFAULT;
 
     struct mount_entry *entry;
-    char __user *user_buf = (char __user *)cmd->arg;
+    char __user *user_buf = (char __user *)(uintptr_t)cmd->arg;
     size_t len;
 
     down_read(&mount_list_lock);
@@ -749,7 +736,7 @@ static int manage_try_umount(void __user *arg)
     }
 
     case KSU_UMOUNT_ADD: {
-        long len = strncpy_from_user(buf, (const char __user *)cmd.arg, 256);
+        long len = strncpy_from_user(buf, (const char __user *)(uintptr_t)cmd.arg, 256);
         if (len <= 0)
             return -EFAULT;
 
@@ -796,7 +783,7 @@ static int manage_try_umount(void __user *arg)
 
     // this is just strcmp'd wipe anyway
     case KSU_UMOUNT_DEL: {
-        long len = strncpy_from_user(buf, (const char __user *)cmd.arg, sizeof(buf) - 1);
+        long len = strncpy_from_user(buf, (const char __user *)(uintptr_t)cmd.arg, sizeof(buf) - 1);
         if (len <= 0)
             return -EFAULT;
 
@@ -1035,7 +1022,7 @@ static int do_get_hook_type(void __user *arg)
 
 static int do_dynamic_manager(void __user *arg)
 {
-#ifdef CONFIG_KSU_DISABLE_MANAGER
+#if !defined(CONFIG_KSU_MULTI_MANAGER_SUPPORT) || defined(CONFIG_KSU_DISABLE_MANAGER)
     return -EOPNOTSUPP;
 #else
     struct ksu_dynamic_manager_cmd cmd;
@@ -1200,125 +1187,6 @@ int ksu_handle_susfs_cmd(unsigned int cmd, void __user **arg)
 }
 #endif
 
-#ifdef CONFIG_KSU_TOOLKIT_SUPPORT
-int ksu_try_handle_toolkit_cmd(int magic2, unsigned int cmd, void __user **arg)
-{
-    u64 reply = (u64)*arg;
-
-    if (magic2 == CHANGE_MANAGER_UID) {
-        pr_info("handle_toolkit_cmd: ksu_set_manager_appid to: %d\n", cmd);
-        ksu_unregister_manager_by_signature_index(KSU_SIGNATURE_INDEX_KSU_TOOLKIT);
-        ksu_register_manager(cmd, KSU_SIGNATURE_INDEX_KSU_TOOLKIT);
-
-        if (copy_to_user((void __user *)*arg, &reply, sizeof(reply)))
-            pr_err("handle_toolkit_cmd: reply fail\n");
-
-        return 1;
-    }
-
-    if (magic2 == CHANGE_KSUVER) {
-        pr_info("handle_toolkit_cmd: ksu_change_ksuver to: %d\n", cmd);
-        ksuver_override = cmd;
-
-        if (copy_to_user((void __user *)*arg, &reply, sizeof(reply)))
-            pr_err("handle_toolkit_cmd: reply fail\n");
-
-        return 1;
-    }
-
-    // WARNING!!! triple ptr zone! ***
-    // https://wiki.c2.com/?ThreeStarProgrammer
-    if (magic2 == CHANGE_SPOOF_UNAME) {
-        char release_buf[65];
-        char version_buf[65];
-        static char original_release_buf[65] = { 0 };
-        static char original_version_buf[65] = { 0 };
-
-        // basically void * void __user * void __user *arg
-        void ***ppptr = (void ***)(uintptr_t)arg;
-
-        // user pointer storage
-        // init this as zero so this works on 32-on-64 compat (LE)
-        uint64_t u_pptr = 0;
-        uint64_t u_ptr = 0;
-
-        pr_info("handle_toolkit_cmd: ppptr: 0x%lx \n", (uintptr_t)ppptr);
-
-        // arg here is ***, dereference to pull out **
-        if (copy_from_user(&u_pptr, (void __user *)*ppptr, sizeof(u_pptr))) {
-            pr_err("handle_toolkit_cmd: copy_from_user fail\n");
-            return 1;
-        }
-
-        pr_info("handle_toolkit_cmd: u_pptr: 0x%lx \n", (uintptr_t)u_pptr);
-
-        // now we got the __user **
-        // we cannot dereference this as this is __user
-        // we just do another copy_from_user to get it
-        if (copy_from_user(&u_ptr, (void __user *)u_pptr, sizeof(u_ptr))) {
-            pr_err("handle_toolkit_cmd: copy_from_user fail\n");
-            return 1;
-        }
-
-        // for release
-        if (strncpy_from_user(release_buf, (char __user *)u_ptr, sizeof(release_buf)) < 0) {
-            pr_err("handle_toolkit_cmd: strncpy_from_user fail\n");
-            return 1;
-        }
-        release_buf[sizeof(release_buf) - 1] = '\0';
-
-        // for version
-        if (strncpy_from_user(version_buf, (char __user *)(u_ptr + strlen(release_buf) + 1), sizeof(version_buf)) < 0) {
-            pr_err("handle_toolkit_cmd: strncpy_from_user fail\n");
-            return 1;
-        }
-        version_buf[sizeof(version_buf) - 1] = '\0';
-
-        if (original_release_buf[0] == '\0') {
-            struct new_utsname *u_curr = utsname();
-            // we save current version as the original before modifying
-            strscpy(original_release_buf, u_curr->release, sizeof(original_release_buf));
-            strscpy(original_version_buf, u_curr->version, sizeof(original_version_buf));
-            pr_info("handle_toolkit_cmd: original uname saved: %s %s\n", original_release_buf, original_version_buf);
-        }
-
-        // so user can reset
-        if (!strcmp(release_buf, "default")) {
-            memcpy(release_buf, original_release_buf, sizeof(release_buf));
-        }
-        if (!strcmp(version_buf, "default")) {
-            memcpy(version_buf, original_version_buf, sizeof(version_buf));
-        }
-
-        pr_info("handle_toolkit_cmd: spoofing kernel to: %s - %s\n", release_buf, version_buf);
-
-        struct new_utsname *u = utsname();
-
-        down_write(&uts_sem);
-        strscpy_pad(u->release, release_buf, sizeof(u->release));
-        strscpy_pad(u->version, version_buf, sizeof(u->version));
-        up_write(&uts_sem);
-
-        // we write our confirmation on **
-        if (copy_to_user((void __user *)*arg, &reply, sizeof(reply)))
-            pr_err("handle_toolkit_cmd: reply fail\n");
-
-        return 1;
-    }
-
-    if (magic2 == CHANGE_KSUFLAGS) {
-        pr_info("handle_toolkit_cmd: ksu_change_ksuflags to: %d\n", cmd);
-        ksuflags_override = cmd;
-
-        if (copy_to_user((void __user *)*arg, &reply, sizeof(reply)))
-            pr_err("handle_toolkit_cmd: reply fail\n");
-
-        return 1;
-    }
-    return 0;
-}
-#endif
-
 // IOCTL handlers mapping table
 // clang-format off
 static const struct ksu_ioctl_cmd_map ksu_ioctl_handlers[] = {
@@ -1350,7 +1218,7 @@ static const struct ksu_ioctl_cmd_map ksu_ioctl_handlers[] = {
         .cmd = KSU_IOCTL_SET_SEPOLICY, 
         .name = "SET_SEPOLICY", 
         .handler = do_set_sepolicy, 
-        .perm_check = only_root 
+        .perm_check = require_load_policy_perm 
     },
     { 
         .cmd = KSU_IOCTL_CHECK_SAFEMODE,
@@ -1491,7 +1359,7 @@ static const struct ksu_ioctl_cmd_map ksu_ioctl_handlers[] = {
         .cmd = KSU_IOCTL_DYNAMIC_MANAGER,
         .name = "SET_DYNAMIC_MANAGER",
         .handler = do_dynamic_manager,
-        .perm_check = only_root 
+        .perm_check = manager_or_root
     },
     { 
         .cmd = KSU_IOCTL_GET_MANAGERS, 
@@ -1536,7 +1404,7 @@ long ksu_supercall_handle_ioctl(const struct file *filp, unsigned int cmd, void 
         }
     }
 
-    pr_warn("ksu ioctl: unsupported command 0x%x\n", cmd);
+    pr_warn_ratelimited("ksu ioctl: unsupported command 0x%x\n", cmd);
     return -ENOTTY;
 }
 

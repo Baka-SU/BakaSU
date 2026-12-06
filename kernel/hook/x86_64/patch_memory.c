@@ -6,6 +6,7 @@
 #ifdef __x86_64__
 
 #include <linux/cache.h>
+#include <asm/bug.h>
 #include "asm/text-patching.h" // IWYU pragma: keep
 #include "../patch_memory.h"
 #include "klog.h" // IWYU pragma: keep
@@ -39,7 +40,7 @@
 
 // Translate a kernel virtual address to a physical address by walking the
 // init_mm page tables.
-unsigned long phys_from_virt(unsigned long addr, int *err)
+phys_addr_t phys_from_virt(unsigned long addr, int *err)
 {
     struct mm_struct *mm = &init_mm;
     pgd_t *pgd;
