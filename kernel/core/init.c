@@ -271,7 +271,7 @@ int __init kernelsu_init(void)
         escape_to_root_for_init();
 
         ksu_allowlist_init();
-        ksu_load_allow_list();
+        ksu_load_allow_list_sync(NULL);
 
         ksu_stop_ksud_execve_hook();
         ksu_hook_init();
