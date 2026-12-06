@@ -61,17 +61,21 @@ import androidx.compose.material.icons.twotone.MoreVert
 import androidx.compose.material.icons.twotone.PlayArrow
 import androidx.compose.material.icons.twotone.Refresh
 import androidx.compose.material.icons.twotone.Warning
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CheckableDropdownMenuItem
+import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuGroup
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.DropdownMenuPopup
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.ModalBottomSheet
@@ -85,6 +89,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
@@ -128,7 +133,10 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.bakasu.bakasu.R
+import org.bakasu.bakasu.data.module.actions.ActionsUpdates
+import org.bakasu.bakasu.data.module.actions.actionsPreparationResult
 import org.bakasu.bakasu.data.settings.SettingsPlatformRepository
+import org.bakasu.bakasu.domain.model.ActionsSource
 import org.bakasu.bakasu.domain.model.DocumentFormat
 import org.bakasu.bakasu.domain.model.DocumentPolicy
 import org.bakasu.bakasu.domain.model.InstalledModule
@@ -141,6 +149,8 @@ import org.bakasu.bakasu.domain.usecase.IsModuleUriAccessibleUseCase
 import org.bakasu.bakasu.domain.usecase.ObserveDownloadUseCase
 import org.bakasu.bakasu.domain.usecase.PeekOneshotScriptUseCase
 import org.bakasu.bakasu.domain.usecase.TakeModuleUriPermissionUseCase
+import org.bakasu.bakasu.ui.component.ActionsBuildDialog
+import org.bakasu.bakasu.ui.component.ActionsSourceDialog
 import org.bakasu.bakasu.ui.component.ConfirmResult
 import org.bakasu.bakasu.ui.component.InstallConfirmationDialog
 import org.bakasu.bakasu.ui.component.SearchAppBar
@@ -631,6 +641,9 @@ private fun ModuleList(
     val shortcut = koinInject<Shortcut>()
     val settings = koinInject<SettingsPlatformRepository>()
     var showMetaModuleWarning by rememberSaveable { mutableStateOf(true) }
+    var actionsBusy by remember { mutableStateOf(false) }
+    var buildSelector by remember { mutableStateOf<Pair<InstalledModule, ActionsSource>?>(null) }
+    var actionsFailure by remember { mutableStateOf<Pair<InstalledModule, String>?>(null) }
     val enqueueDownload = koinInject<EnqueueDownloadUseCase>()
     val observeDownload = koinInject<ObserveDownloadUseCase>()
     val permissionRequestInterface = LocalPermissionRequestInterface.current
@@ -827,6 +840,7 @@ private fun ModuleList(
         changelogUrl: String,
         downloadUrl: String,
         fileName: String,
+        manualSelection: ActionsUpdates.BuildSelection? = null,
     ) {
         val showToast: suspend (String) -> Unit = { msg ->
             withContext(Dispatchers.Main) {
@@ -838,6 +852,72 @@ private fun ModuleList(
             }
         }
 
+        val selected = module.moduleUpdate?.actionsArtifact
+        if (manualSelection != null || selected != null) {
+            val source = manualSelection?.source ?: checkNotNull(selected).source
+            val sourceResult = viewModel.actionsSource(module.id)
+            if (module.remove || module.update || sourceResult.getOrNull() != source) {
+                showToast(context.getString(if (sourceResult.isFailure) R.string.actions_source_read_error else R.string.actions_state_changed))
+                return
+            }
+            val outcome = loadingDialog.withLoading {
+                actionsPreparationResult {
+                    val candidate = if (manualSelection != null) viewModel.selectActionsBuild(module, manualSelection) else checkNotNull(selected)
+                    candidate to viewModel.prepareActions(module, candidate)
+                }
+            }
+            val (artifact, prepared) = outcome.getOrElse { e ->
+                Log.w("ActionsUpdate", "Preparation failed for ${module.id}: ${e.javaClass.simpleName}")
+                withContext(Dispatchers.Main) {
+                    actionsFailure = module to (e.message ?: context.getString(R.string.actions_download_error))
+                }
+                return
+            }
+            var handedOff = false
+            try {
+                // Escape remote text; only the explicitly constructed GitHub run URL is a link.
+                fun md(value: String) = value.replace(Regex("[\\r\\n]+"), " ").map { ch ->
+                    if (ch in "\\`*_{}[]()#+-.!<>|") "\\$ch" else ch.toString()
+                }.joinToString("")
+                val content = buildString {
+                    append("GitHub Actions: ${md(artifact.source.repo)} / ${md(artifact.name)}\n\n")
+                    append(context.getString(R.string.actions_build, artifact.run, artifact.attempt, md(artifact.event))).append("\n\n")
+                    if (artifact.title.isNotBlank()) append("${md(artifact.title)}\n\n")
+                    append(context.getString(R.string.actions_commit, "`${artifact.sha.take(12)}`")).append("\n\n")
+                    if (artifact.createdAt.isNotBlank()) append(context.getString(R.string.actions_run_created, md(artifact.createdAt))).append("\n\n")
+                    append("[${md(context.getString(R.string.actions_run_link))}](https://github.com/${artifact.source.repo}/actions/runs/${artifact.runId})\n\n")
+                    append("${md(module.version)} (${module.versionCode}) → ${md(prepared.version)} (${prepared.code})\n\n")
+                    if (prepared.code == module.versionCode) append(context.getString(R.string.actions_same_code)).append("\n\n")
+                    append(context.getString(R.string.actions_origin, md(prepared.origin))).append("\n\n")
+                    if (artifact.digest.isNotBlank()) {
+                        append(context.getString(R.string.actions_digest_verified))
+                    } else if (prepared.origin == "nightly.link") {
+                        append("**").append(context.getString(R.string.actions_digest_third_party)).append("**")
+                    } else {
+                        append(context.getString(R.string.actions_digest_missing))
+                    }
+                }
+                if (confirmDialog.awaitConfirm(changelogText, content = content, markdown = true, confirm = updateText) != ConfirmResult.Confirmed) return
+                val confirmedSource = viewModel.actionsSource(module.id)
+                val current = viewModel.uiState.value.moduleList.firstOrNull { it.id == module.id }
+                if (current == null || current.remove || current.update || current.versionCode != module.versionCode ||
+                    current.version != module.version || current.dirId != module.dirId ||
+                    (manualSelection == null && current.moduleUpdate != module.moduleUpdate) ||
+                    confirmedSource.getOrNull() != artifact.source
+                ) {
+                    showToast(context.getString(if (confirmedSource.isFailure) R.string.actions_source_read_error else R.string.actions_state_changed))
+                    return
+                }
+                withContext(Dispatchers.Main) {
+                    onUpdateModule(prepared.uri)
+                    handedOff = true
+                }
+            } finally {
+                if (!handedOff) viewModel.releasePreparedActions(prepared.uri)
+            }
+            return
+        }
+        // The legacy/registry verification and downloader remain unchanged.
         val verification = loadingDialog.withLoading { viewModel.resolveUpdate(module) }
         if (verification == ModuleUpdateVerification.Rejected) {
             showToast(context.getString(R.string.repo_update_unverifiable))
@@ -943,6 +1023,71 @@ private fun ModuleList(
         openShortcutDialogForType(shortcutType)
     }
 
+    fun openBuildSelector(module: InstalledModule) {
+        if (actionsBusy) {
+            Toast.makeText(context, R.string.actions_state_changed, Toast.LENGTH_SHORT).show()
+            return
+        }
+        scope.launch {
+            val source = viewModel.actionsSource(module.id).getOrElse {
+                Toast.makeText(context, R.string.actions_source_read_error, Toast.LENGTH_SHORT).show()
+                return@launch
+            }
+            val current = viewModel.uiState.value.moduleList.firstOrNull { it.id == module.id }
+            if (!actionsBusy && current != null && !current.remove && !current.update && source.mode == "actions") {
+                buildSelector = current to source
+            } else {
+                Toast.makeText(context, R.string.actions_state_changed, Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+
+    fun launchUpdate(module: InstalledModule, selection: ActionsUpdates.BuildSelection? = null) {
+        val actions = selection != null || module.moduleUpdate?.actionsArtifact != null
+        if (actions) {
+            if (actionsBusy || module.remove || module.update) return
+            actionsBusy = true
+        }
+        scope.launch {
+            try {
+                withContext(Dispatchers.IO) {
+                    onModuleUpdate(
+                        module,
+                        module.moduleUpdate?.changelog.orEmpty(),
+                        module.moduleUpdate?.zipUrl.orEmpty(),
+                        "${module.name}-${module.moduleUpdate?.version.orEmpty()}.zip",
+                        selection,
+                    )
+                }
+            } finally {
+                if (actions) actionsBusy = false
+            }
+        }
+    }
+
+    buildSelector?.let { (module, source) ->
+        ActionsBuildDialog(module.id, source, onDismiss = { buildSelector = null }, onSelected = { selection ->
+            buildSelector = null
+            launchUpdate(module, selection)
+        })
+    }
+    actionsFailure?.takeUnless { actionsBusy }?.let { (module, message) ->
+        AlertDialog(
+            onDismissRequest = { actionsFailure = null },
+            title = { Text(stringResource(R.string.actions_update_failed)) },
+            text = { Text(message) },
+            confirmButton = {
+                TextButton(onClick = {
+                    actionsFailure = null
+                    openBuildSelector(module)
+                }) {
+                    Text(stringResource(R.string.actions_select_build))
+                }
+            },
+            dismissButton = { TextButton(onClick = { actionsFailure = null }) { Text(stringResource(R.string.actions_cancel)) } },
+        )
+    }
+
     PullToRefreshBox(
         state = pullRefreshState,
         onRefresh = {
@@ -1015,7 +1160,12 @@ private fun ModuleList(
                     viewModel = viewModel,
                     module = module,
                     moduleSizes = uiState.moduleSizes,
-                    updateUrl = module.moduleUpdate?.zipUrl.orEmpty(),
+                    updateAvailable = (!actionsBusy && module.moduleUpdate?.actionsArtifact != null) || !module.moduleUpdate?.zipUrl.isNullOrEmpty(),
+                    onSelectBuild = if (!actionsBusy && !module.remove && !module.update) {
+                        { openBuildSelector(module) }
+                    } else {
+                        null
+                    },
                     onUninstallClicked = {
                         scope.launch {
                             withContext(Dispatchers.IO) {
@@ -1027,18 +1177,7 @@ private fun ModuleList(
                         viewModel.dispatch(ModuleUiAction.SetEnabled(module.dirId, enabled))
                         true
                     },
-                    onUpdate = {
-                        scope.launch {
-                            withContext(Dispatchers.IO) {
-                                onModuleUpdate(
-                                    module,
-                                    module.moduleUpdate!!.changelog,
-                                    module.moduleUpdate.zipUrl,
-                                    "${module.name}-${module.moduleUpdate.version}.zip",
-                                )
-                            }
-                        }
-                    },
+                    onUpdate = { launchUpdate(module) },
                     onClick = {
                         onClickModule(it.dirId, it.hasWebUi)
                     },
@@ -1260,13 +1399,14 @@ fun ModuleItem(
     viewModel: ModuleViewModel,
     module: InstalledModule,
     moduleSizes: Map<String, String>,
-    updateUrl: String,
+    updateAvailable: Boolean,
     onUninstallClicked: (InstalledModule) -> Unit,
     onCheckChanged: suspend (Boolean) -> Boolean,
     onUpdate: (InstalledModule) -> Unit,
     onClick: (InstalledModule) -> Unit,
     onModuleAddShortcut: (InstalledModule, ShortcutType) -> Unit,
     showMoreModuleInfo: Boolean,
+    onSelectBuild: (() -> Unit)? = null,
 ) {
     val themeConfig: ThemeConfig = koinInject()
     val cardConfig: CardConfig = koinInject()
@@ -1277,6 +1417,12 @@ fun ModuleItem(
     val scope = rememberCoroutineScope()
     var isEnabled by remember(module.dirId) { mutableStateOf(module.enabled) }
     var isChangingEnabled by remember(module.dirId) { mutableStateOf(false) }
+    var showUpdateSource by remember(module.id) { mutableStateOf(false) }
+    if (showUpdateSource) {
+        ActionsSourceDialog(module.id, module.updateJson, onDismiss = { showUpdateSource = false }, onSaved = {
+            viewModel.dispatch(ModuleUiAction.Refresh(manual = true))
+        })
+    }
 
     LaunchedEffect(module.enabled) {
         isEnabled = module.enabled
@@ -1474,6 +1620,46 @@ fun ModuleItem(
                     label = sizeStr ?: "0 KB",
                     containerColor = MaterialTheme.colorScheme.secondaryContainer,
                 )
+                var showActionsMenu by remember(module.id) { mutableStateOf(false) }
+                var checkingActionsMenu by remember(module.id) { mutableStateOf(false) }
+                Box {
+                    IconButton(enabled = !checkingActionsMenu, onClick = {
+                        if (onSelectBuild == null) {
+                            showUpdateSource = true
+                        } else {
+                            checkingActionsMenu = true
+                            scope.launch {
+                                try {
+                                    val source = viewModel.actionsSource(module.id).getOrNull()
+                                    if (source?.mode == "actions") {
+                                        showActionsMenu = true
+                                    } else {
+                                        showUpdateSource = true
+                                    }
+                                } finally {
+                                    checkingActionsMenu = false
+                                }
+                            }
+                        }
+                    }) {
+                        Icon(Icons.TwoTone.MoreVert, contentDescription = stringResource(R.string.actions_update_source))
+                    }
+                    DropdownMenu(expanded = showActionsMenu, onDismissRequest = { showActionsMenu = false }) {
+                        DropdownMenuItem(text = { Text(stringResource(R.string.actions_update_source)) }, onClick = {
+                            showActionsMenu = false
+                            showUpdateSource = true
+                        })
+                        if (onSelectBuild != null) {
+                            DropdownMenuItem(text = { Text(stringResource(R.string.actions_select_build)) }, onClick = {
+                                showActionsMenu = false
+                                onSelectBuild()
+                            })
+                        }
+                    }
+                }
+            }
+            module.actionsUpdateError?.let { error ->
+                Text(error, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
             }
 
             Spacer(modifier = Modifier.height(16.dp))
@@ -1557,7 +1743,7 @@ fun ModuleItem(
 
                 Spacer(modifier = Modifier.weight(1f, true))
 
-                if (updateUrl.isNotEmpty()) {
+                if (updateAvailable) {
                     Surface(
                         modifier = Modifier
                             .padding(vertical = 5.dp)
@@ -1658,7 +1844,7 @@ private fun ModuleItemPreview() {
         koinViewModel<ModuleViewModel>(),
         module,
         emptyMap(),
-        "",
+        false,
         {},
         { true },
         {},

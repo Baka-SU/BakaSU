@@ -200,6 +200,10 @@ aboutLibraries {
 }
 
 dependencies {
+    testImplementation(libs.junit)
+    testImplementation(libs.json)
+    testImplementation(libs.okhttp.mockwebserver)
+
     lintChecks(project(":lint-rules"))
     baselineProfile(project(":baselineprofile"))
 
@@ -254,6 +258,7 @@ dependencies {
     implementation(libs.dev.rikka.rikkax.parcelablelist)
 
     implementation(libs.io.coil.kt.coil.compose)
+    implementation(libs.okhttp.core)
     implementation(libs.ucrop)
 
     implementation(libs.kotlinx.coroutines.core)

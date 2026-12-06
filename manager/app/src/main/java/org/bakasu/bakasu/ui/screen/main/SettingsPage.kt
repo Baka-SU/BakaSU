@@ -88,6 +88,7 @@ import kotlinx.coroutines.withContext
 import org.bakasu.bakasu.BuildConfig
 import org.bakasu.bakasu.R
 import org.bakasu.bakasu.domain.usecase.GenerateBugreportUseCase
+import org.bakasu.bakasu.ui.component.ActionsTokenDialog
 import org.bakasu.bakasu.ui.component.AppTopAppBar
 import org.bakasu.bakasu.ui.component.ConfirmResult
 import org.bakasu.bakasu.ui.component.SwipeableSnackbarHost
@@ -133,6 +134,8 @@ fun SettingsPage(bottomPadding: Dp) {
     val generateBugreport = koinInject<GenerateBugreportUseCase>()
     val uiState by settingsViewModel.uiState.collectAsStateWithLifecycle()
     val homeState by homeViewModel.uiState.collectAsStateWithLifecycle()
+    var showActionsToken by remember { mutableStateOf(false) }
+    if (showActionsToken) ActionsTokenDialog(onDismiss = { showActionsToken = false })
 
     LaunchedEffect(Unit) {
         settingsViewModel.dispatch(SettingsUiAction.LoadFeatureSettings)
@@ -196,6 +199,18 @@ fun SettingsPage(bottomPadding: Dp) {
                 bottom = innerPadding.calculateBottomPadding() + bottomPadding + 15.dp,
             ),
         ) {
+            item {
+                SegmentedColumn(title = stringResource(R.string.actions_mode), content = {
+                    item {
+                        SettingsBaseWidget(
+                            icon = Icons.TwoTone.Security,
+                            title = stringResource(R.string.actions_token_title),
+                            description = stringResource(R.string.actions_token_description),
+                            onClick = { showActionsToken = true },
+                        )
+                    }
+                })
+            }
             // 配置卡片
             if (homeState.systemStatus.isFullFeatured) {
                 item {
