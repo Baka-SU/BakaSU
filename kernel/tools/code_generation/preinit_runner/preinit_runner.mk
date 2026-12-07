@@ -54,6 +54,14 @@ else
 KSU_RUNNER_LD := $(CROSS_COMPILE)ld
 endif
 
+# GNU/Linaro ld defaults .text to 0x8000 on 32-bit ARM, which aligns down to
+# 0x0 under 64K max-page-size and fails on kernels with mmap_min_addr > 0.
+# Linkers with --image-base (ld.lld) already default to >= 0x10000 and reject
+# -Ttext below image-base.
+ifneq ($(shell $(KSU_RUNNER_LD) --help 2>&1 | grep -q -- '--image-base' || echo no),)
+KSU_RUNNER_LDFLAGS += -Ttext=0x18000
+endif
+
 # Older GNU ld can warn about an unknown -z option and still exit successfully.
 ifeq ($(shell $(KSU_RUNNER_LD) --fatal-warnings -z noseparate-code --version 2>&1 >/dev/null || echo failed),)
 KSU_RUNNER_LDFLAGS += -z noseparate-code
