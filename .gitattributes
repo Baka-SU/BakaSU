@@ -1,2 +1,3 @@
-*.bat eol=crlf
-*.sh eol=lf
+* text=auto eol=lf
+*.bat text eol=crlf
+*.sh text eol=lf

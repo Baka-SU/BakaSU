@@ -3,8 +3,6 @@ package org.bakasu.bakasu.ui.screen
 import android.widget.Toast
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.add
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.lazy.LazyColumn
@@ -17,13 +15,10 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.LargeFlexibleTopAppBar
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.TopAppBarScrollBehavior
-import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -51,7 +46,9 @@ import org.bakasu.bakasu.domain.model.AppProfile
 import org.bakasu.bakasu.domain.model.ProfileTemplate
 import org.bakasu.bakasu.toRawFlags
 import org.bakasu.bakasu.toRootProfileFlags
+import org.bakasu.bakasu.ui.component.AppTopAppBar
 import org.bakasu.bakasu.ui.component.NetworkRefreshContent
+import org.bakasu.bakasu.ui.component.TopBarIconPill
 import org.bakasu.bakasu.ui.component.profile.rootProfileConfig
 import org.bakasu.bakasu.ui.component.settings.AppBackButton
 import org.bakasu.bakasu.ui.component.settings.SegmentedColumn
@@ -87,8 +84,7 @@ fun TemplateEditorScreen(
     val context = LocalContext.current
     val saveTemplateFailed = stringResource(id = R.string.app_profile_template_save_failed)
 
-    val scrollBehavior =
-        TopAppBarDefaults.exitUntilCollapsedScrollBehavior(rememberTopAppBarState())
+    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
 
     LaunchedEffect(Unit) {
         scrollBehavior.state.heightOffset = scrollBehavior.state.heightOffsetLimit
@@ -297,19 +293,15 @@ private fun TopBar(
     onSave: () -> Unit = {},
     scrollBehavior: TopAppBarScrollBehavior,
 ) {
-    LargeFlexibleTopAppBar(
-        modifier = Modifier.blurEffect(),
+    AppTopAppBar(
+        containerColor = Color.Transparent,
         title = {
             Text(
                 text = title,
             )
         },
         subtitle = if (summary.isNotEmpty()) {
-            {
-                Text(
-                    text = summary,
-                )
-            }
+            { Text(summary) }
         } else {
             null
         },
@@ -320,26 +312,21 @@ private fun TopBar(
         },
         actions = {
             if (readOnly) {
-                return@LargeFlexibleTopAppBar
+                return@AppTopAppBar
             }
-            IconButton(onClick = onDelete) {
+            TopBarIconPill(onClick = onDelete) {
                 Icon(
                     Icons.TwoTone.DeleteForever,
                     contentDescription = stringResource(id = R.string.app_profile_template_delete),
                 )
             }
-            IconButton(onClick = onSave) {
+            TopBarIconPill(onClick = onSave) {
                 Icon(
                     imageVector = Icons.TwoTone.Save,
                     contentDescription = stringResource(id = R.string.app_profile_template_save),
                 )
             }
         },
-        colors = TopAppBarDefaults.topAppBarColors().copy(
-            containerColor = Color.Transparent,
-            scrolledContainerColor = Color.Transparent,
-        ),
-        windowInsets = TopAppBarDefaults.windowInsets.add(WindowInsets(left = 12.dp)),
         scrollBehavior = scrollBehavior,
     )
 }

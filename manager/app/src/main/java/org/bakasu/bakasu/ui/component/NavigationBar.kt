@@ -1,20 +1,15 @@
-package org.bakasu.bakasu.ui.activity.component
+package org.bakasu.bakasu.ui.component
 
 import android.annotation.SuppressLint
-import android.os.Build
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
-import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.defaultMinSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.only
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.Badge
@@ -23,7 +18,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FlexibleBottomAppBar
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Text
@@ -32,29 +26,26 @@ import androidx.compose.material3.WideNavigationRailColors
 import androidx.compose.material3.WideNavigationRailDefaults
 import androidx.compose.material3.WideNavigationRailItem
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import org.bakasu.bakasu.ui.component.FloatingBottomBar
-import org.bakasu.bakasu.ui.component.FloatingBottomBarItem
 import org.bakasu.bakasu.ui.screen.BottomBarDestination
 import org.bakasu.bakasu.ui.theme.BottomBarStyle
 import org.bakasu.bakasu.ui.theme.CardConfig
 import org.bakasu.bakasu.ui.theme.ThemeConfig
 import org.bakasu.bakasu.ui.theme.blurEffect
-import org.bakasu.bakasu.ui.util.LocalBlurState
 import org.bakasu.bakasu.ui.util.LocalHandlePageChange
+import org.bakasu.bakasu.ui.util.LocalNavigationRailPresentState
 import org.bakasu.bakasu.ui.util.LocalPagerState
 import org.bakasu.bakasu.ui.util.LocalSelectedPage
 import org.bakasu.bakasu.ui.viewmodel.HomeViewModel
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
+import top.yukonga.miuix.kmp.blur.ProgressiveBlur
 
 @SuppressLint("ContextCastToActivity")
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
@@ -73,76 +64,53 @@ fun NavigationBar(
     val showNavigationBarBadge = uiState.showNavigationBarBadge
     val page = LocalSelectedPage.current
     val handlePageChange = LocalHandlePageChange.current
-    val pagerState = LocalPagerState.current
 
     if (isBottomBar && themeConfig.bottomBarStyle == BottomBarStyle.FLOATING) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .windowInsetsPadding(
-                    WindowInsets.navigationBars.only(WindowInsetsSides.Horizontal),
-                )
-                .padding(
-                    bottom = 12.dp + WindowInsets.navigationBars.asPaddingValues()
-                        .calculateBottomPadding(),
-                ),
-            contentAlignment = Alignment.Center,
-        ) {
-            FloatingBottomBar(
-                selectedIndex = pagerState.targetPage,
-                onSelected = { handlePageChange(it) },
-                tabsCount = destinations.size,
-                isBlurEnabled = LocalBlurState.current != null,
-            ) { activateTab ->
-                destinations.forEachIndexed { index, destination ->
-                    FloatingBottomBarItem(
-                        selected = index == pagerState.targetPage,
-                        onClick = { activateTab(index) },
-                        modifier = Modifier.defaultMinSize(minWidth = 76.dp),
-                    ) {
-                        val contentColor = LocalContentColor.current
-                        BadgedBox(
-                            badge = {
-                                DestinationBadge(
-                                    dest = destination,
-                                    superUser = superuserCount,
-                                    module = moduleCount,
-                                    show = showNavigationBarBadge,
-                                )
-                            },
-                        ) {
-                            Icon(
-                                imageVector = destination.iconSelected,
-                                contentDescription = stringResource(destination.label),
-                                tint = contentColor,
-                            )
-                        }
-                        Text(
-                            text = stringResource(destination.label),
-                            color = contentColor,
-                            fontSize = 11.sp,
-                            lineHeight = 14.sp,
-                            maxLines = 1,
-                            softWrap = false,
-                            overflow = TextOverflow.Visible,
-                        )
-                    }
-                }
-            }
+        FloatingNavigationBar(
+            items = destinations,
+            selectedIndex = page,
+            pagerState = LocalPagerState.current,
+            onPageSelected = handlePageChange,
+            blurEnabled = themeConfig.isEnableBlur,
+            modifier = modifier,
+        ) { destination ->
+            DestinationBadge(
+                dest = destination,
+                superUser = superuserCount,
+                module = moduleCount,
+                show = showNavigationBarBadge,
+            )
         }
     } else if (isBottomBar) {
+        val glass = isGlassTopAppBarActive
+        val blurRadius = themeConfig.topBarBlurRadius
+        val bottomBarBlurModifier = if (glass) {
+            if (blurRadius > 0) {
+                Modifier.blurEffect(
+                    compensateHorizontalOverscroll = false,
+                    compensateVerticalOverscroll = false,
+                    useFixedSurfaceBoundsForOverscroll = false,
+                    progressiveGradient = ProgressiveBlur.Bottom,
+                    blurRadiusDp = blurRadius.toFloat(),
+                )
+            } else {
+                Modifier
+            }
+        } else {
+            Modifier.blurEffect(
+                compensateHorizontalOverscroll = false,
+                compensateVerticalOverscroll = false,
+                useFixedSurfaceBoundsForOverscroll = false,
+            )
+        }
         FlexibleBottomAppBar(
             modifier = modifier
                 .windowInsetsPadding(
                     WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal),
                 )
-                .blurEffect(
-                    compensateHorizontalOverscroll = true,
-                    compensateVerticalOverscroll = true,
-                    useFixedSurfaceBoundsForOverscroll = true,
-                ),
+                .then(bottomBarBlurModifier),
             containerColor =
-                if (themeConfig.isEnableBlur) {
+                if (themeConfig.isEnableBlur || glass) {
                     Color.Transparent
                 } else {
                     MaterialTheme.colorScheme.surfaceContainer.copy(cardConfig.cardAlpha)
@@ -163,40 +131,53 @@ fun NavigationBar(
             }
         }
     } else {
-        WideNavigationRail(
+        val navigationRailPresentState = LocalNavigationRailPresentState.current
+        DisposableEffect(navigationRailPresentState) {
+            navigationRailPresentState?.value = true
+            onDispose {
+                navigationRailPresentState?.value = false
+            }
+        }
+        Box(
             modifier = modifier
-                .windowInsetsPadding(
-                    WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal),
-                )
-                .blurEffect(
-                    compensateHorizontalOverscroll = true,
-                    compensateVerticalOverscroll = false,
-                    useFixedSurfaceBoundsForOverscroll = true,
-                ),
-            colors = WideNavigationRailColors(
-                containerColor =
+                .then(
                     if (themeConfig.isEnableBlur) {
-                        Color.Transparent
+                        Modifier.blurEffect(
+                            compensateHorizontalOverscroll = false,
+                            compensateVerticalOverscroll = false,
+                            useFixedSurfaceBoundsForOverscroll = false,
+                        )
                     } else {
-                        MaterialTheme.colorScheme.surfaceContainer.copy(cardConfig.cardAlpha)
+                        Modifier.background(
+                            MaterialTheme.colorScheme.surfaceContainer.copy(cardConfig.cardAlpha),
+                        )
                     },
-                contentColor = MaterialTheme.colorScheme.onSurface,
-                modalContainerColor = WideNavigationRailDefaults.colors().modalContainerColor,
-                modalScrimColor = WideNavigationRailDefaults.colors().modalScrimColor,
-                modalContentColor = WideNavigationRailDefaults.colors().modalContentColor,
-            ),
-        ) {
-            destinations.forEachIndexed { index, destination ->
-                NavigationRailItem(
-                    isSelected = index == page,
-                    destination = destination,
-                    onClick = {
-                        handlePageChange(index)
-                    },
-                    superuserCount = superuserCount,
-                    moduleCount = moduleCount,
-                    showNavigationBarBadge = showNavigationBarBadge,
                 )
+                .windowInsetsPadding(
+                    WindowInsets.safeDrawing.only(WindowInsetsSides.Start),
+                ),
+        ) {
+            WideNavigationRail(
+                colors = WideNavigationRailColors(
+                    containerColor = Color.Transparent,
+                    contentColor = MaterialTheme.colorScheme.onSurface,
+                    modalContainerColor = WideNavigationRailDefaults.colors().modalContainerColor,
+                    modalScrimColor = WideNavigationRailDefaults.colors().modalScrimColor,
+                    modalContentColor = WideNavigationRailDefaults.colors().modalContentColor,
+                ),
+            ) {
+                destinations.forEachIndexed { index, destination ->
+                    NavigationRailItem(
+                        isSelected = index == page,
+                        destination = destination,
+                        onClick = {
+                            handlePageChange(index)
+                        },
+                        superuserCount = superuserCount,
+                        moduleCount = moduleCount,
+                        showNavigationBarBadge = showNavigationBarBadge,
+                    )
+                }
             }
         }
     }

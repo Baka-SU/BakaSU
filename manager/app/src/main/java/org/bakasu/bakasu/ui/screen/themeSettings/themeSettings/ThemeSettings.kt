@@ -19,8 +19,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.add
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -60,15 +58,12 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LargeFlexibleTopAppBar
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -97,8 +92,10 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import org.bakasu.bakasu.R
 import org.bakasu.bakasu.domain.model.availablePaletteStyles
+import org.bakasu.bakasu.ui.component.AppTopAppBar
 import org.bakasu.bakasu.ui.component.ConfirmResult
 import org.bakasu.bakasu.ui.component.KeyPointSlider
+import org.bakasu.bakasu.ui.component.rememberCollapsedTopAppBarState
 import org.bakasu.bakasu.ui.component.rememberConfirmDialog
 import org.bakasu.bakasu.ui.component.settings.AppBackButton
 import org.bakasu.bakasu.ui.component.settings.SegmentedColumn
@@ -116,7 +113,7 @@ import org.bakasu.bakasu.ui.theme.BackgroundManager
 import org.bakasu.bakasu.ui.theme.BottomBarStyle
 import org.bakasu.bakasu.ui.theme.CardConfig
 import org.bakasu.bakasu.ui.theme.ThemeConfig
-import org.bakasu.bakasu.ui.theme.blurEffect
+import org.bakasu.bakasu.ui.theme.TopBarBlurRadiusRange
 import org.bakasu.bakasu.ui.theme.blurSource
 import org.bakasu.bakasu.ui.util.adaptiveScaffoldWindowInsets
 import org.bakasu.bakasu.ui.viewmodel.HomeUiAction
@@ -144,11 +141,8 @@ import org.koin.compose.viewmodel.koinViewModel
 fun ThemeSettingsScreen(
     settingsViewModel: SettingsViewModel,
 ) {
-    val themeConfig: ThemeConfig = koinInject()
-    val cardConfig: CardConfig = koinInject()
     // 顶部滚动行为
-    val topAppBarState = rememberTopAppBarState()
-    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(topAppBarState)
+    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(rememberCollapsedTopAppBarState())
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
     // 创建设置状态管理器
@@ -295,17 +289,11 @@ fun ThemeSettingsScreen(
 
     val navigator = LocalNavigator.current
 
-    LaunchedEffect(Unit) {
-        scrollBehavior.state.heightOffset = scrollBehavior.state.heightOffsetLimit
-    }
-
     Scaffold(
         contentWindowInsets = adaptiveScaffoldWindowInsets(),
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
-            LargeFlexibleTopAppBar(
-                modifier = Modifier
-                    .blurEffect(),
+            AppTopAppBar(
                 title = {
                     Text(
                         text = stringResource(R.string.theme_settings),
@@ -318,21 +306,6 @@ fun ThemeSettingsScreen(
                         },
                     )
                 },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor =
-                        if (themeConfig.isEnableBlur) {
-                            Color.Transparent
-                        } else {
-                            MaterialTheme.colorScheme.surfaceContainer.copy(cardConfig.cardAlpha)
-                        },
-                    scrolledContainerColor =
-                        if (themeConfig.isEnableBlur) {
-                            Color.Transparent
-                        } else {
-                            MaterialTheme.colorScheme.surfaceContainer.copy(cardConfig.cardAlpha)
-                        },
-                ),
-                windowInsets = TopAppBarDefaults.windowInsets.add(WindowInsets(left = 12.dp)),
                 scrollBehavior = scrollBehavior,
             )
         },
@@ -352,6 +325,14 @@ fun ThemeSettingsScreen(
             item {
                 // 外观设置
                 AppearanceSettings(
+                    state = settingsState,
+                    viewModel = settingsViewModel,
+                    coroutineScope = coroutineScope,
+                )
+            }
+
+            item {
+                CustomBackgroundSection(
                     state = settingsState,
                     viewModel = settingsViewModel,
                     pickImageLauncher = pickImageLauncher,
@@ -513,7 +494,6 @@ fun PredictiveBackAnimationDirectionWidget(
 private fun AppearanceSettings(
     state: SettingsUiState,
     viewModel: SettingsViewModel,
-    pickImageLauncher: ManagedActivityResultLauncher<String, Uri?>,
     coroutineScope: CoroutineScope,
 ) {
     val themeConfig: ThemeConfig = koinInject()
@@ -669,6 +649,32 @@ private fun AppearanceSettings(
             )
         }
 
+        item {
+            // 刷写/输出界面卡片背景。启用自定义背景后强制开启，避免日志文字压在背景图上。
+            SettingsSwitchWidget(
+                icon = Icons.TwoTone.Wallpaper,
+                title = stringResource(id = R.string.settings_flash_card_background),
+                description = stringResource(id = R.string.settings_flash_card_background_summary),
+                enabled = !state.isCustomBackgroundEnabled,
+                checked = state.isCustomBackgroundEnabled || state.isFlashCardBackgroundEnabled,
+                onCheckedChange = { isChecked ->
+                    viewModel.dispatch(SettingsUiAction.SetFlashCardBackground(isChecked))
+                },
+            )
+        }
+    }
+}
+
+@Composable
+private fun CustomBackgroundSection(
+    state: SettingsUiState,
+    viewModel: SettingsViewModel,
+    pickImageLauncher: ManagedActivityResultLauncher<String, Uri?>,
+    coroutineScope: CoroutineScope,
+) {
+    val themeConfig: ThemeConfig = koinInject()
+    val backgroundManager: BackgroundManager = koinInject()
+    SegmentedColumn(title = stringResource(R.string.settings_custom_background)) {
         expandableItem(
             expanded = state.isCustomBackgroundEnabled,
             topContent = {
@@ -689,18 +695,59 @@ private fun AppearanceSettings(
             },
         )
 
-        item(topPadding = 1.dp) {
-            // 刷写/输出界面卡片背景。启用自定义背景后强制开启，避免日志文字压在背景图上。
+        item(visible = state.isCustomBackgroundEnabled) {
             SettingsSwitchWidget(
-                icon = Icons.TwoTone.Wallpaper,
-                title = stringResource(id = R.string.settings_flash_card_background),
-                description = stringResource(id = R.string.settings_flash_card_background_summary),
-                enabled = !state.isCustomBackgroundEnabled,
-                checked = state.isCustomBackgroundEnabled || state.isFlashCardBackgroundEnabled,
-                onCheckedChange = { isChecked ->
-                    viewModel.dispatch(SettingsUiAction.SetFlashCardBackground(isChecked))
+                icon = Icons.TwoTone.BlurOn,
+                title = stringResource(R.string.settings_enable_glass_top_app_bar),
+                description = stringResource(R.string.settings_enable_glass_top_app_bar_summary),
+                descriptionColumnContent = {
+                    Text(
+                        text = stringResource(R.string.settings_enable_glass_top_app_bar_warning),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.alpha(if (themeConfig.canEnableGlassTopAppBar) 1f else 0.38f),
+                    )
                 },
+                enabled = themeConfig.canEnableGlassTopAppBar,
+                checked = themeConfig.isGlassTopAppBarEnabled,
+                onCheckedChange = backgroundManager::saveGlassTopAppBarEnabled,
             )
+        }
+
+        item(visible = themeConfig.isGlassTopAppBarEnabled) {
+            val radius = themeConfig.topBarBlurRadius
+            val radiusSliderValue by animateFloatAsState(
+                targetValue = radius.toFloat(),
+                label = "Progressive Blur Radius Slider Animation",
+            )
+            SettingsBaseWidget(
+                icon = Icons.TwoTone.BlurOn,
+                title = stringResource(R.string.settings_top_bar_blur_radius),
+                descriptionColumnContent = {
+                    KeyPointSlider(
+                        value = radiusSliderValue,
+                        onValueChange = { backgroundManager.updateTopBarBlurRadius(it.roundToInt()) },
+                        onValueChangeFinished = backgroundManager::saveTopBarBlurRadius,
+                        valueRange = TopBarBlurRadiusRange.first.toFloat()..TopBarBlurRadiusRange.last.toFloat(),
+                        keyPoints = listOf(15f, 30f, 45f),
+                    )
+                },
+            ) {
+                Box(contentAlignment = Alignment.CenterEnd) {
+                    Text( // Reserve max label width so the slider does not jump as digits change
+                        text = stringResource(
+                            R.string.settings_top_bar_blur_radius_value,
+                            TopBarBlurRadiusRange.last,
+                        ),
+                        style = MaterialTheme.typography.labelMediumEmphasized,
+                        modifier = Modifier.alpha(0f),
+                    )
+                    Text(
+                        text = stringResource(R.string.settings_top_bar_blur_radius_value, radius),
+                        style = MaterialTheme.typography.labelMediumEmphasized,
+                    )
+                }
+            }
         }
     }
 }
