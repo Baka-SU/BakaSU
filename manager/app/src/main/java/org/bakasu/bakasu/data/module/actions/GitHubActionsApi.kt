@@ -17,6 +17,7 @@ import javax.crypto.spec.GCMParameterSpec
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -93,6 +94,7 @@ internal class GitHubActionsApi(private val app: Application, upstream: OkHttpCl
     private val http = upstream.newBuilder().cache(null).followRedirects(false).followSslRedirects(false)
         .connectTimeout(20, TimeUnit.SECONDS).readTimeout(60, TimeUnit.SECONDS).build()
     private val metadataHttp = http.newBuilder().callTimeout(80, TimeUnit.SECONDS).build()
+    private val deviceAuth = GitHubDeviceAuth(upstream)
     private val stateGate = Mutex()
     private val networkGate = Mutex()
     private var state: Session? = null
@@ -146,26 +148,37 @@ internal class GitHubActionsApi(private val app: Application, upstream: OkHttpCl
         return "anonymous" to null
     }
 
+    private fun encryptReplacingKey(plaintext: String): String = try {
+        encrypted(plaintext)
+    } catch (e: java.security.GeneralSecurityException) {
+        // The user is replacing an invalidated key, not recovering its previous ciphertext.
+        KeyStore.getInstance("AndroidKeyStore").apply {
+            load(null)
+            deleteEntry("bakasu-actions-token-v1")
+        }
+        encrypted(plaintext)
+    }
+
     suspend fun hasToken(): Boolean = withContext(Dispatchers.IO) {
         stateGate.withLock {
             if (tokenFile.isFile) tokenFile.readText().let { '\n' !in it || it.substringAfter('\n').isNotEmpty() } else false
         }
     }
 
-    suspend fun setToken(value: String) = withContext(Dispatchers.IO) {
+    suspend fun isDeviceAuth(): Boolean = withContext(Dispatchers.IO) {
         stateGate.withLock {
-            val raw = value.trim().takeIf { it.isNotEmpty() }?.let { token ->
-                try {
-                    encrypted(token)
-                } catch (e: java.security.GeneralSecurityException) {
-                    // The user is replacing an invalidated key, not recovering its previous ciphertext.
-                    KeyStore.getInstance("AndroidKeyStore").apply {
-                        load(null)
-                        deleteEntry("bakasu-actions-token-v1")
-                    }
-                    encrypted(token)
-                }
-            }.orEmpty()
+            val (_, raw) = loadToken()
+            raw?.let { GitHubCredential.parse(decrypt(it)).isDeviceAuth } ?: false
+        }
+    }
+
+    suspend fun setToken(value: String) = setCredential(
+        value.trim().takeIf { it.isNotEmpty() }?.let { GitHubCredential(accessToken = it) },
+    )
+
+    suspend fun setCredential(credential: GitHubCredential?) = withContext(Dispatchers.IO) {
+        stateGate.withLock {
+            val raw = credential?.let { encryptReplacingKey(it.serialize()) }.orEmpty()
             // Credential and cache namespace are replaced atomically, including when removing a token.
             storeToken("${UUID.randomUUID()}\n$raw")
             generation++
@@ -187,16 +200,22 @@ internal class GitHubActionsApi(private val app: Application, upstream: OkHttpCl
         stateGate.withLock {
             state ?: run {
                 val (namespace, raw) = loadToken()
-                val credential = raw?.let(::decrypt)
+                val auth = raw?.let { GitHubCredential.parse(decrypt(it)) }
                 val dir = File(cacheRoot, namespace)
                 cacheRoot.listFiles()?.filter { it != dir }?.forEach { it.deleteRecursively() }
                 refreshBefore = maxOf(refreshBefore, prefs.getLong("cacheRefreshBefore", 0L))
-                Session(generation, credential, ActionsApiCache(dir)).also { state = it }
+                Session(generation, namespace, auth, ActionsApiCache(dir)).also { state = it }
             }
         }
     }
 
-    inner class Session(private val version: Long, val credential: String?, private val cache: ActionsApiCache) : ActionsMetadataApi {
+    inner class Session(
+        private val version: Long,
+        private val namespace: String,
+        @Volatile private var auth: GitHubCredential?,
+        private val cache: ActionsApiCache,
+    ) : ActionsMetadataApi {
+        val credential: String? get() = auth?.accessToken
         private val pending = java.util.concurrent.ConcurrentHashMap<String, ActionsResponse>()
 
         @Volatile private var blockedUntil = 0L
@@ -206,12 +225,33 @@ internal class GitHubActionsApi(private val app: Application, upstream: OkHttpCl
         override fun ensureCurrent() {
             check(generation == version) { "GitHub token changed; refresh" }
         }
-        private fun request(u: HttpUrl, auth: Boolean = true): Request.Builder = Request.Builder().url(u)
+
+        // Callers hold networkGate, serializing refresh-token rotation across requests.
+        private suspend fun ensureFreshToken(forceRefresh: Boolean = false): Boolean {
+            val snapshot = auth ?: return false
+            if (snapshot.refreshToken == null) return false
+            if (!forceRefresh && !snapshot.isExpiringSoon(System.currentTimeMillis())) return false
+            return withContext(NonCancellable) {
+                ensureCurrent()
+                val current = auth ?: return@withContext false
+                if (current.refreshToken == null) return@withContext false
+                if (!forceRefresh && !current.isExpiringSoon(System.currentTimeMillis())) return@withContext false
+                val rotated = deviceAuth.refreshToken(current)
+                stateGate.withLock {
+                    ensureCurrent()
+                    storeToken("$namespace\n${encrypted(rotated.serialize())}")
+                    auth = rotated
+                }
+                true
+            }
+        }
+
+        private fun request(u: HttpUrl, includeAuth: Boolean = true): Request.Builder = Request.Builder().url(u)
             .apply {
                 if (u.host == "api.github.com") {
                     header("Accept", "application/vnd.github+json")
                     header("X-GitHub-Api-Version", "2022-11-28")
-                    if (auth) credential?.let { header("Authorization", "Bearer $it") }
+                    if (includeAuth) credential?.let { header("Authorization", "Bearer $it") }
                 }
             }
         private fun rateError() = RateLimited("GitHub ${blockedKind.name.lowercase()} rate limit; retry after ${Instant.ofEpochMilli(blockedUntil)}")
@@ -296,29 +336,39 @@ internal class GitHubActionsApi(private val app: Application, upstream: OkHttpCl
                 if (fresh(old)) return old!!
                 if (System.currentTimeMillis() < blockedUntil) throw rateError()
                 beforeRequest?.invoke()
+                if (u.host == "api.github.com") ensureFreshToken(forceRefresh = false)
                 val now = System.currentTimeMillis()
                 val operation = "GitHub /" + u.pathSegments.drop(3).joinToString("/").ifEmpty { "repository" }
-                val req = request(u).apply { if (!force && old?.status == 200) old.etag?.let { header("If-None-Match", it) } }.build()
-                val result = try {
-                    metadataHttp.executeCancellable(req) { r ->
-                        if (limits(r)) throw rateError()
-                        if (!force && r.code == 304 && old != null && old.status == 200) {
-                            old.copy(
-                                time = now,
-                                etag = r.header("ETag") ?: old.etag,
-                                next = r.header("Link")?.let { hasNextPage(it) } ?: old.next,
-                            )
-                        } else if (r.code == 404 && expected404) {
-                            ActionsResponse("", null, now, 404, false)
-                        } else {
-                            if (!r.isSuccessful) throw HttpError(r.code, operation)
-                            val bytes = java.io.ByteArrayOutputStream()
-                            (r.body ?: error("$operation: empty response")).byteStream().use { copyLimited(it, bytes, 8L * 1024 * 1024) }
-                            ActionsResponse(bytes.toString("UTF-8"), r.header("ETag"), now, r.code, hasNextPage(r.header("Link")))
+                suspend fun executeOnce(): ActionsResponse? {
+                    val req = request(u).apply { if (!force && old?.status == 200) old.etag?.let { header("If-None-Match", it) } }.build()
+                    return try {
+                        metadataHttp.executeCancellable(req) { r ->
+                            if (limits(r)) throw rateError()
+                            if (r.code == 401 && u.host == "api.github.com" && auth?.refreshToken != null) {
+                                return@executeCancellable null
+                            }
+                            if (!force && r.code == 304 && old != null && old.status == 200) {
+                                old.copy(
+                                    time = now,
+                                    etag = r.header("ETag") ?: old.etag,
+                                    next = r.header("Link")?.let { hasNextPage(it) } ?: old.next,
+                                )
+                            } else if (r.code == 404 && expected404) {
+                                ActionsResponse("", null, now, 404, false)
+                            } else {
+                                if (!r.isSuccessful) throw HttpError(r.code, operation)
+                                val bytes = java.io.ByteArrayOutputStream()
+                                (r.body ?: error("$operation: empty response")).byteStream().use { copyLimited(it, bytes, 8L * 1024 * 1024) }
+                                ActionsResponse(bytes.toString("UTF-8"), r.header("ETag"), now, r.code, hasNextPage(r.header("Link")))
+                            }
                         }
+                    } catch (e: IOException) {
+                        throw IllegalStateException("$operation: network or response read failed", e)
                     }
-                } catch (e: IOException) {
-                    throw IllegalStateException("$operation: network or response read failed", e)
+                }
+                val result = executeOnce() ?: run {
+                    ensureFreshToken(forceRefresh = true)
+                    executeOnce() ?: throw HttpError(401, operation)
                 }
                 ensureCurrent()
                 pending[k] = result
@@ -336,20 +386,36 @@ internal class GitHubActionsApi(private val app: Application, upstream: OkHttpCl
         }
 
         // API download request is serialized, but the redirected blob download is not.
-        suspend fun <T> downloadResponse(u: HttpUrl, auth: Boolean, read: (Response) -> T): T {
+        suspend fun <T> downloadResponse(u: HttpUrl, includeAuth: Boolean, read: (Response) -> T): T {
             ensureCurrent()
-            val req = request(u, auth).build()
             return if (u.host == "api.github.com") {
                 networkGate.withLock {
                     ensureCurrent()
                     if (System.currentTimeMillis() < blockedUntil) throw rateError()
-                    http.executeCancellable(req) { r ->
+                    if (includeAuth) ensureFreshToken(forceRefresh = false)
+                    var retryAfterRefresh = false
+                    val first = http.executeCancellable(request(u, includeAuth).build()) { r ->
                         if (limits(r)) throw rateError()
-                        read(r)
+                        if (includeAuth && r.code == 401 && auth?.refreshToken != null) {
+                            retryAfterRefresh = true
+                            null
+                        } else {
+                            read(r)
+                        }
+                    }
+                    if (!retryAfterRefresh) {
+                        @Suppress("UNCHECKED_CAST")
+                        first as T
+                    } else {
+                        ensureFreshToken(forceRefresh = true)
+                        http.executeCancellable(request(u, includeAuth).build()) { r ->
+                            if (limits(r)) throw rateError()
+                            read(r)
+                        }
                     }
                 }
             } else {
-                http.executeCancellable(req, read)
+                http.executeCancellable(request(u, includeAuth).build(), read)
             }
         }
     }

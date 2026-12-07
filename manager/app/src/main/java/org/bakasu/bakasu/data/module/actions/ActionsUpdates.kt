@@ -6,6 +6,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
+import org.bakasu.bakasu.BuildConfig
 import org.bakasu.bakasu.domain.model.ActionsArtifact
 import org.bakasu.bakasu.domain.model.ActionsSource
 import org.bakasu.bakasu.domain.model.InstalledModule
@@ -24,11 +25,22 @@ internal suspend fun <T> actionsPreparationResult(block: suspend () -> T): Resul
 class ActionsUpdates(app: Application, httpClient: OkHttpClient) {
     private val prefs by lazy { app.getSharedPreferences("actions_module_updates", 0) }
     private val api = GitHubActionsApi(app, httpClient)
+    private val deviceAuth = GitHubDeviceAuth(httpClient)
     private val store = ActionsArtifactStore(app, api, ::source, ::saveBaseline)
 
     suspend fun hasToken() = api.hasToken()
     suspend fun setToken(value: String) = api.setToken(value)
     suspend fun refreshCache() = api.refreshCache()
+    suspend fun isDeviceAuth() = api.isDeviceAuth()
+    fun hasDeviceSignIn(): Boolean = BuildConfig.GITHUB_ACTIONS_CLIENT_ID.isNotBlank()
+    suspend fun startDeviceSignIn(): DeviceCodePrompt = withContext(Dispatchers.IO) {
+        deviceAuth.requestCode(BuildConfig.GITHUB_ACTIONS_CLIENT_ID)
+    }
+
+    suspend fun completeDeviceSignIn(prompt: DeviceCodePrompt) = withContext(Dispatchers.IO) {
+        val credential = deviceAuth.pollToken(BuildConfig.GITHUB_ACTIONS_CLIENT_ID, prompt)
+        api.setCredential(credential)
+    }
 
     fun source(id: String): ActionsSource = prefs.getString("source:$id", null)?.let { ActionsSource.read(JSONObject(it)).also { source -> source.validate() } } ?: ActionsSource()
     suspend fun saveSource(id: String, source: ActionsSource) = withContext(Dispatchers.IO) {

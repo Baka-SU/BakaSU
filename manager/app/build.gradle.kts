@@ -143,6 +143,12 @@ android {
 
         val isPrBuild = rootProject.extra["isPrBuild"] as Boolean
         buildConfigField("boolean", "IS_PR_BUILD", isPrBuild.toString())
+        val githubActionsClientId = (findProperty("BAKASU_GITHUB_CLIENT_ID") as? String)?.trim() ?: "Iv23liCxteNylxmofflm"
+        buildConfigField(
+            "String",
+            "GITHUB_ACTIONS_CLIENT_ID",
+            "\"${githubActionsClientId.replace("\\", "\\\\").replace("\"", "\\\"")}\"",
+        )
         resValue("string", "app_name", managerName)
 
         externalNativeBuild {

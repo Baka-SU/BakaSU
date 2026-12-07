@@ -1,5 +1,7 @@
 package org.bakasu.bakasu.ui.component
 
+import android.content.ClipData
+import android.content.ClipboardManager
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -24,17 +26,21 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import org.bakasu.bakasu.R
 import org.bakasu.bakasu.data.module.actions.ActionsUpdates
+import org.bakasu.bakasu.data.module.actions.DeviceCodePrompt
 import org.bakasu.bakasu.domain.model.ActionsSource
 import org.bakasu.bakasu.domain.model.actionsEvents
 import org.bakasu.bakasu.domain.model.unsupportedActionsEvents
@@ -197,15 +203,23 @@ fun ActionsSourceDialog(moduleId: String, updateJson: String, onDismiss: () -> U
 @Composable
 fun ActionsTokenDialog(onDismiss: () -> Unit) {
     val updates = koinInject<ActionsUpdates>()
+    val context = LocalContext.current
     val resources = LocalResources.current
+    val uriHandler = LocalUriHandler.current
     val scope = rememberCoroutineScope()
+    val hasDeviceSignIn = remember { updates.hasDeviceSignIn() }
     var token by remember { mutableStateOf("") }
     var configured by remember { mutableStateOf(false) }
+    var signedInWithGitHub by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(true) }
     var message by remember { mutableStateOf("") }
+    var devicePrompt by remember { mutableStateOf<DeviceCodePrompt?>(null) }
+    var authJob by remember { mutableStateOf<Job?>(null) }
+
     LaunchedEffect(Unit) {
         try {
             configured = updates.hasToken()
+            signedInWithGitHub = configured && updates.isDeviceAuth()
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -215,7 +229,37 @@ fun ActionsTokenDialog(onDismiss: () -> Unit) {
             busy = false
         }
     }
+
+    fun cancelSignIn() {
+        authJob?.cancel()
+        authJob = null
+        devicePrompt = null
+    }
+
+    fun startSignIn() {
+        cancelSignIn()
+        busy = true
+        message = ""
+        authJob = scope.launch {
+            try {
+                val prompt = updates.startDeviceSignIn()
+                devicePrompt = prompt
+                updates.completeDeviceSignIn(prompt)
+                onDismiss()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                devicePrompt = null
+                message = e.message ?: resources.getString(R.string.actions_token_sign_in_error)
+            } finally {
+                busy = false
+                authJob = null
+            }
+        }
+    }
+
     fun change(value: String) {
+        cancelSignIn()
         busy = true
         scope.launch {
             try {
@@ -230,13 +274,58 @@ fun ActionsTokenDialog(onDismiss: () -> Unit) {
             }
         }
     }
+
     AlertDialog(
-        onDismissRequest = { if (!busy) onDismiss() },
+        onDismissRequest = {
+            if (authJob != null) {
+                cancelSignIn()
+                onDismiss()
+            } else if (!busy) {
+                onDismiss()
+            }
+        },
         title = { Text(stringResource(R.string.actions_token_title)) },
         text = {
-            Column {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
                 Text(stringResource(R.string.actions_token_description))
-                Text(stringResource(if (configured) R.string.actions_token_configured else R.string.actions_token_absent))
+                Text(
+                    stringResource(
+                        when {
+                            signedInWithGitHub -> R.string.actions_token_signed_in
+                            configured -> R.string.actions_token_configured
+                            else -> R.string.actions_token_absent
+                        },
+                    ),
+                )
+                if (hasDeviceSignIn) {
+                    val prompt = devicePrompt
+                    if (prompt == null) {
+                        TextButton(enabled = !busy, onClick = { startSignIn() }) {
+                            Text(stringResource(R.string.actions_token_sign_in))
+                        }
+                    } else {
+                        Text(stringResource(R.string.actions_token_sign_in_code, prompt.userCode))
+                        TextButton(
+                            onClick = {
+                                val copied = runCatching {
+                                    val clipboard = context.getSystemService(ClipboardManager::class.java)
+                                    clipboard?.setPrimaryClip(ClipData.newPlainText("GitHub device code", prompt.userCode))
+                                    clipboard != null
+                                }.getOrDefault(false)
+                                val opened = runCatching { uriHandler.openUri(prompt.verificationUri) }.isSuccess
+                                message = when {
+                                    !opened -> resources.getString(R.string.actions_token_sign_in_open_failed, prompt.verificationUri, prompt.userCode)
+                                    copied -> resources.getString(R.string.actions_token_sign_in_copied)
+                                    else -> ""
+                                }
+                            },
+                        ) {
+                            Text(stringResource(R.string.actions_token_sign_in_open))
+                        }
+                        Text(stringResource(R.string.actions_token_sign_in_waiting))
+                    }
+                    Text(stringResource(R.string.actions_token_or_pat))
+                }
                 OutlinedTextField(
                     token,
                     { token = it },
@@ -246,12 +335,30 @@ fun ActionsTokenDialog(onDismiss: () -> Unit) {
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                 )
-                if (configured) TextButton(enabled = !busy, onClick = { change("") }) { Text(stringResource(R.string.actions_token_remove)) }
+                if (configured) {
+                    TextButton(enabled = !busy, onClick = { change("") }) {
+                        Text(stringResource(R.string.actions_token_remove))
+                    }
+                }
                 if (message.isNotBlank()) Text(message)
             }
         },
-        confirmButton = { TextButton(enabled = !busy && token.isNotBlank(), onClick = { change(token) }) { Text(stringResource(R.string.actions_save)) } },
-        dismissButton = { TextButton(enabled = !busy, onClick = onDismiss) { Text(stringResource(R.string.actions_cancel)) } },
+        confirmButton = {
+            TextButton(enabled = !busy && token.isNotBlank(), onClick = { change(token) }) {
+                Text(stringResource(R.string.actions_save))
+            }
+        },
+        dismissButton = {
+            TextButton(
+                enabled = !busy || authJob != null,
+                onClick = {
+                    cancelSignIn()
+                    onDismiss()
+                },
+            ) {
+                Text(stringResource(R.string.actions_cancel))
+            }
+        },
     )
 }
 

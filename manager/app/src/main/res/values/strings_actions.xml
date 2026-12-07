@@ -33,6 +33,15 @@
     <string name="actions_token_remove">Remove token</string>
     <string name="actions_token_read_error">GitHub token cannot be read; re-enter or remove it.</string>
     <string name="actions_token_save_error">Unable to change GitHub token</string>
+    <string name="actions_token_signed_in">Signed in with GitHub</string>
+    <string name="actions_token_sign_in">Sign in with GitHub</string>
+    <string name="actions_token_sign_in_code">Enter code %1$s on GitHub:</string>
+    <string name="actions_token_sign_in_open">Copy code and open GitHub</string>
+    <string name="actions_token_sign_in_open_failed">Open %1$s in a browser and enter code %2$s.</string>
+    <string name="actions_token_sign_in_waiting">Waiting for GitHub approval…</string>
+    <string name="actions_token_sign_in_copied">Code copied to clipboard.</string>
+    <string name="actions_token_sign_in_error">GitHub sign-in failed</string>
+    <string name="actions_token_or_pat">Or paste a personal access token manually:</string>
     <string name="actions_update_source">Module update source</string>
     <string name="actions_state_changed">Update source or module state changed; refresh</string>
     <string name="actions_download_error">GitHub Actions download failed</string>
