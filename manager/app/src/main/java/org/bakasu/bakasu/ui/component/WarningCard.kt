@@ -26,7 +26,6 @@ import androidx.compose.ui.unit.dp
 import org.bakasu.bakasu.ui.component.settings.LocalSegmentedItemShape
 import org.bakasu.bakasu.ui.component.settings.SettingsBaseWidget
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun WarningCard(
     modifier: Modifier = Modifier,
@@ -59,7 +58,6 @@ fun WarningCard(
     )
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun WarningCard(
     modifier: Modifier = Modifier,
@@ -92,7 +90,6 @@ fun WarningCard(
     )
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun WarningCardInner(
     modifier: Modifier = Modifier,
@@ -149,7 +146,7 @@ private fun WarningCardPreview() {
         WarningCard(message = "Warning message", onClose = {})
         WarningCard(
             message = "Warning message ",
-            color = MaterialTheme.colorScheme.outlineVariant,
+            color = MaterialTheme.colorScheme.inverseSurface,
             icon = {},
         )
     }

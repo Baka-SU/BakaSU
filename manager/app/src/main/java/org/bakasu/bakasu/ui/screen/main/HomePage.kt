@@ -450,7 +450,7 @@ private fun ManagerUpdateCardContent(updateInfo: ManagerUpdateInfo) {
 
     WarningCard(
         message = message,
-        color = MaterialTheme.colorScheme.outlineVariant,
+        color = MaterialTheme.colorScheme.inverseSurface,
         icon = {
             Icon(
                 imageVector = Icons.TwoTone.Info,

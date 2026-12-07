@@ -125,9 +125,7 @@ fun AboutScreen() {
                     modifier = Modifier
                         .padding(horizontal = ScreenEdgePadding)
                         .padding(top = 8.dp, bottom = 12.dp),
-                    color = MaterialTheme.colorScheme.secondaryContainer.copy(
-                        alpha = cardConfig.cardAlpha,
-                    ),
+                    color = MaterialTheme.colorScheme.secondaryContainer,
                     message = AnnotatedString.fromHtml(
                         htmlString = stringResource(
                             id = R.string.about_app_icon,
