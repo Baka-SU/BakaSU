@@ -16,36 +16,54 @@ mod android {
     pub const BUSYBOX_PATH: &str = concatcp!(BINARY_DIR, "busybox");
     pub const BOOTCTL_PATH: &str = concatcp!(BINARY_DIR, "bootctl");
 
-    /// Create the ksu_susfs -> ksud hard link (it shares the same inode as ksud).
-    pub fn ensure_susfs_link() -> anyhow::Result<()> {
-        let ksu_susfs = KSU_SUSFS;
-        let _ = std::fs::remove_file(ksu_susfs);
-        std::fs::hard_link(DAEMON_PATH, ksu_susfs)?;
-        Ok(())
+    fn is_daemon_link(link: &std::path::Path, daemon: &std::path::Path) -> bool {
+        use std::os::unix::fs::MetadataExt;
+
+        if std::fs::read_link(link).ok().as_deref() == Some(daemon) {
+            return true;
+        }
+
+        (|| -> std::io::Result<bool> {
+            let link_meta = std::fs::symlink_metadata(link)?;
+            let daemon_meta = std::fs::metadata(daemon)?;
+            Ok(link_meta.dev() == daemon_meta.dev() && link_meta.ino() == daemon_meta.ino())
+        })()
+        .unwrap_or(false)
     }
 
-    /// Remove the ksu_susfs hard link, but only if it is genuinely a hard link
-    /// to `/data/adb/ksud` (same device + inode). Any other file at that path is
-    /// left untouched so a third-party manager's `ksu_susfs` is never clobbered.
-    pub fn remove_susfs_link() -> anyhow::Result<()> {
-        use std::os::unix::fs::MetadataExt;
+    /// Create the ksu_susfs -> ksud link, falling back to a symlink if hard
+    /// linking is not permitted (for example when `/data/adb/ksud` is marked
+    /// immutable for a dynamic manager).
+    pub fn ensure_susfs_link() -> anyhow::Result<()> {
         let ksu_susfs = std::path::Path::new(KSU_SUSFS);
         let daemon = std::path::Path::new(DAEMON_PATH);
 
-        let is_daemon_hard_link = (|| -> std::io::Result<bool> {
-            let link = std::fs::metadata(ksu_susfs)?;
-            let daemon = std::fs::metadata(daemon)?;
-            Ok(link.dev() == daemon.dev() && link.ino() == daemon.ino())
-        })();
-
-        match is_daemon_hard_link {
-            // Path (or its target) does not exist: nothing to do.
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(()),
-            // Not a hard link to ksud; leave it alone to avoid clobbering a
-            // third-party manager's link.
-            Ok(false) | Err(_) => Ok(()),
-            Ok(true) => std::fs::remove_file(ksu_susfs).map_err(Into::into),
+        if is_daemon_link(ksu_susfs, daemon) {
+            return Ok(());
         }
+
+        let _ = std::fs::remove_file(ksu_susfs);
+        if let Err(err) = std::fs::hard_link(daemon, ksu_susfs) {
+            if err.kind() == std::io::ErrorKind::PermissionDenied {
+                std::os::unix::fs::symlink(daemon, ksu_susfs)?;
+            } else {
+                return Err(err.into());
+            }
+        }
+        Ok(())
+    }
+
+    /// Remove the ksu_susfs link, but only if it is genuinely a symlink or hard
+    /// link to `/data/adb/ksud`. Any other file at that path is left untouched
+    /// so a third-party manager's `ksu_susfs` is never clobbered.
+    pub fn remove_susfs_link() -> anyhow::Result<()> {
+        let ksu_susfs = std::path::Path::new(KSU_SUSFS);
+        let daemon = std::path::Path::new(DAEMON_PATH);
+
+        if is_daemon_link(ksu_susfs, daemon) {
+            std::fs::remove_file(ksu_susfs)?;
+        }
+        Ok(())
     }
 
     /// Align the ksu_susfs hard link with the persisted SUSFS manager state:
