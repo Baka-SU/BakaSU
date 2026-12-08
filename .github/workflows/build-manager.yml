@@ -379,17 +379,20 @@ jobs:
             echo "topicid=${{ vars.MESSAGE_DEVELOPING_MANAGER_THREAD_ID }}" >> $GITHUB_OUTPUT
           fi
 
-      - name: Download Mobile Release artifact
+      - name: Download Release artifact
         uses: actions/download-artifact@v8
         with:
-          name: Manager-release
+          pattern: "*Manager-release"
           path: ./apk/release
+          merge-multiple: true
+        
+      - name: Download Debug artifact
+        uses: actions/download-artifact@v8
+        with:
+          pattern: "*Manager-debug"
+          path: ./apk/debug
+          merge-multiple: true
 
-      - name: Download Wear Release artifact
-        uses: actions/download-artifact@v8
-        with:
-          name: Wear-Manager-release
-          path: ./apk/release
 
       - name: Download Telegram Bot API Binary
         uses: actions/download-artifact@v8
@@ -411,5 +414,6 @@ jobs:
           pip3 install pyTelegramBotAPI
           export VERSION=$(git rev-list --count HEAD)
           APK_RELEASE=apk/release/*.apk
+          APK_DEBUG=apk/debug/*.apk
           chmod +x telegram-bot-api-binary
-          python3 $GITHUB_WORKSPACE/scripts/ksubot.py $APK_RELEASE
+          python3 $GITHUB_WORKSPACE/scripts/ksubot.py $APK_RELEASE $APK_DEBUG

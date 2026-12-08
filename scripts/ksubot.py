@@ -174,6 +174,12 @@ def detect_arch_from_filename(apk_path):
 def get_document_caption(apk_path):
     arch = detect_arch_from_filename(apk_path)
     wear = detect_ui_from_filename(apk_path) == 'Wear OS'
+    debug = apk_path.lower().endswith("-debug.apk")
+    if debug:
+        if wear:
+            return RichBlockCaption(text=["WearOS(非必要请勿下载)\nWear OS(do not download if not necessary)"])
+        else:
+            return RichBlockCaption(text=["手机端 (非必要请勿下载)\nMobile(do not download if not necessary)"])
     if arch is None:
         return RichBlockCaption(text=[RichTextBold("universal"), " (通用包/Universal Package)"])
     if arch == 'arm64-v8a':
@@ -183,6 +189,7 @@ def get_document_caption(apk_path):
         return RichBlockCaption(text=[RichTextBold(arch), " (推荐大多数设备安装)\n(Recommended for most of devices)"])
     if arch == 'armeabi-v7a' and wear:
         return RichBlockCaption(text=[RichTextBold(arch), " (推荐大多数 Wear 设备)\n(Recommended for most Wear devices)"])
+
     return RichBlockCaption(text=RichTextBold(arch))
 
 UI_PATTERNS = {
@@ -204,14 +211,16 @@ def detect_ui_from_filename(apk_path):
 
 def get_release_document_blocks(files):
     phone_docs, wear_docs = [], []
+    debug_docs = []
     for file in files:
         path = Path(file)
-        if path.name.lower().endswith("-debug.apk"):
-            continue
         doc = InputRichBlockDocument(
             document=InputMediaDocument(media=path.resolve().as_uri()),
             caption=get_document_caption(file),
         )
+        if path.name.lower().endswith("-debug.apk"):
+            debug_docs.append(doc)
+            continue
         if detect_ui_from_filename(path) == 'Wear OS':
             wear_docs.append(doc)
             continue
@@ -220,6 +229,11 @@ def get_release_document_blocks(files):
         phone_docs.append(InputRichBlockDetails(
             summary=RichTextBold("Wear OS"),
             blocks=wear_docs,
+        ))
+    if debug_docs:
+        phone_docs.append(InputRichBlockDetails(
+            summary=RichTextBold("Debug Builds"),
+            blocks=debug_docs,
         ))
     return phone_docs
 
