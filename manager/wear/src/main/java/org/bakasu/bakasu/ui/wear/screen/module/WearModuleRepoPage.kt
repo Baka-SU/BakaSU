@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Article
 import androidx.compose.material.icons.rounded.Cloud
 import androidx.compose.material.icons.rounded.Code
 import androidx.compose.material.icons.rounded.Download
@@ -32,6 +33,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.text.HtmlCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.wear.compose.foundation.lazy.items
+import androidx.wear.compose.foundation.lazy.rememberTransformingLazyColumnState
 import androidx.wear.compose.material3.ButtonDefaults
 import androidx.wear.compose.material3.CardDefaults
 import androidx.wear.compose.material3.MaterialTheme
@@ -43,8 +45,10 @@ import org.bakasu.bakasu.R
 import org.bakasu.bakasu.domain.model.CatalogModule
 import org.bakasu.bakasu.domain.model.DownloadModuleInfo
 import org.bakasu.bakasu.domain.model.ModuleCatalogFailure
+import org.bakasu.bakasu.domain.model.ModuleReadme
 import org.bakasu.bakasu.domain.model.ModuleReleaseAsset
 import org.bakasu.bakasu.domain.usecase.GetLastScriptRunUseCase
+import org.bakasu.bakasu.ui.component.markdown.rememberDocumentContentState
 import org.bakasu.bakasu.ui.viewmodel.ModuleDetailUiAction
 import org.bakasu.bakasu.ui.viewmodel.ModuleDetailViewModel
 import org.bakasu.bakasu.ui.viewmodel.ModuleDownloadViewModel
@@ -56,6 +60,7 @@ import org.bakasu.bakasu.ui.wear.WearRoute
 import org.bakasu.bakasu.ui.wear.component.WearActionButton
 import org.bakasu.bakasu.ui.wear.component.WearBadge
 import org.bakasu.bakasu.ui.wear.component.WearCatalogModuleIcon
+import org.bakasu.bakasu.ui.wear.component.WearDocumentTheme
 import org.bakasu.bakasu.ui.wear.component.WearEmptyState
 import org.bakasu.bakasu.ui.wear.component.WearIconAction
 import org.bakasu.bakasu.ui.wear.component.WearIconButtonGroup
@@ -301,6 +306,7 @@ internal fun WearOnlineModulePage(
             }
             item { WearSectionHeader(spec, stringResource(WearR.string.wear_module_data)) }
             val sections = listOf(
+                Triple("readme", R.string.readme, WearR.string.wear_readme_summary) to Icons.Rounded.Article,
                 Triple("releases", R.string.release, WearR.string.wear_release_summary) to Icons.Rounded.Tag,
                 Triple("info", R.string.info, WearR.string.wear_info_summary) to Icons.Rounded.Info,
             )
@@ -339,11 +345,23 @@ internal fun WearOnlineModuleSectionPage(moduleId: String, repositoryUrl: String
     val state by viewModel.state.collectAsStateWithLifecycle()
     val module = state.module
     val requestDownload = rememberModuleDownload(module, installer)
-    if (!state.loading && (state.error != null || state.repositoryFailure != null)) {
+    val readme = module?.let { state.documents[it.readmeUrl.ifBlank { it.sourceUrl }] }
+    LaunchedEffect(module?.catalogId, module?.detailLoaded, module?.registryMetadata?.buildId, state.loading, section) {
+        if (section == "readme" && !state.loading && module?.detailLoaded == true) viewModel.loadReadme()
+    }
+    if (!state.loading && (state.error != null || state.repositoryFailure != null || section == "readme" && readme?.failed == true)) {
         WearLoadFailureScreen(
-            if (state.error == ModuleCatalogFailure.NotFound) stringResource(R.string.repo_module_unavailable) else wearRepositoryFailureText(state.repositoryFailure),
+            if (state.error == ModuleCatalogFailure.NotFound) stringResource(R.string.repo_module_unavailable) else wearRepositoryFailureText(state.repositoryFailure ?: readme?.failure),
             onBack,
-            { viewModel.dispatch(ModuleDetailUiAction.Retry) },
+            { if (section == "readme" && readme?.failed == true) viewModel.loadReadme(retry = true) else viewModel.dispatch(ModuleDetailUiAction.Retry) },
+        )
+        return
+    }
+    if (section == "readme") {
+        WearModuleReadmePage(
+            document = readme?.document,
+            loading = state.loading || module != null && (!module.detailLoaded || readme == null || readme.loading),
+            onBack = onBack,
         )
         return
     }
@@ -427,6 +445,27 @@ internal fun WearModuleRepoSortPage(viewModel: ModuleRepoViewModel, onBack: () -
         item { WearPageHeader(spec, stringResource(WearR.string.wear_sort)) }
         item {
             WearSettingsSwitchWidget(spec, stringResource(R.string.module_sort_star_first), state.sortStargazerCountFirst, { viewModel.dispatch(ModuleRepoUiAction.SetStarsFirst(it)) }, icon = Icons.Rounded.Star)
+        }
+    }
+}
+
+@Composable
+internal fun WearModuleReadmePage(document: ModuleReadme?, loading: Boolean, onBack: () -> Unit) {
+    WearDocumentTheme {
+        val listState = rememberTransformingLazyColumnState()
+        val nativeDocument = rememberDocumentContentState(document) { index -> listState.scrollToItem(index + 1) }
+        val hasContent = document?.content?.isNotBlank() == true
+        WearList(
+            pageTitle = stringResource(R.string.readme),
+            isLoading = loading || hasContent && nativeDocument == null,
+            onBack = onBack,
+            listState = listState,
+            backToTop = true,
+        ) { spec ->
+            if (!loading && !hasContent) {
+                item { WearEmptyState(spec, Icons.Rounded.Article, stringResource(R.string.repo_no_readme)) }
+            }
+            items(nativeDocument?.itemCount ?: 0) { index -> nativeDocument?.Item(index, horizontalPadding = 0.dp) }
         }
     }
 }

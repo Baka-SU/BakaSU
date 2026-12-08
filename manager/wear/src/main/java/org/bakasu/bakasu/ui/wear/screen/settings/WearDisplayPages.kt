@@ -39,6 +39,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.GraphicsLayerScope
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
@@ -200,7 +201,7 @@ internal fun wearColorExpansion(useDynamicColor: Boolean, reduceMotion: Boolean 
     return expansion
 }
 
-/** Reveal the transformed content and its gap without changing the full-content scroll coordinates. */
+/** Animate drawing and list occupancy together while retaining full-content scroll coordinates. */
 @Composable
 private fun TransformingLazyColumnItemScope.ColorPageItem(
     spec: TransformationSpec,
@@ -208,7 +209,6 @@ private fun TransformingLazyColumnItemScope.ColorPageItem(
     content: @Composable (TransformationSpec) -> Unit,
 ) {
     val spacing = with(LocalDensity.current) { WearItemSpacing.roundToPx() }
-    val animatedSpacing = (spacing * expansion).roundToInt()
     val reduceMotion = LocalReduceMotion.current
     val transformation = remember(spec, spacing) { ColorItemTransformation(spec, spacing) }
     Layout(
@@ -216,8 +216,11 @@ private fun TransformingLazyColumnItemScope.ColorPageItem(
         modifier = Modifier.transformedHeight { height, scrollProgress ->
             transformation.revealedHeight(height, scrollProgress, expansion)
         }.minimumVerticalContentPadding(ButtonDefaults.minimumVerticalListContentPadding).graphicsLayer {
+            transformOrigin = TransformOrigin(0.5f, 0f)
+            scaleY = expansion
+            alpha = expansion
             clip = !reduceMotion
-            val revealedHeight = transformation.revealedHeight(size.height.roundToInt(), scrollProgress, expansion).toFloat()
+            val revealedHeight = transformation.revealedHeight(size.height.roundToInt(), scrollProgress, expansion) / expansion
             shape = object : Shape {
                 override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline = Outline.Rectangle(Rect(0f, 0f, size.width, revealedHeight))
             }
@@ -226,7 +229,7 @@ private fun TransformingLazyColumnItemScope.ColorPageItem(
         val placeable = measurables.single().measure(constraints)
         transformation.contentHeight = placeable.height
         layout(placeable.width, placeable.height + spacing) {
-            placeable.placeRelative(0, animatedSpacing)
+            placeable.placeRelative(0, spacing)
         }
     }
 }

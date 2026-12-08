@@ -488,7 +488,7 @@ internal fun WearAppDetail(
     onOpen: (WearRoute) -> Unit,
 ) {
     if (group == null) {
-        WearList(onBack = onBack, tonalFooter = true) { spec ->
+        WearList(onBack = onBack) { spec ->
             item {
                 WearPageHeader(spec, stringResource(R.string.profile))
             }
@@ -585,7 +585,7 @@ internal fun WearAppDetail(
     }
     WearFeedbackEffect(error) { error = null }
     // Returning from a profile page reloads its values without replacing the visible app details.
-    WearList(isLoading = state.isLoading && state.profile == null, onBack = onBack, tonalFooter = true) { spec ->
+    WearList(isLoading = state.isLoading && state.profile == null, onBack = onBack) { spec ->
         val profile = state.profile
         if (profile != null) {
             item {

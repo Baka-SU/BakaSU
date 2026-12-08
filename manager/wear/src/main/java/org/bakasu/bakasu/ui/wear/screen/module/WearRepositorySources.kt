@@ -16,6 +16,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -66,7 +67,10 @@ internal fun WearRepositorySourcesPage(onBack: () -> Unit, onAdd: () -> Unit, on
                 source.displayName,
                 { onSource(source.url) },
                 icon = Icons.Rounded.Cloud,
-                description = if (source.isBuiltIn) stringResource(R.string.repo_built_in) else source.url,
+                description = listOfNotNull(
+                    if (source.isBuiltIn) stringResource(R.string.repo_built_in) else source.url,
+                    source.moduleCount?.let { pluralStringResource(R.plurals.repo_module_count, it, it) },
+                ).joinToString(" · "),
             )
         }
     }

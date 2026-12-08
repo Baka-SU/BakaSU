@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Verified
@@ -90,12 +91,13 @@ import org.bakasu.bakasu.domain.usecase.ObserveAssetDownloadUseCase
 import org.bakasu.bakasu.ui.activity.PermissionRequestInterface
 import org.bakasu.bakasu.ui.component.AppTopAppBar
 import org.bakasu.bakasu.ui.component.CatalogCard
-import org.bakasu.bakasu.ui.component.GithubMarkdown
+import org.bakasu.bakasu.ui.component.DocumentContent
 import org.bakasu.bakasu.ui.component.HorizontalPagerWithInteraction
 import org.bakasu.bakasu.ui.component.SwipeableSnackbarHost
 import org.bakasu.bakasu.ui.component.TopBarIconPill
 import org.bakasu.bakasu.ui.component.WarningCard
 import org.bakasu.bakasu.ui.component.appTopAppBarContainerColor
+import org.bakasu.bakasu.ui.component.markdown.rememberDocumentContentState
 import org.bakasu.bakasu.ui.component.moduleAssetDetails
 import org.bakasu.bakasu.ui.component.rememberRepositoryInstallDialog
 import org.bakasu.bakasu.ui.component.repositoryErrorText
@@ -487,7 +489,8 @@ private fun ReadmeTab(
     }
     val readme = document?.document
     val content = readme?.content.orEmpty()
-    val htmlLoading = remember(content) { mutableStateOf(true) }
+    val listState = rememberLazyListState()
+    val nativeDocument = rememberDocumentContentState(readme) { index -> listState.scrollToItem(index + 1) }
     val detailFailed = !module.detailLoaded && state.error != null
     val documentLoading = !detailFailed && (!module.detailLoaded || document == null || document.loading)
     val documentFailed = detailFailed || document?.failed == true
@@ -499,6 +502,7 @@ private fun ReadmeTab(
     ) {
         LazyColumn(
             Modifier.fillMaxSize().nestedScroll(nestedScrollConnection),
+            state = listState,
             contentPadding = PaddingValues(
                 top = innerPadding.calculateTopPadding(),
                 bottom = innerPadding.calculateBottomPadding() + 16.dp,
@@ -525,23 +529,12 @@ private fun ReadmeTab(
                     }
                 }
 
-                else -> item(key = "document") {
-                    CatalogCard(
-                        modifier = Modifier.padding(16.dp),
-                        contentPadding = PaddingValues(0.dp),
-                    ) {
-                        GithubMarkdown(
-                            document = requireNotNull(readme),
-                            backgroundColor = Color.Transparent,
-                            loading = htmlLoading,
-                            readmeLinks = true,
-                            callerProvideLoadingIndicator = true,
-                        )
-                    }
+                else -> items(nativeDocument?.itemCount ?: 0, key = { "document:$it" }) { index ->
+                    nativeDocument?.Item(index)
                 }
             }
         }
-        if (documentLoading || (!documentFailed && content.isNotBlank() && htmlLoading.value)) {
+        if (documentLoading || (!documentFailed && content.isNotBlank() && nativeDocument == null)) {
             LoadingIndicator(Modifier.align(Alignment.Center))
         }
     }
@@ -681,7 +674,7 @@ private fun ReleaseNotes(module: CatalogModule, release: ModuleRelease, state: R
                     }
 
                     document != null -> {
-                        GithubMarkdown(
+                        DocumentContent(
                             document = document,
                             backgroundColor = Color.Transparent,
                             loading = htmlLoading,

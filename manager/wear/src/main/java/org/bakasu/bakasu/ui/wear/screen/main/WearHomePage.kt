@@ -17,6 +17,8 @@ import androidx.compose.material.icons.rounded.TaskAlt
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material.icons.rounded.Watch
+import androidx.compose.material.icons.twotone.Error
+import androidx.compose.material.icons.twotone.Info
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -40,7 +42,10 @@ import org.bakasu.bakasu.BuildConfig
 import org.bakasu.bakasu.Natives.KernelPatchImplementation
 import org.bakasu.bakasu.R
 import org.bakasu.bakasu.domain.model.HomeDashboardState
+import org.bakasu.bakasu.domain.model.ManagerUpdateChannel
+import org.bakasu.bakasu.domain.model.ManagerUpdateInfo
 import org.bakasu.bakasu.ui.component.rememberCustomDialog
+import org.bakasu.bakasu.ui.theme.ThemeConfig
 import org.bakasu.bakasu.ui.wear.WearManagerScreen
 import org.bakasu.bakasu.ui.wear.component.WearChip
 import org.bakasu.bakasu.ui.wear.component.WearChipEmphasis
@@ -50,9 +55,12 @@ import org.bakasu.bakasu.ui.wear.component.WearList
 import org.bakasu.bakasu.ui.wear.component.WearNoticeDialog
 import org.bakasu.bakasu.ui.wear.component.WearPageHeader
 import org.bakasu.bakasu.ui.wear.component.WearSectionHeader
+import org.bakasu.bakasu.ui.wear.component.rememberWearManagerUpdateDialog
 import org.bakasu.bakasu.ui.wear.component.settings.WearSettingsJumpPageWidget
 import org.bakasu.bakasu.ui.wear.component.wearDialogContentPadding
+import org.bakasu.bakasu.ui.wear.wearThemeSeedColor
 import org.bakasu.bakasu.wear.R as WearR
+import org.koin.compose.koinInject
 
 /**
  * @author Hanhan_awa
@@ -130,6 +138,18 @@ internal fun WearHomePage(
             )
         }
     }
+    var selectedUpdate by remember { mutableStateOf<ManagerUpdateInfo?>(null) }
+    val updateDialog = rememberWearManagerUpdateDialog(selectedUpdate)
+    val config = koinInject<ThemeConfig>()
+    val seed = wearThemeSeedColor(config)
+    val updateColors = remember(seed, config.dynamicPaletteStyle, config.dynamicColorSpec) {
+        com.materialkolor.dynamicColorScheme(
+            seedColor = Color(seed),
+            isDark = true,
+            style = config.dynamicPaletteStyle,
+            specVersion = config.dynamicColorSpec,
+        )
+    }
     var shownWarning by remember { mutableStateOf<WearHomeWarning?>(null) }
     val warningDialog = rememberCustomDialog { dismiss ->
         val warning = shownWarning ?: return@rememberCustomDialog
@@ -186,6 +206,51 @@ internal fun WearHomePage(
                         shownWarning = warning
                         warningDialog.show()
                     }
+                }
+            }
+            listOfNotNull(state.stableManagerUpdate, state.betaManagerUpdate).forEach { update ->
+                item {
+                    val stable = update.channel == ManagerUpdateChannel.STABLE
+                    WearSettingsJumpPageWidget(
+                        spec = spec,
+                        title = stringResource(if (stable) R.string.manager_update_stable else R.string.manager_update_beta),
+                        description = stringResource(
+                            if (stable) R.string.new_version_available else R.string.beta_version_available,
+                            update.versionCode,
+                        ),
+                        icon = Icons.TwoTone.Info,
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = updateColors.inverseSurface,
+                            contentColor = updateColors.inverseOnSurface,
+                            secondaryContentColor = updateColors.inverseOnSurface,
+                            iconColor = updateColors.inverseOnSurface,
+                        ),
+                        onClick = {
+                            selectedUpdate = update
+                            updateDialog.show()
+                        },
+                    )
+                }
+            }
+            if (state.isBetaManagerUpdateCheckFailed) {
+                item {
+                    val colors = MaterialTheme.colorScheme
+                    val failureMessage = stringResource(R.string.beta_update_check_failed)
+                    WearSettingsJumpPageWidget(
+                        spec = spec,
+                        title = stringResource(R.string.beta_update_check_failed),
+                        icon = Icons.TwoTone.Error,
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = colors.errorContainer,
+                            contentColor = colors.onErrorContainer,
+                            secondaryContentColor = colors.onErrorContainer,
+                            iconColor = colors.onErrorContainer,
+                        ),
+                        onClick = {
+                            shownWarning = WearHomeWarning(R.string.manager_update_beta, failureMessage, isError = true)
+                            warningDialog.show()
+                        },
+                    )
                 }
             }
             item {

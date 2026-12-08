@@ -41,7 +41,7 @@ class WearBoundaryDetector :
         private const val WEAR_PACKAGE = "org.bakasu.bakasu.ui.wear"
         private const val WEAR_COMPONENT_PACKAGE = "$WEAR_PACKAGE.component"
 
-        // Shared dialog API, app icons and upstream ZIP parsing have no phone-only layout.
+        // Shared dialog/document APIs, app icons and upstream ZIP parsing have no phone-only layout.
         private val SHARED_COMPONENTS = setOf(
             "$PHONE_COMPONENT_PACKAGE.rememberCustomDialog",
             "$PHONE_COMPONENT_PACKAGE.DialogHandle",
@@ -49,6 +49,10 @@ class WearBoundaryDetector :
             "$PHONE_COMPONENT_PACKAGE.ZipFileDetector",
             "$PHONE_COMPONENT_PACKAGE.ZipFileInfo",
             "$PHONE_COMPONENT_PACKAGE.ZipType",
+            "org.bakasu.bakasu.ui.component.markdown.DocumentPalette",
+            "org.bakasu.bakasu.ui.component.markdown.LocalDocumentDark",
+            "org.bakasu.bakasu.ui.component.markdown.LocalDocumentPalette",
+            "org.bakasu.bakasu.ui.component.markdown.rememberDocumentContentState",
         )
 
         val ISSUE: Issue = Issue.create(

@@ -1,12 +1,7 @@
 package org.bakasu.bakasu.ui.component
 
-import android.graphics.text.LineBreaker
-import android.os.Build
 import android.os.Parcelable
-import android.text.Layout
 import android.util.Log
-import android.view.ViewGroup
-import android.widget.TextView
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -18,7 +13,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.LoadingIndicator
-import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -34,16 +28,10 @@ import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import io.noties.markwon.Markwon
-import io.noties.markwon.ext.tables.TableAwareMovementMethod
-import io.noties.markwon.ext.tables.TablePlugin
-import io.noties.markwon.utils.NoCopySpannableFactory
 import kotlin.coroutines.resume
 import kotlinx.coroutines.CancellableContinuation
 import kotlinx.coroutines.CoroutineScope
@@ -460,14 +448,14 @@ private fun ConfirmDialog(
                 item {
                     val document = visuals.document
                     if (document != null) {
-                        GithubMarkdown(
+                        DocumentContent(
                             document = document,
                             backgroundColor = MaterialTheme.colorScheme.surfaceContainer,
                         )
                     } else if (visuals.isMarkdown) {
                         MarkdownContent(content = visuals.content)
                     } else if (visuals.isHtml) {
-                        GithubMarkdown(
+                        DocumentContent(
                             document = ModuleReadme(visuals.content, "https://appassets.androidplatform.net/", DocumentFormat.HTML),
                             backgroundColor = MaterialTheme.colorScheme.surfaceContainer,
                         )
@@ -494,36 +482,6 @@ private fun ConfirmDialog(
 }
 
 @Composable
-internal fun MarkdownContent(content: String) {
-    val contentColor = LocalContentColor.current
-
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(12.dp),
-    ) {
-        AndroidView(
-            factory = { context ->
-                TextView(context).apply {
-                    movementMethod = TableAwareMovementMethod.create()
-                    setSpannableFactory(NoCopySpannableFactory.getInstance())
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                        breakStrategy = LineBreaker.BREAK_STRATEGY_SIMPLE
-                    }
-                    hyphenationFrequency = Layout.HYPHENATION_FREQUENCY_NONE
-                    layoutParams = ViewGroup.LayoutParams(
-                        ViewGroup.LayoutParams.MATCH_PARENT,
-                        ViewGroup.LayoutParams.WRAP_CONTENT,
-                    )
-                }
-            },
-            update = {
-                Markwon.builder(it.context)
-                    .usePlugin(TablePlugin.create(it.context))
-                    .build()
-                    .setMarkdown(it, content)
-                it.setTextColor(contentColor.toArgb())
-            },
-        )
-    }
+fun MarkdownContent(content: String) {
+    DocumentContent(ModuleReadme(content, "https://appassets.androidplatform.net/"))
 }

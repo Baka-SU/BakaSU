@@ -42,10 +42,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.compose.rememberViewModelStoreProvider
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.NavEntry
@@ -115,7 +112,6 @@ import org.bakasu.bakasu.ui.wear.component.WearErrorDialog
 import org.bakasu.bakasu.ui.wear.component.WearHorizontalPageIndicator
 import org.bakasu.bakasu.ui.wear.component.WearHorizontalPager
 import org.bakasu.bakasu.ui.wear.component.WearLoadingScreen
-import org.bakasu.bakasu.ui.wear.component.WearManagerUpdateDialog
 import org.bakasu.bakasu.ui.wear.component.WearMessageDialog
 import org.bakasu.bakasu.ui.wear.component.WearOperationsBackHandler
 import org.bakasu.bakasu.ui.wear.component.WearOperationsHintOverlay
@@ -355,15 +351,13 @@ fun WearManagerScreen(intentChannel: ReceiveChannel<Intent>) {
         superUserViewModel.dispatch(SuperUserUiAction.LoadInitialData)
         moduleViewModel.dispatch(ModuleUiAction.LoadInitialData)
     }
-    // Restored detail/filter/search destinations also need the process-local log repository.
     val logsActive = navigator.backStack.any { it == WearRoute.Logs || it == WearRoute.LogSearchResults }
-    ActivityResumeEffect(sulogViewModel, logsActive) {
+    LaunchedEffect(sulogViewModel, logsActive) {
         if (logsActive) sulogViewModel.dispatch(SulogUiAction.LoadInitialData)
     }
     val logsVisible = navigator.top == WearRoute.Logs || navigator.top == WearRoute.LogSearchResults || navigator.top == WearRoute.LogOptions
-    val logLifecycle = LocalLifecycleOwner.current.lifecycle
-    LaunchedEffect(sulogViewModel, logsVisible, logLifecycle) {
-        if (logsVisible) logLifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) { sulogViewModel.observeLive() }
+    ActivityResumeEffect(sulogViewModel, logsVisible) {
+        if (logsVisible) sulogViewModel.dispatch(SulogUiAction.RefreshLatest)
     }
     LaunchedEffect(sulogViewModel) {
         sulogViewModel.events.collect { event ->
@@ -475,7 +469,6 @@ fun WearManagerScreen(intentChannel: ReceiveChannel<Intent>) {
         }
     }
 
-    WearManagerUpdateDialog(home.stableManagerUpdate ?: home.betaManagerUpdate)
     WearErrorDialog(settingsError?.ifBlank { operationFailedText }) { clearSettingsFeedback() }
     WearModuleInstallConfirmDialog(installer)
     // Keep launch actions queued until the root-dependent navigation has its initial state.
@@ -1318,7 +1311,7 @@ private fun WearMainPages(
                 else -> R.string.home
             },
         )
-        if (pages.getOrNull(pagerState.currentPage) == HOME) onHome(HomeUiAction.Refresh(showIndicator = false))
+        if (pages.getOrNull(pagerState.currentPage) == HOME) onHome(HomeUiAction.AwaitInitialData)
     }
     // ViewModel gates preserve loaded lists and queries when returning to a page.
     LaunchedEffect(pagerState.currentPage, home.isInitialDataLoaded, home.systemStatus.isFullFeatured) {

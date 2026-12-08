@@ -7,10 +7,10 @@ import org.bakasu.bakasu.domain.model.DocumentPolicy
 import org.bakasu.bakasu.domain.model.WebResource
 
 class WebResourceRepository(private val httpClient: OkHttpClient) {
-    fun load(url: String, method: String, requestHeaders: Map<String, String>, policy: DocumentPolicy): WebResource? = runCatching {
+    fun load(url: String, method: String, requestHeaders: Map<String, String>, policy: DocumentPolicy, callTimeoutSeconds: Long? = null): WebResource? = runCatching {
         if (!policy.allowsRequest(url, method)) return null
         val request = Request.Builder().url(url).headers(requestHeaders.toHeaders()).build()
-        val response = httpClient.documentResponse(request, policy)
+        val response = httpClient.documentResponse(request, policy, callTimeoutSeconds)
         if (!response.isSuccessful) {
             response.close()
             return null

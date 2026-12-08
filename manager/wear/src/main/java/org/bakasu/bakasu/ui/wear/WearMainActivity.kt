@@ -15,12 +15,18 @@ import org.bakasu.bakasu.domain.usecase.EnsureManagerInstalledUseCase
 import org.bakasu.bakasu.domain.usecase.ObserveStartupStateUseCase
 import org.bakasu.bakasu.ui.viewmodel.HomeUiAction
 import org.bakasu.bakasu.ui.viewmodel.HomeViewModel
+import org.bakasu.bakasu.ui.viewmodel.ModuleUiAction
+import org.bakasu.bakasu.ui.viewmodel.ModuleViewModel
+import org.bakasu.bakasu.ui.viewmodel.SettingsUiAction
+import org.bakasu.bakasu.ui.viewmodel.SettingsViewModel
 import org.koin.android.ext.android.inject
 import org.koin.androidx.viewmodel.ext.android.viewModel
 
 /** Wear implementation behind the variant's stable MainActivity launcher component. */
 open class WearMainActivity : WearActivity() {
     private val homeViewModel: HomeViewModel by viewModel()
+    private val settingsViewModel: SettingsViewModel by viewModel()
+    private val moduleViewModel: ModuleViewModel by viewModel()
     private val observeStartupState: ObserveStartupStateUseCase by inject()
     private val ensureManagerInstalled: EnsureManagerInstalledUseCase by inject()
     private val applyLanguage: ApplyLanguageUseCase by inject()
@@ -37,6 +43,7 @@ open class WearMainActivity : WearActivity() {
         // background would keep that base black after the Compose layer becomes transparent.
         window.setBackgroundDrawableResource(android.R.color.transparent)
         lifecycleScope.launch { ensureManagerInstalled() }
+        homeViewModel.dispatch(HomeUiAction.Refresh(showIndicator = false))
         if (savedInstanceState == null) {
             intent?.let { intentChannel.trySend(it) }
         }
@@ -54,7 +61,8 @@ open class WearMainActivity : WearActivity() {
 
     override fun onResume() {
         super.onResume()
-        homeViewModel.dispatch(HomeUiAction.Refresh(showIndicator = homeViewModel.uiState.value.isInitialDataLoaded))
+        settingsViewModel.dispatch(SettingsUiAction.Initialize)
+        moduleViewModel.dispatch(ModuleUiAction.ReloadSettings)
     }
 
     override fun onNewIntent(intent: Intent) {
