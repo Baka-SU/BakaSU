@@ -18,6 +18,7 @@ import org.bakasu.bakasu.data.shell.KsuCliRepository
 import org.bakasu.bakasu.domain.model.ProfileTemplate
 import org.bakasu.bakasu.domain.model.ProfileTemplateException
 import org.bakasu.bakasu.domain.model.ProfileTemplateFailure
+import org.bakasu.bakasu.domain.model.isValidTemplateId
 import org.bakasu.bakasu.profile.Capabilities
 import org.bakasu.bakasu.profile.Groups
 import org.json.JSONArray
@@ -77,7 +78,7 @@ class ProfileTemplateRepository(
     }
 
     suspend fun save(template: ProfileTemplate, create: Boolean = false): Result<Unit> = withContext(Dispatchers.IO) {
-        if (!isValidId(template.id)) {
+        if (!isValidTemplateId(template.id)) {
             return@withContext Result.failure(ProfileTemplateException(ProfileTemplateFailure.Invalid))
         }
         if (create && ksuCliRepository.getAppProfileTemplate(template.id).isNotBlank()) {
@@ -173,23 +174,30 @@ class ProfileTemplateRepository(
     }.getOrNull()
 
     private fun JSONObject.toTemplate(): ProfileTemplate? = runCatching {
-        val namespaceName = optString("namespace").ifBlank { Namespace.INHERITED.name }
+        val namespaceName = optString("namespace")
+        val domain = optString("context")
+        val flagArray = optJSONArray("flags")
         ProfileTemplate(
             id = getString("id"),
             name = localeString("name"),
             description = localeString("description"),
             author = optString("author"),
             local = optBoolean("local"),
-            namespace = Namespace.valueOf(namespaceName.uppercase()).ordinal,
+            namespace = Namespace.valueOf(namespaceName.ifBlank { Namespace.INHERITED.name }.uppercase()).ordinal,
             uid = optInt("uid", Natives.ROOT_UID),
             gid = optInt("gid", Natives.ROOT_GID),
             groups = enumOrdinals<Groups>(optJSONArray("groups")).map(Groups::gid),
             capabilities = enumOrdinals<Capabilities>(optJSONArray("capabilities")).map(Capabilities::cap),
-            context = optString("context").ifBlank { Natives.KERNEL_SU_DOMAIN },
+            context = domain.ifBlank { Natives.KERNEL_SU_DOMAIN },
             rules = optJSONArray("rules").strings(),
-            flags = optJSONArray("flags")?.let {
+            flags = flagArray?.let {
                 enumOrdinals<RootProfileFlag>(it).map(RootProfileFlag::ordinal)
             } ?: listOf(RootProfileFlag.NO_NEW_PRIVS.ordinal),
+            hasUid = !isNull("uid"),
+            hasGid = !isNull("gid"),
+            hasNamespace = namespaceName.isNotBlank(),
+            hasContext = !isNull("context") && domain.isNotBlank(),
+            hasFlags = flagArray != null,
         )
     }.getOrNull()
 
@@ -237,6 +245,4 @@ class ProfileTemplateRepository(
     private fun JSONArray?.strings(): List<String> = this?.let { array ->
         (0 until array.length()).mapNotNull { array.optString(it).takeIf(String::isNotEmpty) }
     }.orEmpty()
-
-    private fun isValidId(id: String) = Regex("""^([A-Za-z][A-Za-z\d_]*\.)*[A-Za-z][A-Za-z\d_]*$""").matches(id)
 }

@@ -23,7 +23,7 @@ import androidx.wear.compose.material3.lazy.transformedHeight
  */
 
 /** An icon action whose [label] supplies its accessibility description. */
-data class WearIconAction(val icon: ImageVector, val label: String, val onClick: () -> Unit, val enabled: Boolean = true, val primary: Boolean = false, val destructive: Boolean = false) {
+data class WearIconAction(val icon: ImageVector, val label: String, val onClick: () -> Unit, val enabled: Boolean = true, val primary: Boolean = false, val destructive: Boolean = false, val onLongClick: (() -> Unit)? = null, val onLongClickLabel: String? = null) {
     constructor(icon: ImageVector, label: String, onClick: () -> Unit) : this(icon, label, onClick, true)
 }
 

@@ -14,6 +14,7 @@ import androidx.compose.material.icons.rounded.Cloud
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.ContentPaste
 import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.FileOpen
 import androidx.compose.material.icons.rounded.FilterList
 import androidx.compose.material.icons.rounded.History
@@ -161,6 +162,7 @@ internal fun WearOperationsPanel(
 
         WearOperationsPage.TemplateChoice -> listOf(
             WearIconAction(Icons.Rounded.Search, stringResource(WearR.string.wear_template_search), onSearch),
+            WearIconAction(Icons.Rounded.Edit, stringResource(R.string.manage_app_profile), { onOpen(WearRoute.Templates) }),
         )
 
         WearOperationsPage.Templates -> listOf(

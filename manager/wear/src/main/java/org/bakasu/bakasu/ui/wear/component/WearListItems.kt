@@ -124,6 +124,8 @@ fun TransformingLazyColumnItemScope.WearActionButton(
     compact: Boolean = false,
     largeIcon: Boolean = false,
     isLoading: Boolean = false,
+    onLongClick: (() -> Unit)? = null,
+    onLongClickLabel: String? = null,
 ) {
     WearRefreshItem(transformationSpec, Modifier.minimumVerticalContentPadding(ButtonDefaults.minimumVerticalListContentPadding)) {
         WearActionButton(
@@ -134,6 +136,8 @@ fun TransformingLazyColumnItemScope.WearActionButton(
             compact = compact,
             largeIcon = largeIcon,
             isLoading = isLoading,
+            onLongClick = onLongClick,
+            onLongClickLabel = onLongClickLabel,
             transformation = SurfaceTransformation(transformationSpec),
         )
     }
@@ -152,15 +156,31 @@ fun WearActionButton(
     largeIcon: Boolean = false,
     isLoading: Boolean = false,
     transformation: SurfaceTransformation? = null,
+    onLongClick: (() -> Unit)? = null,
+    onLongClickLabel: String? = null,
 ) {
     Button(
         onClick = onClick,
         enabled = enabled,
+        onLongClick = onLongClick,
+        onLongClickLabel = onLongClickLabel,
         modifier = modifier.fillMaxWidth().wearCompactRow(compact),
         transformation = transformation,
         colors = colors,
         contentPadding = if (largeIcon) ButtonDefaults.ButtonWithLargeIconContentPadding else ButtonDefaults.ContentPadding,
-        icon = icon?.let { { if (isLoading) WearLoadingIndicator(Modifier.size(ButtonDefaults.IconSize)) else Icon(it, contentDescription = null, modifier = Modifier.size(if (largeIcon) ButtonDefaults.LargeIconSize else ButtonDefaults.IconSize)) } },
+        icon = icon?.let {
+            {
+                if (isLoading) {
+                    WearLoadingIndicator(Modifier.size(ButtonDefaults.IconSize))
+                } else {
+                    Icon(
+                        it,
+                        contentDescription = null,
+                        modifier = Modifier.size(if (largeIcon) ButtonDefaults.LargeIconSize else ButtonDefaults.IconSize),
+                    )
+                }
+            }
+        },
         secondaryLabel = secondaryText?.let { text -> { WearAutoMarqueeText(text, maxLines = 2) } },
     ) { WearAutoMarqueeText(label) }
 }

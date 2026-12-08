@@ -1,12 +1,9 @@
 package org.bakasu.bakasu.ui.webui
 
-import androidx.compose.material3.ColorScheme
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.surfaceColorAtElevation
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.graphics.compositeOver
+import com.materialkolor.scheme.DynamicScheme
+import kotlin.math.ln
 
 /**
  * @author rifsxd
@@ -14,66 +11,67 @@ import androidx.compose.ui.unit.dp
  */
 class MonetColorsProvider {
 
-    @Composable
-    fun getColorsCss(colorScheme: ColorScheme = MaterialTheme.colorScheme): String = remember(colorScheme) {
-        val monetColors = mapOf(
-            // App Base Colors
-            "primary" to colorScheme.primary.toCssValue(),
-            "onPrimary" to colorScheme.onPrimary.toCssValue(),
-            "primaryContainer" to colorScheme.primaryContainer.toCssValue(),
-            "onPrimaryContainer" to colorScheme.onPrimaryContainer.toCssValue(),
-            "inversePrimary" to colorScheme.inversePrimary.toCssValue(),
-            "secondary" to colorScheme.secondary.toCssValue(),
-            "onSecondary" to colorScheme.onSecondary.toCssValue(),
-            "secondaryContainer" to colorScheme.secondaryContainer.toCssValue(),
-            "onSecondaryContainer" to colorScheme.onSecondaryContainer.toCssValue(),
-            "tertiary" to colorScheme.tertiary.toCssValue(),
-            "onTertiary" to colorScheme.onTertiary.toCssValue(),
-            "tertiaryContainer" to colorScheme.tertiaryContainer.toCssValue(),
-            "onTertiaryContainer" to colorScheme.onTertiaryContainer.toCssValue(),
-            "background" to colorScheme.background.toCssValue(),
-            "onBackground" to colorScheme.onBackground.toCssValue(),
-            "surface" to colorScheme.surface.toCssValue(),
-            "tonalSurface" to colorScheme.surfaceColorAtElevation(1.dp).toCssValue(),
-            "onSurface" to colorScheme.onSurface.toCssValue(),
-            "surfaceVariant" to colorScheme.surfaceVariant.toCssValue(),
-            "onSurfaceVariant" to colorScheme.onSurfaceVariant.toCssValue(),
-            "surfaceTint" to colorScheme.surfaceTint.toCssValue(),
-            "inverseSurface" to colorScheme.inverseSurface.toCssValue(),
-            "inverseOnSurface" to colorScheme.inverseOnSurface.toCssValue(),
-            "error" to colorScheme.error.toCssValue(),
-            "onError" to colorScheme.onError.toCssValue(),
-            "errorContainer" to colorScheme.errorContainer.toCssValue(),
-            "onErrorContainer" to colorScheme.onErrorContainer.toCssValue(),
-            "outline" to colorScheme.outline.toCssValue(),
-            "outlineVariant" to colorScheme.outlineVariant.toCssValue(),
-            "scrim" to colorScheme.scrim.toCssValue(),
-            "surfaceBright" to colorScheme.surfaceBright.toCssValue(),
-            "surfaceDim" to colorScheme.surfaceDim.toCssValue(),
-            "surfaceContainer" to colorScheme.surfaceContainer.toCssValue(),
-            "surfaceContainerHigh" to colorScheme.surfaceContainerHigh.toCssValue(),
-            "surfaceContainerHighest" to colorScheme.surfaceContainerHighest.toCssValue(),
-            "surfaceContainerLow" to colorScheme.surfaceContainerLow.toCssValue(),
-            "surfaceContainerLowest" to colorScheme.surfaceContainerLowest.toCssValue(),
-            "filledTonalButtonContentColor" to colorScheme.onPrimaryContainer.toCssValue(),
-            "filledTonalButtonContainerColor" to colorScheme.secondaryContainer.toCssValue(),
-            "filledTonalButtonDisabledContentColor" to colorScheme.onSurfaceVariant.toCssValue(),
-            "filledTonalButtonDisabledContainerColor" to colorScheme.surfaceVariant.toCssValue(),
-            "filledCardContentColor" to colorScheme.onPrimaryContainer.toCssValue(),
-            "filledCardContainerColor" to colorScheme.primaryContainer.toCssValue(),
-            "filledCardDisabledContentColor" to colorScheme.onSurfaceVariant.toCssValue(),
-            "filledCardDisabledContainerColor" to colorScheme.surfaceVariant.toCssValue(),
+    fun getColorsCss(scheme: DynamicScheme): String {
+        val surface = Color(scheme.surface)
+        val surfaceTint = Color(scheme.surfaceTint)
+        // Match the 1 dp tonal elevation exported by the phone theme.
+        val tonalSurface = surfaceTint.copy(alpha = (4.5f * ln(2f) + 2f) / 100f).compositeOver(surface)
+        val colors = mapOf(
+            "primary" to Color(scheme.primary),
+            "onPrimary" to Color(scheme.onPrimary),
+            "primaryContainer" to Color(scheme.primaryContainer),
+            "onPrimaryContainer" to Color(scheme.onPrimaryContainer),
+            "inversePrimary" to Color(scheme.inversePrimary),
+            "secondary" to Color(scheme.secondary),
+            "onSecondary" to Color(scheme.onSecondary),
+            "secondaryContainer" to Color(scheme.secondaryContainer),
+            "onSecondaryContainer" to Color(scheme.onSecondaryContainer),
+            "tertiary" to Color(scheme.tertiary),
+            "onTertiary" to Color(scheme.onTertiary),
+            "tertiaryContainer" to Color(scheme.tertiaryContainer),
+            "onTertiaryContainer" to Color(scheme.onTertiaryContainer),
+            "background" to Color(scheme.background),
+            "onBackground" to Color(scheme.onBackground),
+            "surface" to surface,
+            "tonalSurface" to tonalSurface,
+            "onSurface" to Color(scheme.onSurface),
+            "surfaceVariant" to Color(scheme.surfaceVariant),
+            "onSurfaceVariant" to Color(scheme.onSurfaceVariant),
+            "surfaceTint" to surfaceTint,
+            "inverseSurface" to Color(scheme.inverseSurface),
+            "inverseOnSurface" to Color(scheme.inverseOnSurface),
+            "error" to Color(scheme.error),
+            "onError" to Color(scheme.onError),
+            "errorContainer" to Color(scheme.errorContainer),
+            "onErrorContainer" to Color(scheme.onErrorContainer),
+            "outline" to Color(scheme.outline),
+            "outlineVariant" to Color(scheme.outlineVariant),
+            "scrim" to Color(scheme.scrim),
+            "surfaceBright" to Color(scheme.surfaceBright),
+            "surfaceDim" to Color(scheme.surfaceDim),
+            "surfaceContainer" to Color(scheme.surfaceContainer),
+            "surfaceContainerHigh" to Color(scheme.surfaceContainerHigh),
+            "surfaceContainerHighest" to Color(scheme.surfaceContainerHighest),
+            "surfaceContainerLow" to Color(scheme.surfaceContainerLow),
+            "surfaceContainerLowest" to Color(scheme.surfaceContainerLowest),
         )
-
-        monetColors.toCssVars()
+        return getColorsCss(colors)
     }
 
-    private fun Map<String, String>.toCssVars(): String = buildString {
-        append(":root {\n")
-        for ((k, v) in this@toCssVars) {
-            append("  --$k: $v;\n")
+    fun getColorsCss(colors: Map<String, Color>): String {
+        val aliases = mapOf(
+            "filledTonalButtonContentColor" to colors.getValue("onPrimaryContainer"),
+            "filledTonalButtonContainerColor" to colors.getValue("secondaryContainer"),
+            "filledTonalButtonDisabledContentColor" to colors.getValue("onSurfaceVariant"),
+            "filledTonalButtonDisabledContainerColor" to colors.getValue("surfaceVariant"),
+            "filledCardContentColor" to colors.getValue("onPrimaryContainer"),
+            "filledCardContainerColor" to colors.getValue("primaryContainer"),
+            "filledCardDisabledContentColor" to colors.getValue("onSurfaceVariant"),
+            "filledCardDisabledContainerColor" to colors.getValue("surfaceVariant"),
+        )
+        return (colors + aliases).entries.joinToString(separator = "\n", prefix = ":root {\n", postfix = "\n}\n") { (role, color) ->
+            "  --$role: ${color.toCssValue()};"
         }
-        append("}\n")
     }
 
     private fun Color.toCssValue(): String {

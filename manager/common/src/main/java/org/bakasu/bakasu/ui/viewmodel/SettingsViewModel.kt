@@ -3,7 +3,6 @@ package org.bakasu.bakasu.ui.viewmodel
 import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.materialkolor.PaletteStyle
 import com.materialkolor.dynamiccolor.ColorSpec
 import java.util.Locale
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -16,6 +15,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import org.bakasu.bakasu.R
 import org.bakasu.bakasu.domain.model.AppearanceSetting
+import org.bakasu.bakasu.domain.model.PaletteStyle
 import org.bakasu.bakasu.domain.model.PlatformSetting
 import org.bakasu.bakasu.domain.model.SettingsPlatformSnapshot
 import org.bakasu.bakasu.domain.model.coerceCompatibleWith
@@ -123,6 +123,7 @@ sealed interface SettingsUiAction {
         val direction: PredictiveBackExitDirection,
     ) : SettingsUiAction
 
+    data class SetHighContrast(val enabled: Boolean) : SettingsUiAction
     data class SetDynamicColor(val enabled: Boolean) : SettingsUiAction
     data class SetDynamicColorSpec(val spec: ColorSpec.SpecVersion) : SettingsUiAction
     data class SetDynamicPaletteStyle(val style: PaletteStyle) : SettingsUiAction
@@ -481,6 +482,8 @@ class SettingsViewModel(
 
             is SettingsUiAction.SetPredictiveBackExitDirection ->
                 setPredictiveBackExitDirection(action.direction)
+
+            is SettingsUiAction.SetHighContrast -> updateAppearanceAsync(AppearanceSetting.HighContrast(action.enabled))
 
             is SettingsUiAction.SetDynamicColor -> handleDynamicColorChange(action.enabled)
 

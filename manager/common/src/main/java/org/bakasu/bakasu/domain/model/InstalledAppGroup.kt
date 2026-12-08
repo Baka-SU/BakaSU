@@ -40,6 +40,8 @@ data class InstalledAppGroup(
     val isWebViewZygote: Boolean
         get() = mainApp.isWebViewZygote
 
+    val listKey: String get() = "$uid:$profileKey"
+
     val packageNames: List<String>
         get() = apps.map(InstalledApp::packageName)
 

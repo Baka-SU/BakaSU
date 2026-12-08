@@ -8,6 +8,7 @@ import android.webkit.JsPromptResult
 import android.webkit.JsResult
 import android.webkit.ValueCallback
 import android.webkit.WebView
+import androidx.activity.result.ActivityResult
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -63,6 +64,13 @@ class WebUIState {
             if (result != null) event.result.confirm(result) else event.result.cancel()
             uiEvent = WebUIEvent.WebViewReady
         }
+    }
+
+    fun handleFileChooserResult(result: ActivityResult) {
+        val data = result.data?.takeIf { result.resultCode == Activity.RESULT_OK }
+        val uris = data?.clipData?.let { clip -> Array(clip.itemCount) { clip.getItemAt(it).uri } }
+            ?: data?.data?.let { arrayOf(it) }
+        onFileChooserResult(uris)
     }
 
     fun onFileChooserResult(uris: Array<Uri>?) {

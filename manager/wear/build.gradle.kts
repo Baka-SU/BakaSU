@@ -84,7 +84,6 @@ dependencies {
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.accompanist.drawablepainter)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
-    debugImplementation(libs.androidx.compose.ui.tooling)
     baselineProfile(project(":baselineprofile:wear"))
     implementation(libs.com.github.topjohnwu.libsu.io)
     implementation(libs.androidx.wear.compose.foundation)

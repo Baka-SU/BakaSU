@@ -54,12 +54,8 @@ internal fun WearDownloadDetailContent(
     onRetry: (DownloadState) -> Unit,
 ) {
     // Observe this exact service task; reusing the start-download route would enqueue another ZIP.
-    if (task != null && (task.status == DownloadStatus.PENDING || task.status == DownloadStatus.DOWNLOADING)) {
-        val progress = ModuleDownloadUiState(
-            phase = ModuleDownloadPhase.DOWNLOADING,
-            downloadedBytes = task.downloadedBytes,
-            totalBytes = task.totalBytes,
-        )
+    val progress = ModuleDownloadUiState().withDownload(task)
+    if (task != null && progress.phase == ModuleDownloadPhase.DOWNLOADING) {
         WearModuleDownloadScreen(
             task.module?.name ?: task.fileName,
             progress,
@@ -77,27 +73,19 @@ internal fun WearDownloadDetailContent(
             item {
                 WearInfoCard(spec) {
                     WearCatalogModuleIcon(task.module?.iconUrl, task.module?.iconOrigin)
-                    Text(
-                        stringResource(
-                            when (task.status) {
-                                DownloadStatus.PENDING, DownloadStatus.DOWNLOADING -> WearR.string.wear_downloading
-                                DownloadStatus.COMPLETED -> R.string.download_complete_title
-                                DownloadStatus.FAILED -> R.string.download_failed_title
-                            },
-                        ),
-                    )
+                    Text(stringResource(if (progress.failed) R.string.download_failed_title else R.string.download_complete_title))
+                    if (progress.failed) Text(stringResource(progress.failureMessage, task.fileName))
                     Text(stringResource(WearR.string.wear_download_size, formatFileSize(task.downloadedBytes), if (task.totalBytes > 0) formatFileSize(task.totalBytes) else stringResource(R.string.unknown)))
                     if (task.totalBytes > 0) Text(stringResource(WearR.string.wear_download_percent, task.progress))
-                    task.verificationFailure?.let { Text(stringResource(it.resId)) }
                 }
             }
             item { WearInfoCard(spec) { WearInfoRow(Icons.Rounded.InsertDriveFile, stringResource(WearR.string.wear_download_file), task.fileName) } }
             item { WearInfoCard(spec) { WearInfoRow(Icons.Rounded.Schedule, stringResource(WearR.string.wear_download_started), DateFormat.getDateTimeInstance().format(Date(task.startedAt))) } }
             item {
-                when (task.status) {
-                    DownloadStatus.PENDING, DownloadStatus.DOWNLOADING -> Unit
-                    DownloadStatus.FAILED -> WearActionButton(spec, Icons.Rounded.Refresh, stringResource(R.string.network_retry), { onRetry(task) })
-                    DownloadStatus.COMPLETED -> WearActionButton(spec, Icons.Rounded.Download, stringResource(R.string.install), { onInstall(task) })
+                if (progress.failed) {
+                    WearActionButton(spec, Icons.Rounded.Refresh, stringResource(R.string.network_retry), { onRetry(task) })
+                } else {
+                    WearActionButton(spec, Icons.Rounded.Download, stringResource(R.string.install), { onInstall(task) })
                 }
             }
         }

@@ -3,9 +3,6 @@ package org.bakasu.bakasu.data.settings
 import android.app.Application
 import android.content.ComponentName
 import android.content.pm.PackageManager
-import android.content.res.Configuration
-import androidx.compose.ui.unit.dp
-import androidx.core.net.toUri
 import com.topjohnwu.superuser.ShellUtils
 import java.security.SecureRandom
 import kotlinx.coroutines.CancellationException
@@ -20,17 +17,20 @@ import org.bakasu.bakasu.domain.model.PlatformFeatureStatus
 import org.bakasu.bakasu.domain.model.PlatformSetting
 import org.bakasu.bakasu.domain.model.SettingsPlatformSnapshot
 import org.bakasu.bakasu.magica.BootCompletedReceiver
-import org.bakasu.bakasu.ui.theme.BackgroundManager
-import org.bakasu.bakasu.ui.theme.CardConfig
-import org.bakasu.bakasu.ui.theme.ThemeConfig
+import org.bakasu.bakasu.ui.theme.SharedThemeConfig
+
+interface CardAppearanceSettings {
+    fun load(snapshot: SettingsPlatformSnapshot): SettingsPlatformSnapshot
+    fun setThemeMode(dark: Boolean?)
+    suspend fun update(setting: AppearanceSetting.Card)
+}
 
 class SettingsPlatformRepository(
     private val application: Application,
     private val settings: AppSettingsRepository,
-    private val themeConfig: ThemeConfig,
+    private val themeConfig: SharedThemeConfig,
     private val themeRepository: ThemeRepository,
-    private val backgroundManager: BackgroundManager,
-    private val cardConfig: CardConfig,
+    private val cards: CardAppearanceSettings?,
     private val localeHelper: LocaleHelper,
     private val ksuCliRepository: KsuCliRepository,
 ) {
@@ -47,25 +47,15 @@ class SettingsPlatformRepository(
             themeConfig.dynamicColorSpec,
         )
         themeConfig.useBuiltinMonoFont = settings.getBoolean("use_builtin_monospace_font", false)
-        backgroundManager.loadCustomBackground()
+        themeConfig.isHighContrastMode = themeRepository.loadHighContrastMode()
         val systemDpi = application.resources.displayMetrics.densityDpi
         val currentDpi = settings.getInt("app_dpi", systemDpi)
-        val customBackground = settings.getString("custom_background", null) != null
         val themeMode = when (themeConfig.forceDarkMode) {
             true -> 2
             false -> 1
             null -> 0
         }
-        cardConfig.load()
-        cardConfig.updateBackground(customBackground)
-        when (themeMode) {
-            2 -> cardConfig.updateThemePreference(darkMode = true, lightMode = false)
-            1 -> cardConfig.updateThemePreference(darkMode = false, lightMode = true)
-            else -> cardConfig.updateThemePreference(darkMode = null, lightMode = null)
-        }
-        if (themeMode == 0 && isSystemDark()) cardConfig.setThemeDefaults(true)
-        cardConfig.save()
-        return SettingsPlatformSnapshot(
+        val snapshot = SettingsPlatformSnapshot(
             dpi = settings.getInt("app_dpi", 0),
             predictiveBackAnimation = settings.getString("predictive_back_animation", "").orEmpty(),
             predictiveBackExitDirection = settings.getString("predictive_back_exit_direction", "")
@@ -76,10 +66,6 @@ class SettingsPlatformRepository(
             dynamicPaletteStyle = themeConfig.dynamicPaletteStyle,
             currentLocaleTag = localeHelper.getCurrentAppLocale(application)?.toLanguageTag(),
             useAltIcon = settings.getBoolean("use_alt_icon", false),
-            cardAlpha = cardConfig.cardAlpha,
-            backgroundDim = themeConfig.backgroundDim,
-            customBackgroundEnabled = customBackground,
-            flashCardBackgroundEnabled = cardConfig.isFlashCardBackgroundEnabled,
             systemDpi = systemDpi,
             currentDpi = currentDpi,
             checkManagerUpdate = settings.getBoolean("check_update", true),
@@ -91,6 +77,7 @@ class SettingsPlatformRepository(
             enableSwipeDismiss = settings.getBoolean("enable_swipe_dismiss", true),
             pagerInterceptionMode = settings.getInt("pager_interception_mode", 1).coerceIn(0, 2),
         )
+        return cards?.load(snapshot) ?: snapshot
     }
 
     suspend fun updateAppearance(
@@ -124,43 +111,12 @@ class SettingsPlatformRepository(
                 )
             }
 
-            is AppearanceSetting.CustomBackground -> {
-                check(
-                    backgroundManager.saveAndApplyCustomBackground(
-                        application,
-                        setting.uri.toUri(),
-                    ),
-                )
-                backgroundManager.saveBackgroundDim(0.3f)
-                backgroundManager.saveEnableBlur(true)
-                backgroundManager.saveEnableBlurExp(false)
-                backgroundManager.saveUseBackgroundSeedColor(true)
-                backgroundManager.saveEnableHighContrastMode(false)
-                cardConfig.cardElevation = 0.dp
-                cardConfig.updateBackground(true)
-                cardConfig.save()
+            is AppearanceSetting.HighContrast -> {
+                themeRepository.saveHighContrastMode(setting.enabled)
+                themeConfig.isHighContrastMode = setting.enabled
             }
 
-            AppearanceSetting.RemoveCustomBackground -> removeCustomBackground()
-
-            is AppearanceSetting.CardAlpha -> {
-                cardConfig.cardAlpha = setting.value
-                cardConfig.isCustomAlphaSet = true
-                settings.putBoolean("is_custom_alpha_set", true)
-                settings.putFloat("card_alpha", setting.value)
-            }
-
-            is AppearanceSetting.BackgroundDim ->
-                backgroundManager.saveBackgroundDim(setting.value)
-
-            is AppearanceSetting.FlashCardBackground -> {
-                cardConfig.isFlashCardBackgroundEnabled = setting.enabled
-                // Persist only this flag: CardConfig.save() rewrites cardAlpha with the resolved
-                // value and would clobber a stored custom alpha.
-                settings.putBoolean("flash_card_background_enabled", setting.enabled)
-            }
-
-            AppearanceSetting.SaveCardConfig -> cardConfig.save()
+            is AppearanceSetting.Card -> checkNotNull(cards).update(setting)
         }
         Result.success(load())
     } catch (error: CancellationException) {
@@ -280,35 +236,7 @@ class SettingsPlatformRepository(
         }
         themeRepository.saveThemeMode(forceDark)
         themeConfig.forceDarkMode = forceDark
-        when (index) {
-            2 -> {
-                cardConfig.updateThemePreference(darkMode = true, lightMode = false)
-                cardConfig.setThemeDefaults(true)
-            }
-
-            1 -> {
-                cardConfig.updateThemePreference(darkMode = false, lightMode = true)
-                cardConfig.setThemeDefaults(false)
-            }
-
-            else -> {
-                cardConfig.updateThemePreference(darkMode = null, lightMode = null)
-                cardConfig.setThemeDefaults(isSystemDark())
-            }
-        }
-        cardConfig.save()
-    }
-
-    private fun removeCustomBackground() {
-        backgroundManager.clearCustomBackground(application)
-        cardConfig.cardAlpha = 1f
-        cardConfig.isCustomAlphaSet = false
-        cardConfig.isCustomBackgroundEnabled = false
-        cardConfig.save()
-        backgroundManager.saveBackgroundDim(0f)
-        backgroundManager.saveEnableBlurExp(false)
-        backgroundManager.saveUseBackgroundSeedColor(false)
-        backgroundManager.saveEnableHighContrastMode(false)
+        cards?.setThemeMode(forceDark)
     }
 
     private fun initializeFirstRun() {
@@ -363,9 +291,6 @@ class SettingsPlatformRepository(
         }
         return enabled
     }
-
-    private fun isSystemDark(): Boolean = application.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK ==
-        Configuration.UI_MODE_NIGHT_YES
 
     val intentToken: String
         get() {
