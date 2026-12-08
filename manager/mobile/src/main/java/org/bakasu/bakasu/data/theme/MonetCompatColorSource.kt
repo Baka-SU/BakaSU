@@ -2,7 +2,6 @@ package org.bakasu.bakasu.data.theme
 
 import android.app.Application
 import android.os.Build
-import android.util.TypedValue
 import com.kieronquinn.monetcompat.core.MonetCompat
 import com.kieronquinn.monetcompat.interfaces.MonetColorsChangedListener
 import dev.kdrag0n.monet.theme.ColorScheme
@@ -17,10 +16,7 @@ import kotlinx.coroutines.withContext
 class MonetCompatColorSource(
     private val application: Application,
 ) {
-    private val fallbackColor = TypedValue().let {
-        application.theme.resolveAttribute(android.R.attr.colorPrimary, it, true)
-        it.data
-    }
+    private val fallbackColor = application.resolveThemePrimaryColor()
     private val mutableSeedColor = MutableStateFlow(fallbackColor)
     val colors = mutableSeedColor.asStateFlow()
     private val refreshMutex = Mutex()

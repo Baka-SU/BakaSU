@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Article
 import androidx.compose.material.icons.rounded.Cloud
 import androidx.compose.material.icons.rounded.Code
 import androidx.compose.material.icons.rounded.Download
@@ -29,7 +30,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.core.text.HtmlCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.wear.compose.foundation.lazy.items
 import androidx.wear.compose.material3.ButtonDefaults
@@ -42,9 +42,12 @@ import kotlinx.coroutines.launch
 import org.bakasu.bakasu.R
 import org.bakasu.bakasu.domain.model.CatalogModule
 import org.bakasu.bakasu.domain.model.DownloadModuleInfo
+import org.bakasu.bakasu.domain.model.ManagerDevice
 import org.bakasu.bakasu.domain.model.ModuleCatalogFailure
 import org.bakasu.bakasu.domain.model.ModuleReleaseAsset
 import org.bakasu.bakasu.domain.usecase.GetLastScriptRunUseCase
+import org.bakasu.bakasu.ui.util.assetPresentation
+import org.bakasu.bakasu.ui.util.releasePresentation
 import org.bakasu.bakasu.ui.viewmodel.ModuleDetailUiAction
 import org.bakasu.bakasu.ui.viewmodel.ModuleDetailViewModel
 import org.bakasu.bakasu.ui.viewmodel.ModuleDownloadViewModel
@@ -56,6 +59,7 @@ import org.bakasu.bakasu.ui.wear.WearRoute
 import org.bakasu.bakasu.ui.wear.component.WearActionButton
 import org.bakasu.bakasu.ui.wear.component.WearBadge
 import org.bakasu.bakasu.ui.wear.component.WearCatalogModuleIcon
+import org.bakasu.bakasu.ui.wear.component.WearDocumentPage
 import org.bakasu.bakasu.ui.wear.component.WearEmptyState
 import org.bakasu.bakasu.ui.wear.component.WearIconAction
 import org.bakasu.bakasu.ui.wear.component.WearIconButtonGroup
@@ -201,7 +205,7 @@ private fun rememberModuleDownload(module: CatalogModule?, installer: WearModule
         message = if (asset != null) stringResource(WearR.string.wear_catalog_summary, asset.name, formatFileSize(asset.size ?: 0L)) + "\n" + thenInstall else "",
         icon = Icons.Rounded.Download,
     ) {
-        if (module != null && !module.isScript && asset != null) installer.download(module, asset)
+        if (module != null && asset != null && module.assetPresentation(asset, ManagerDevice.WEAR).downloadable) installer.download(module, asset)
     }
     return { asset ->
         pendingAsset = asset
@@ -292,7 +296,7 @@ internal fun WearOnlineModulePage(
                 WearIconButtonGroup(
                     spec,
                     listOfNotNull(
-                        WearIconAction(Icons.Rounded.Download, stringResource(WearR.string.wear_download), { if (latest != null) requestDownload(latest) }, latest != null && !module.isScript, primary = true),
+                        WearIconAction(Icons.Rounded.Download, stringResource(WearR.string.wear_download), { if (latest != null) requestDownload(latest) }, latest != null && module.assetPresentation(latest, ManagerDevice.WEAR).downloadable, primary = true),
                         module.sourceUrl.takeIf { it.isNotBlank() }?.let { url ->
                             WearIconAction(Icons.Rounded.Code, stringResource(R.string.source_code), { onLink(url) })
                         },
@@ -301,6 +305,7 @@ internal fun WearOnlineModulePage(
             }
             item { WearSectionHeader(spec, stringResource(WearR.string.wear_module_data)) }
             val sections = listOf(
+                Triple("readme", R.string.readme, WearR.string.wear_readme_summary) to Icons.Rounded.Article,
                 Triple("releases", R.string.release, WearR.string.wear_release_summary) to Icons.Rounded.Tag,
                 Triple("info", R.string.info, WearR.string.wear_info_summary) to Icons.Rounded.Info,
             )
@@ -339,11 +344,27 @@ internal fun WearOnlineModuleSectionPage(moduleId: String, repositoryUrl: String
     val state by viewModel.state.collectAsStateWithLifecycle()
     val module = state.module
     val requestDownload = rememberModuleDownload(module, installer)
+    val readme = module?.let { state.documents[it.readmeUrl.ifBlank { it.sourceUrl }] }
+    LaunchedEffect(module?.catalogId, module?.detailLoaded, module?.registryMetadata?.buildId, state.loading, section) {
+        if (section == "readme" && !state.loading && module?.detailLoaded == true) viewModel.loadReadme()
+    }
     if (!state.loading && (state.error != null || state.repositoryFailure != null)) {
         WearLoadFailureScreen(
-            if (state.error == ModuleCatalogFailure.NotFound) stringResource(R.string.repo_module_unavailable) else wearRepositoryFailureText(state.repositoryFailure),
+            if (state.error == ModuleCatalogFailure.NotFound) stringResource(R.string.repo_module_unavailable) else wearRepositoryFailureText(state.repositoryFailure ?: readme?.failure),
             onBack,
-            { viewModel.dispatch(ModuleDetailUiAction.Retry) },
+            { if (section == "readme" && readme?.failed == true) viewModel.loadReadme(retry = true) else viewModel.dispatch(ModuleDetailUiAction.Retry) },
+        )
+        return
+    }
+    if (section == "readme") {
+        WearDocumentPage(
+            title = stringResource(R.string.readme),
+            emptyText = stringResource(R.string.repo_no_readme),
+            error = if (readme?.failed == true) wearRepositoryFailureText(readme.failure) else null,
+            onRetry = { viewModel.loadReadme(retry = true) },
+            document = readme?.document,
+            loading = state.loading || module != null && (!module.detailLoaded || readme == null || readme.loading),
+            onBack = onBack,
         )
         return
     }
@@ -357,9 +378,10 @@ internal fun WearOnlineModuleSectionPage(moduleId: String, repositoryUrl: String
                         item { WearEmptyState(spec, Icons.Rounded.Tag, stringResource(R.string.repo_no_releases)) }
                     }
                     // Each release keeps its own files, so an earlier version can still be downloaded.
-                    module.releases.forEach { release ->
-                        item { WearSectionHeader(spec, release.name.ifBlank { release.tagName }) }
-                        val description = HtmlCompat.fromHtml(release.descriptionHTML, HtmlCompat.FROM_HTML_MODE_COMPACT).toString().trim()
+                    module.releases.forEach { sourceRelease ->
+                        val release = module.releasePresentation(sourceRelease, ManagerDevice.WEAR)
+                        item { WearSectionHeader(spec, release.name) }
+                        val description = release.plainTextDescription()
                         if (release.publishedAt.isNotBlank() || description.isNotBlank()) {
                             item {
                                 WearInfoCard(spec) {
@@ -368,14 +390,14 @@ internal fun WearOnlineModuleSectionPage(moduleId: String, repositoryUrl: String
                                 }
                             }
                         }
-                        items(release.assets, key = { it.downloadUrl }) { asset ->
+                        items(release.assets.filter { it.visible }, key = { it.asset.downloadUrl }) { asset ->
                             WearActionButton(
                                 spec,
                                 Icons.Rounded.Download,
                                 asset.name,
-                                { requestDownload(asset) },
+                                { requestDownload(asset.asset) },
                                 secondaryText = asset.size?.let(::formatFileSize),
-                                enabled = !module.isScript,
+                                enabled = asset.downloadable,
                             )
                         }
                     }

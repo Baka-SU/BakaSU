@@ -8,13 +8,11 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import androidx.wear.compose.foundation.LocalScreenIsActive
-import androidx.wear.compose.foundation.LocalSwipeToDismissBackgroundScrimColor
 import org.bakasu.bakasu.ui.wear.WearNavigator
 import org.bakasu.bakasu.ui.wear.WearRoute
 import org.bakasu.bakasu.ui.wear.titleResource
@@ -26,18 +24,15 @@ internal val LocalWearSubPageTitle = compositionLocalOf<String?> { null }
 @Composable
 internal fun WearSubNavigation(
     navigator: WearNavigator,
-    transparentRoot: Boolean = false,
     operationsFor: ((WearRoute) -> WearRoute.Operations?)? = null,
     operationsContent: @Composable (operations: WearRoute.Operations, onClose: () -> Unit, onClosing: () -> Unit) -> Unit = { _, _, _ -> },
     content: @Composable (WearRoute) -> Unit,
 ) {
-    // A transparent root also needs a transparent scrim to keep the WebView beneath it visible.
-    val scrimColor = if (transparentRoot) Color.Transparent else LocalSwipeToDismissBackgroundScrimColor.current
     val hints = remember { WearOperationsHintRegistry() }
     val activeHint = hints[navigator.contentTop]
     val active = LocalScreenIsActive.current
     val amount = animatedWearHintAmount(active && navigator.top !is WearRoute.Operations && activeHint?.state?.visible == true)
-    CompositionLocalProvider(LocalWearHintState provides null, LocalSwipeToDismissBackgroundScrimColor provides scrimColor) {
+    CompositionLocalProvider(LocalWearHintState provides null) {
         Box(Modifier.fillMaxSize()) {
             NavDisplay(
                 backStack = if (operationsFor == null) navigator.backStack else navigator.backStack.filterNot { it is WearRoute.Operations },
@@ -51,8 +46,6 @@ internal fun WearSubNavigation(
                             val page = it as WearRoute
                             val title = if (page == navigator.backStack.first()) {
                                 LocalWearSubPageTitle.current
-                            } else if (page is WearRoute.WebPrompt) {
-                                page.message
                             } else {
                                 stringResource(page.titleResource(org.bakasu.bakasu.R.string.home))
                             }
@@ -61,7 +54,7 @@ internal fun WearSubNavigation(
                     },
                     { route, page ->
                         val pageContent: @Composable () -> Unit = {
-                            if (transparentRoot && route == navigator.backStack.first()) page() else WearBackground { page() }
+                            WearBackground { page() }
                         }
                         if (operationsFor == null) {
                             pageContent()

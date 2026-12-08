@@ -1,14 +1,27 @@
 package org.bakasu.bakasu.data.theme
 
-import com.materialkolor.PaletteStyle
+import android.content.Context
+import android.util.TypedValue
 import com.materialkolor.dynamiccolor.ColorSpec
 import org.bakasu.bakasu.data.AppSettingsRepository
+import org.bakasu.bakasu.domain.model.PaletteStyle
 import org.bakasu.bakasu.domain.model.coerceCompatibleWith
+
+fun Context.resolveThemePrimaryColor(): Int = TypedValue().let {
+    theme.resolveAttribute(android.R.attr.colorPrimary, it, true)
+    it.data
+}
 
 class ThemeRepository(
     private val settings: AppSettingsRepository,
-    private val monetCompatColorSource: MonetCompatColorSource,
+    val defaultSeedColor: () -> Int,
 ) {
+    fun loadHighContrastMode(): Boolean = settings.getBoolean("high_contrast_mode", false)
+
+    fun saveHighContrastMode(enabled: Boolean) {
+        settings.putBoolean("high_contrast_mode", enabled)
+    }
+
     fun saveThemeMode(forceDark: Boolean?) {
         settings.putString(
             "theme_mode",
@@ -43,8 +56,6 @@ class ThemeRepository(
 
         return settings.getInt("theme_seed_color", defaultSeedColor())
     }
-
-    fun defaultSeedColor(): Int = monetCompatColorSource.seedColor()
 
     fun saveDynamicColorState(enabled: Boolean) {
         settings.putBoolean("use_dynamic_color", enabled)

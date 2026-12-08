@@ -18,6 +18,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.core.content.FileProvider
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -44,18 +45,21 @@ internal fun WearBugreportPage(onBack: () -> Unit) {
         busy = true
         result = null
         scope.launch {
-            runCatching { block() }.onFailure { result = failed }
-            busy = false
+            try {
+                block()
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                result = error.message?.let { "$failed: $it" } ?: failed
+            } finally {
+                busy = false
+            }
         }
     }
     val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/gzip")) { uri: Uri? ->
         if (uri != null) {
             run {
-                withContext(Dispatchers.IO) {
-                    checkNotNull(context.contentResolver.openOutputStream(uri)).use { output ->
-                        generateBugreport().inputStream().use { it.copyTo(output) }
-                    }
-                }
+                generateBugreport.exportTo(uri)
                 result = saved
             }
         }

@@ -69,6 +69,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.Velocity
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import androidx.core.graphics.createBitmap
 import androidx.core.graphics.drawable.toBitmap
@@ -78,6 +79,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import coil.compose.AsyncImagePainter
 import coil.compose.rememberAsyncImagePainter
 import coil.request.ImageRequest
+import com.materialkolor.PaletteStyle
 import com.materialkolor.dynamicColorScheme
 import java.io.File
 import java.io.FileOutputStream
@@ -90,6 +92,8 @@ import kotlinx.coroutines.withContext
 import org.bakasu.bakasu.data.AppSettingsRepository
 import org.bakasu.bakasu.data.theme.MonetCompatColorSource
 import org.bakasu.bakasu.data.theme.ThemeRepository
+import org.bakasu.bakasu.ui.component.markdown.DocumentPalette
+import org.bakasu.bakasu.ui.component.markdown.LocalDocumentPalette
 import org.bakasu.bakasu.ui.overscroll.StretchOverscrollCompensationState
 import org.bakasu.bakasu.ui.util.LocalBackgroundBlurAnchor
 import org.bakasu.bakasu.ui.util.LocalBackgroundBlurProvided
@@ -160,6 +164,15 @@ fun KernelSUTheme(
     CompositionLocalProvider(
         LocalDensity provides density,
         LocalBackgroundRenderState provides backgroundRenderState,
+        LocalDocumentPalette provides DocumentPalette(
+            TextStyle(color = colorScheme.onSurface, fontSize = 15.sp, lineHeight = 23.sp),
+            colorScheme.onSurfaceVariant,
+            colorScheme.primary,
+            colorScheme.outlineVariant,
+            colorScheme.surfaceContainerHigh,
+            colorScheme.surfaceContainerLow,
+            resolvedDarkTheme,
+        ),
     ) {
         MaterialExpressiveTheme(
             colorScheme = colorScheme,
@@ -1852,7 +1865,7 @@ private fun createColorScheme(
     return dynamicColorScheme(
         seedColor = Color(seedColor),
         isDark = darkTheme,
-        style = themeConfig.dynamicPaletteStyle,
+        style = PaletteStyle.valueOf(themeConfig.dynamicPaletteStyle.name),
         specVersion = themeConfig.dynamicColorSpec,
     )
 }

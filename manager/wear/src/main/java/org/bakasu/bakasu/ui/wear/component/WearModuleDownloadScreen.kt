@@ -44,7 +44,7 @@ import org.bakasu.bakasu.wear.R as WearR
 
 @Composable
 internal fun WearModuleDownloadScreen(name: String, state: ModuleDownloadUiState, fraction: () -> Float, iconUrl: String? = null, iconOrigin: String? = null) {
-    val failed = state.phase == ModuleDownloadPhase.FAILED || state.phase == ModuleDownloadPhase.VERIFY_FAILED
+    val failed = state.failed
     val reduceMotion = LocalReduceMotion.current
     val failedProgress = remember { Animatable(0f) }
     LaunchedEffect(failed, reduceMotion) {
@@ -56,7 +56,7 @@ internal fun WearModuleDownloadScreen(name: String, state: ModuleDownloadUiState
         }
     }
     val failureTitle = stringResource(R.string.download_failed_title)
-    val failureText = moduleDownloadFailureText(state)
+    val failureText = stringResource(state.failureMessage, state.asset?.name ?: name)
     Box(Modifier.fillMaxSize()) {
         ScreenScaffold(contentPadding = PaddingValues(0.dp), timeText = { Box(Modifier.testTag("module-download-clock")) { WearTimeText(forceTime = true) } }, overscrollEffect = null) {
             BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -138,16 +138,5 @@ internal fun WearModuleDownloadScreen(name: String, state: ModuleDownloadUiState
             },
             indicatorColor = if (failed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
         )
-    }
-}
-
-@Composable
-private fun moduleDownloadFailureText(state: ModuleDownloadUiState): String {
-    val verification = state.verificationFailure
-    return when {
-        verification == DownloadVerificationFailure.URL_NOT_ALLOWED -> stringResource(WearR.string.wear_download_url_blocked)
-        verification != null -> stringResource(WearR.string.wear_download_verify_failed)
-        state.phase == ModuleDownloadPhase.VERIFY_FAILED -> stringResource(WearR.string.wear_download_verify_failed)
-        else -> stringResource(R.string.download_failed_title)
     }
 }

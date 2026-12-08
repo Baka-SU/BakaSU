@@ -49,7 +49,6 @@ import org.bakasu.bakasu.ui.component.rememberCustomDialog
 import org.bakasu.bakasu.ui.util.ActivityResumeEffect
 import org.bakasu.bakasu.ui.viewmodel.WearFileEvent
 import org.bakasu.bakasu.ui.viewmodel.WearFileViewModel
-import org.bakasu.bakasu.ui.wear.WearRoute
 import org.bakasu.bakasu.ui.wear.component.WearActionButton
 import org.bakasu.bakasu.ui.wear.component.WearChip
 import org.bakasu.bakasu.ui.wear.component.WearChipEmphasis
@@ -61,11 +60,9 @@ import org.bakasu.bakasu.ui.wear.component.WearList
 import org.bakasu.bakasu.ui.wear.component.WearLoadFailureContent
 import org.bakasu.bakasu.ui.wear.component.WearPageHeader
 import org.bakasu.bakasu.ui.wear.component.WearScaledItem
-import org.bakasu.bakasu.ui.wear.component.WearSubNavigation
-import org.bakasu.bakasu.ui.wear.component.WearTextInputPage
+import org.bakasu.bakasu.ui.wear.component.settings.WearSettingsTextFieldWidget
 import org.bakasu.bakasu.ui.wear.component.wearDialogContentPadding
 import org.bakasu.bakasu.ui.wear.component.wearGroupGap
-import org.bakasu.bakasu.ui.wear.rememberWearNavigator
 import org.bakasu.bakasu.wear.R as WearR
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -91,7 +88,6 @@ internal fun WearFilePage(
             if (event is WearFileEvent.Picked) onPicked(event.uri.toUri())
         }
     }
-    val navigator = rememberWearNavigator(onExit = onBack, initialRoute = WearRoute.FilePicker)
     // The last directory or file operation, so a failure can be retried as it was requested.
     var lastOperation by remember { mutableStateOf<(() -> Unit)?>(null) }
     fun perform(operation: () -> Unit) {
@@ -192,87 +188,77 @@ internal fun WearFilePage(
     }
     val failedText = stringResource(R.string.operation_failed)
     WearFeedbackEffect(failedText.takeIf { permissionFailed }) { permissionFailed = false }
-    WearSubNavigation(navigator) { route ->
-        if (route == WearRoute.FileName) {
-            WearTextInputPage(stringResource(WearR.string.wear_file_name), state.name) {
-                viewModel.setName(it)
-                navigator.back()
-            }
-        } else {
-            val directory = state.directory
-            WearList(
-                isLoading = state.loading || directory == null && !state.failed,
-                onBack = onBack,
-                onConfirm = if (saving && directory?.writable == true) ({ perform { viewModel.create() } }) else null,
-            ) { spec ->
-                item { WearPageHeader(spec, stringResource(WearR.string.wear_picker_mode)) }
-                directory?.let {
-                    item {
-                        WearScaledItem(spec) {
-                            Text(
-                                it.path,
-                                modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
-                                style = MaterialTheme.typography.bodyExtraSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                textAlign = TextAlign.Center,
-                                maxLines = 2,
-                                overflow = TextOverflow.StartEllipsis,
-                            )
-                        }
-                    }
-                }
-                directory?.parent?.let { parent ->
-                    item {
-                        WearChip(
-                            spec,
-                            stringResource(WearR.string.wear_parent_directory),
-                            icon = Icons.Rounded.SubdirectoryArrowLeft,
-                            emphasis = WearChipEmphasis.HIGH,
-                            onClick = { perform { viewModel.load(parent, mimeTypes, saving) } },
-                        )
-                    }
-                }
-                if (directory != null && directory.entries.isEmpty()) {
-                    item {
-                        WearEmptyState(spec, Icons.Rounded.FolderOff, stringResource(WearR.string.wear_directory_empty))
-                    }
-                }
-                items(directory?.entries.orEmpty(), key = { it.path }) { entry ->
-                    val mimeType = wearFileMimeType(entry.name)
-                    WearActionButton(
-                        spec,
-                        icon = when {
-                            entry.directory -> Icons.Rounded.Folder
-                            matchesMimeType(mimeType, listOf("image/*")) -> Icons.Rounded.Image
-                            mimeType == "application/zip" -> Icons.Rounded.FolderZip
-                            else -> Icons.Rounded.FilePresent
-                        },
-                        label = entry.name,
-                        onClick = {
-                            perform { if (entry.directory) viewModel.load(entry.path, mimeTypes, saving) else viewModel.select(entry.path) }
-                        },
-                        secondaryText = if (entry.directory) null else Formatter.formatShortFileSize(context, entry.size),
-                        colors = ButtonDefaults.filledTonalButtonColors(),
+    val directory = state.directory
+    WearList(
+        isLoading = state.loading || directory == null && !state.failed,
+        onBack = onBack,
+        onConfirm = if (saving && directory?.writable == true) ({ perform { viewModel.create() } }) else null,
+    ) { spec ->
+        item { WearPageHeader(spec, stringResource(WearR.string.wear_picker_mode)) }
+        directory?.let {
+            item {
+                WearScaledItem(spec) {
+                    Text(
+                        it.path,
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
+                        style = MaterialTheme.typography.bodyExtraSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
+                        maxLines = 2,
+                        overflow = TextOverflow.StartEllipsis,
                     )
                 }
-                if (saving) {
-                    wearGroupGap("save-gap")
-                    if (directory?.writable == false) {
-                        item {
-                            WearLoadFailureContent(spec, title = stringResource(WearR.string.wear_directory_save_failed))
-                        }
-                    }
-                    item {
-                        WearActionButton(
-                            spec,
-                            Icons.Rounded.DriveFileRenameOutline,
-                            state.name,
-                            { navigator.open(WearRoute.FileName) },
-                            secondaryText = stringResource(WearR.string.wear_file_name),
-                            colors = ButtonDefaults.filledTonalButtonColors(),
-                        )
-                    }
+            }
+        }
+        directory?.parent?.let { parent ->
+            item {
+                WearChip(
+                    spec,
+                    stringResource(WearR.string.wear_parent_directory),
+                    icon = Icons.Rounded.SubdirectoryArrowLeft,
+                    emphasis = WearChipEmphasis.HIGH,
+                    onClick = { perform { viewModel.load(parent, mimeTypes, saving) } },
+                )
+            }
+        }
+        if (directory != null && directory.entries.isEmpty()) {
+            item {
+                WearEmptyState(spec, Icons.Rounded.FolderOff, stringResource(WearR.string.wear_directory_empty))
+            }
+        }
+        items(directory?.entries.orEmpty(), key = { it.path }) { entry ->
+            val mimeType = wearFileMimeType(entry.name)
+            WearActionButton(
+                spec,
+                icon = when {
+                    entry.directory -> Icons.Rounded.Folder
+                    matchesMimeType(mimeType, listOf("image/*")) -> Icons.Rounded.Image
+                    mimeType == "application/zip" -> Icons.Rounded.FolderZip
+                    else -> Icons.Rounded.FilePresent
+                },
+                label = entry.name,
+                onClick = {
+                    perform { if (entry.directory) viewModel.load(entry.path, mimeTypes, saving) else viewModel.select(entry.path) }
+                },
+                secondaryText = if (entry.directory) null else Formatter.formatShortFileSize(context, entry.size),
+                colors = ButtonDefaults.filledTonalButtonColors(),
+            )
+        }
+        if (saving) {
+            wearGroupGap("save-gap")
+            if (directory?.writable == false) {
+                item {
+                    WearLoadFailureContent(spec, title = stringResource(WearR.string.wear_directory_save_failed))
                 }
+            }
+            item {
+                WearSettingsTextFieldWidget(
+                    spec,
+                    stringResource(WearR.string.wear_file_name),
+                    state.name,
+                    viewModel::setName,
+                    icon = Icons.Rounded.DriveFileRenameOutline,
+                )
             }
         }
     }

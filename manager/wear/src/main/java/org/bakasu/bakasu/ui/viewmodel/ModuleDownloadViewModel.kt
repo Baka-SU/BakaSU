@@ -18,23 +18,6 @@ import org.bakasu.bakasu.domain.model.ModuleReleaseAsset
 import org.bakasu.bakasu.domain.usecase.EnqueueDownloadUseCase
 import org.bakasu.bakasu.domain.usecase.ObserveDownloadUseCase
 
-enum class ModuleDownloadPhase { DOWNLOADING, FAILED, VERIFY_FAILED, COMPLETED }
-
-/** A null [phase] means no download; [resultUri] is set once the service finishes the download. */
-data class ModuleDownloadUiState(
-    val asset: ModuleReleaseAsset? = null,
-    val phase: ModuleDownloadPhase? = null,
-    val downloadedBytes: Long = 0L,
-    /** The size the server announced, or -1 when it is unknown. */
-    val totalBytes: Long = -1L,
-    val resultUri: String? = null,
-    val verificationFailure: DownloadVerificationFailure? = null,
-) {
-    /** Download progress from 0 to 1, or null when the total size is not positive. */
-    val fraction: Float?
-        get() = if (totalBytes > 0L) (downloadedBytes.toFloat() / totalBytes).coerceIn(0f, 1f) else null
-}
-
 /** Observes a service-owned download; leaving its route does not cancel the transfer. */
 class ModuleDownloadViewModel(
     private val enqueue: EnqueueDownloadUseCase,
@@ -57,26 +40,11 @@ class ModuleDownloadViewModel(
             try {
                 // The service keeps enforcing published integrity even after this page closes.
                 val id = enqueue(asset.downloadUrl, asset.name, asset.expected, module)
-                val result = observe(id)
-                    .onEach { download ->
-                        if (download != null) {
-                            mutableState.update {
-                                it.copy(
-                                    downloadedBytes = download.downloadedBytes,
-                                    totalBytes = if (download.status == DownloadStatus.PENDING && download.totalBytes <= 0L) it.totalBytes else download.totalBytes,
-                                    verificationFailure = download.verificationFailure,
-                                )
-                            }
-                        }
-                    }
-                    .first { it == null || it.status == DownloadStatus.COMPLETED || it.status == DownloadStatus.FAILED }
-                if (result?.status != DownloadStatus.COMPLETED || result.resultUri == null) {
-                    mutableState.update {
-                        it.copy(phase = result?.verificationFailure?.let { ModuleDownloadPhase.VERIFY_FAILED } ?: ModuleDownloadPhase.FAILED)
-                    }
-                    return@launch
+                observe(id).first { task ->
+                    val progress = mutableState.value.withDownload(task)
+                    mutableState.value = progress
+                    progress.phase != ModuleDownloadPhase.DOWNLOADING
                 }
-                mutableState.update { it.copy(phase = ModuleDownloadPhase.COMPLETED, resultUri = result.resultUri) }
             } catch (error: CancellationException) {
                 throw error
             } catch (_: Exception) {

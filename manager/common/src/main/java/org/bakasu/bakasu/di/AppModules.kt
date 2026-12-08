@@ -54,8 +54,6 @@ import org.bakasu.bakasu.data.susfs.SuSFSRepository
 import org.bakasu.bakasu.data.system.HomeRuntimeRepository
 import org.bakasu.bakasu.data.system.HomeStateRepository
 import org.bakasu.bakasu.data.text.HanziToPinyin
-import org.bakasu.bakasu.data.theme.MonetCompatColorSource
-import org.bakasu.bakasu.data.theme.ThemeRepository
 import org.bakasu.bakasu.data.update.ManagerUpdateRepository
 import org.bakasu.bakasu.data.webui.CompanionBridgeRepository
 import org.bakasu.bakasu.data.webui.WebUiRepository
@@ -176,11 +174,7 @@ import org.bakasu.bakasu.domain.usecase.UpdateCachedModuleEnabledUseCase
 import org.bakasu.bakasu.domain.usecase.UpdatePlatformSettingUseCase
 import org.bakasu.bakasu.domain.usecase.ValidateSepolicyUseCase
 import org.bakasu.bakasu.ui.component.ZipFileDetector
-import org.bakasu.bakasu.ui.theme.BackgroundManager
-import org.bakasu.bakasu.ui.theme.CardConfig
-import org.bakasu.bakasu.ui.theme.ThemeConfig
 import org.bakasu.bakasu.ui.viewmodel.AppProfileViewModel
-import org.bakasu.bakasu.ui.viewmodel.CompanionBridgeViewModel
 import org.bakasu.bakasu.ui.viewmodel.DynamicManagerViewModel
 import org.bakasu.bakasu.ui.viewmodel.ExecuteModuleActionViewModel
 import org.bakasu.bakasu.ui.viewmodel.FlashViewModel
@@ -304,18 +298,10 @@ val repositoryModule = module {
     singleOf(::ProfileTemplateRepository)
     singleOf(::SuSFSConfigHelper)
     singleOf(::SuSFSRepository)
-    singleOf(::MonetCompatColorSource)
-    singleOf(::ThemeRepository)
     single { CompanionBridgeRepository(androidApplication(), get(), get(applicationScopeQualifier)) }
-    single {
-        val themeRepository = get<ThemeRepository>()
-        ThemeConfig(themeRepository::defaultSeedColor)
-    }
-    singleOf(::CardConfig)
-    singleOf(::BackgroundManager)
     singleOf(::LocaleHelper)
     singleOf(::LocaleRepository)
-    singleOf(::SettingsPlatformRepository)
+    single { SettingsPlatformRepository(androidApplication(), get(), get(), get(), getOrNull(), get(), get()) }
     singleOf(::ShortcutRepository)
     singleOf(::MonetColorsProvider)
     singleOf(::ZipFileDetector)
@@ -482,7 +468,6 @@ val viewModelModule = module {
     viewModelOf(::DynamicManagerViewModel)
     viewModelOf(::FlashViewModel)
     viewModelOf(::UmountManagerScreenViewModel)
-    viewModelOf(::CompanionBridgeViewModel)
     viewModel { parameters ->
         ExecuteModuleActionViewModel(
             moduleId = parameters[0],

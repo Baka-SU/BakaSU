@@ -1,6 +1,5 @@
 package org.bakasu.bakasu.domain.model
 
-import com.materialkolor.PaletteStyle
 import com.materialkolor.dynamiccolor.ColorSpec
 import java.util.Locale
 
@@ -9,6 +8,19 @@ val supportedAppLocales = listOf(
     "id", "it", "he", "ja", "kn", "ko", "lt", "lv", "mr", "ms", "nl", "pl", "pt", "pt-BR", "ro", "ru", "sl", "sr",
     "te", "th", "tk", "tr", "uk", "vi", "zh-CN", "zh-HK", "zh-TW",
 ).map(Locale::forLanguageTag)
+
+// Names are persisted in dynamic_palette_style; declaration order is the settings order.
+enum class PaletteStyle {
+    TonalSpot,
+    Neutral,
+    Vibrant,
+    Expressive,
+    Rainbow,
+    FruitSalad,
+    Monochrome,
+    Fidelity,
+    Content,
+}
 
 data class SettingsPlatformSnapshot(
     val dpi: Int = 0,
@@ -57,12 +69,15 @@ sealed interface AppearanceSetting {
     data class DynamicColor(val enabled: Boolean) : AppearanceSetting
     data class DynamicColorSpec(val spec: ColorSpec.SpecVersion) : AppearanceSetting
     data class DynamicPaletteStyle(val style: PaletteStyle) : AppearanceSetting
-    data class CustomBackground(val uri: String) : AppearanceSetting
-    data object RemoveCustomBackground : AppearanceSetting
-    data class CardAlpha(val value: Float) : AppearanceSetting
-    data class BackgroundDim(val value: Float) : AppearanceSetting
-    data class FlashCardBackground(val enabled: Boolean) : AppearanceSetting
-    data object SaveCardConfig : AppearanceSetting
+    data class HighContrast(val enabled: Boolean) : AppearanceSetting
+
+    sealed interface Card : AppearanceSetting
+    data class CustomBackground(val uri: String) : Card
+    data object RemoveCustomBackground : Card
+    data class CardAlpha(val value: Float) : Card
+    data class BackgroundDim(val value: Float) : Card
+    data class FlashCardBackground(val enabled: Boolean) : Card
+    data object SaveCardConfig : Card
 }
 
 private val spec2025IncompatiblePaletteStyles = setOf(

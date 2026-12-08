@@ -21,3 +21,9 @@ data class AppProfile(
 ) : java.io.Serializable
 
 fun isSELinuxDomainValid(value: String): Boolean = value.matches(Regex("^[a-z_]+:[a-z0-9_]+:[a-z0-9_]+(:[a-z0-9_]+)?$"))
+
+fun parseProfileId(input: String): Int? {
+    if (input.isEmpty()) return 0
+    if (!input.all(Char::isDigit)) return null
+    return input.toIntOrNull()
+}
