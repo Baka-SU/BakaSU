@@ -3,9 +3,11 @@
 #include "../syscall_hook.h"
 
 #include <linux/kallsyms.h>
+#include <linux/module.h>
 #include <linux/mutex.h>
 #include <linux/nospec.h>
 #include <asm/cacheflush.h>
+#include "core/unload.h"
 #include "infra/symbol_resolver.h"
 #include "../patch_memory.h"
 #include "arch.h"
@@ -118,7 +120,10 @@ void ksu_syscall_table_unhook(int nr)
 
     for (i = 0; i < hooked_count; i++) {
         if (hooked_entries[i].nr == nr) {
-            patch_syscall_table(nr, hooked_entries[i].orig);
+            if (patch_syscall_table(nr, hooked_entries[i].orig)) {
+                mutex_unlock(&hooked_entries_lock);
+                return;
+            }
             // Remove entry by swapping with last
             hooked_entries[i] = hooked_entries[--hooked_count];
             mutex_unlock(&hooked_entries_lock);
@@ -159,7 +164,7 @@ static int ksu_find_ni_syscall_slots(int *out_slots, int max_slots)
 // Unified dispatcher: reads original NR from orig_ax, dispatches to handler.
 // Validates that orig_ax matches our dispatcher slot (i.e. we redirected it),
 // otherwise it's a spurious call — return -ENOSYS.
-static long __nocfi ksu_syscall_dispatcher(const struct pt_regs *regs)
+static long __nocfi ksu_dispatch_syscall(const struct pt_regs *regs)
 {
     if (regs->orig_ax != ksu_dispatcher_nr)
         return -ENOSYS;
@@ -181,6 +186,15 @@ static long __nocfi ksu_syscall_dispatcher(const struct pt_regs *regs)
     }
 
     return -ENOSYS;
+}
+
+static long ksu_syscall_dispatcher(const struct pt_regs *regs)
+{
+    int idx = ksu_unload_callback_enter();
+    long ret = ksu_dispatch_syscall(regs);
+
+    ksu_unload_callback_exit(idx);
+    return ret;
 }
 
 // Register a handler into the dispatcher's routing table.
@@ -222,10 +236,7 @@ bool ksu_has_syscall_hook(int nr)
 static void *x64_sys_call_patch_addr;
 static char x64_sys_call_patch_orig_insn[14];
 
-static long my_x64_sys_call(const struct pt_regs *regs, unsigned int nr)
-{
-    return ksu_syscall_table[nr](regs);
-}
+extern long ksu_x86_sys_call(const struct pt_regs *regs, unsigned int nr);
 
 // Kernels without x64_sys_call may also miss this commit (both landed in 6.9
 // and were backported to GKI branches later), e.g. avd 13-5.15 and
@@ -235,12 +246,13 @@ static long my_x64_sys_call(const struct pt_regs *regs, unsigned int nr)
 // Patch the whole do_syscall_64 instead when x64_sys_call is not available.
 // Limited to < 6.7: since 6.7 do_syscall_64 returns bool (SYSRET vs IRET),
 // which this replacement does not implement.
-#if LINUX_VERSION_CODE < KERNEL_VERSION(6, 7, 0)
+#if LINUX_VERSION_CODE < KERNEL_VERSION(6, 7, 0) && !defined(CONFIG_X86_X32_ABI)
 static void *do_syscall_64_patch_addr;
 static char do_syscall_64_orig_insn[14];
 
 static long (*syscall_enter_from_user_mode_fn)(struct pt_regs *regs, long syscall);
-static void (*syscall_exit_to_user_mode_fn)(struct pt_regs *regs);
+void (*ksu_x86_finish_syscall)(struct pt_regs *regs);
+extern void ksu_x86_do_syscall_64(void);
 
 static __always_inline bool my_do_syscall_x64(struct pt_regs *regs, int nr)
 {
@@ -258,7 +270,7 @@ static __always_inline bool my_do_syscall_x64(struct pt_regs *regs, int nr)
     return false;
 }
 
-static void __nocfi my_do_syscall_64(struct pt_regs *regs, int nr)
+struct pt_regs *__nocfi notrace ksu_x86_dispatch_legacy(struct pt_regs *regs, int nr)
 {
     nr = syscall_enter_from_user_mode_fn(regs, nr);
     // Pick up the tracepoint's nr rewrite unless the syscall is skipped (-1, e.g. seccomp)
@@ -272,7 +284,7 @@ static void __nocfi my_do_syscall_64(struct pt_regs *regs, int nr)
         regs->ax = -ENOSYS;
     }
 
-    syscall_exit_to_user_mode_fn(regs);
+    return regs;
 }
 #endif
 #endif
@@ -324,19 +336,25 @@ void __init __nocfi ksu_syscall_hook_init(void)
         return;
 
 #ifdef CONFIG_KSU_X86_PATCH_SYSCALL_DISPATCHER
-    patch_abs_jump("x64_sys_call", &x64_sys_call_patch_addr, my_x64_sys_call, x64_sys_call_patch_orig_insn);
+    patch_abs_jump("x64_sys_call", &x64_sys_call_patch_addr, ksu_x86_sys_call, x64_sys_call_patch_orig_insn);
 #if LINUX_VERSION_CODE < KERNEL_VERSION(6, 7, 0) && !defined(CONFIG_X86_X32_ABI)
     // Before 5.16 always patch do_syscall_64 as well: such a kernel may have
     // x64_sys_call backported without fb13b11d.
     if (LINUX_VERSION_CODE < KERNEL_VERSION(5, 16, 0) || !x64_sys_call_patch_addr) {
         syscall_enter_from_user_mode_fn =
             (typeof(syscall_enter_from_user_mode_fn))find_kernel_symbol_exact("syscall_enter_from_user_mode");
-        syscall_exit_to_user_mode_fn =
-            (typeof(syscall_exit_to_user_mode_fn))find_kernel_symbol_exact("syscall_exit_to_user_mode");
+        ksu_x86_finish_syscall =
+            (typeof(ksu_x86_finish_syscall))ksu_resolve_symbol_for_functable_hook("syscall_exit_to_user_mode");
         pr_info("syscall_enter_from_user_mode: 0x%lx, syscall_exit_to_user_mode: 0x%lx\n",
-                (unsigned long)syscall_enter_from_user_mode_fn, (unsigned long)syscall_exit_to_user_mode_fn);
-        if (syscall_enter_from_user_mode_fn && syscall_exit_to_user_mode_fn) {
-            patch_abs_jump("do_syscall_64", &do_syscall_64_patch_addr, my_do_syscall_64, do_syscall_64_orig_insn);
+                (unsigned long)syscall_enter_from_user_mode_fn, (unsigned long)ksu_x86_finish_syscall);
+        if (syscall_enter_from_user_mode_fn && ksu_x86_finish_syscall) {
+            patch_abs_jump("do_syscall_64", &do_syscall_64_patch_addr, ksu_x86_do_syscall_64, do_syscall_64_orig_insn);
+#if defined(CONFIG_MODULES) && defined(MODULE) && defined(CONFIG_MODULE_UNLOAD)
+            if (do_syscall_64_patch_addr && ksu_unloadable) {
+                pr_warn("x86_64 legacy do_syscall_64 patch does not support direct rmmod; pinning module\n");
+                __module_get(THIS_MODULE);
+            }
+#endif
         }
     }
 #endif
@@ -353,54 +371,59 @@ void __init __nocfi ksu_syscall_hook_init(void)
     pr_info("dispatcher installed at slot %d\n", ksu_dispatcher_nr);
 }
 
-void __exit ksu_syscall_hook_exit(void)
+#ifdef CONFIG_KSU_X86_PATCH_SYSCALL_DISPATCHER
+static int restore_dispatcher_text(void **addr, char *original, size_t len)
 {
+    int ret;
+
+    if (!*addr)
+        return 0;
+    ret = ksu_patch_text(*addr, original, len, KSU_PATCH_TEXT_FLUSH_ICACHE);
+    if (!ret)
+        *addr = NULL;
+    return ret;
+}
+#endif
+
+int ksu_syscall_hook_quiesce(void)
+{
+    int ret = 0;
     int i;
 
 #ifdef CONFIG_KSU_X86_PATCH_SYSCALL_DISPATCHER
-    int ret;
-    if (x64_sys_call_patch_addr) {
-        ret = ksu_patch_text((void *)x64_sys_call_patch_addr, x64_sys_call_patch_orig_insn,
-                             sizeof(x64_sys_call_patch_orig_insn), KSU_PATCH_TEXT_FLUSH_ICACHE);
-        if (ret) {
-            pr_err("restore x64_sys_call err: %d\n", ret);
-        }
-    }
+    ret = restore_dispatcher_text(&x64_sys_call_patch_addr, x64_sys_call_patch_orig_insn,
+                                  sizeof(x64_sys_call_patch_orig_insn));
+    if (ret)
+        return ret;
 
 #if LINUX_VERSION_CODE < KERNEL_VERSION(6, 7, 0) && !defined(CONFIG_X86_X32_ABI)
     if (do_syscall_64_patch_addr) {
-        ret = ksu_patch_text((void *)do_syscall_64_patch_addr, do_syscall_64_orig_insn, sizeof(do_syscall_64_orig_insn),
-                             KSU_PATCH_TEXT_FLUSH_ICACHE);
-        if (ret) {
-            pr_err("restore x64_sys_call err: %d\n", ret);
-        }
+        ret = restore_dispatcher_text(&do_syscall_64_patch_addr, do_syscall_64_orig_insn,
+                                      sizeof(do_syscall_64_orig_insn));
+        if (ret)
+            return ret;
+        ksu_unload_wait_for_tasks();
     }
 #endif
 #endif
 
-    if (!ksu_syscall_table)
-        goto clear_state;
-
-    // First, restore all patched syscall table entries while the dispatcher
-    // and hook table are still intact, so in-flight syscalls see valid state.
     mutex_lock(&hooked_entries_lock);
-    for (i = 0; i < hooked_count; i++) {
-        int nr = hooked_entries[i].nr;
-        sys_call_ptr_t orig = hooked_entries[i].orig;
+    for (i = hooked_count - 1; i >= 0; i--) {
+        struct syscall_hook_entry *entry = &hooked_entries[i];
 
-        pr_info("restore syscall %d to 0x%lx\n", nr, (unsigned long)orig);
-        if (ksu_patch_text(&ksu_syscall_table[nr], &orig, sizeof(orig), KSU_PATCH_TEXT_FLUSH_DCACHE)) {
-            pr_err("restore syscall %d failed\n", nr);
-        }
+        if (patch_syscall_table(entry->nr, entry->orig))
+            ret = -EIO;
+        else
+            *entry = hooked_entries[--hooked_count];
     }
-    hooked_count = 0;
     mutex_unlock(&hooked_entries_lock);
+    return ret;
+}
 
-clear_state:
-    // Now that the syscall table is restored, clear internal state.
-    // At this point the tracepoint is already unregistered and synchronized
-    // (done by ksu_syscall_hook_manager_exit before calling us), so no new
-    // dispatches will occur.
+void __exit ksu_syscall_hook_exit(void)
+{
+    ksu_syscall_hook_quiesce();
+
     memset(syscall_hooks, 0, sizeof(syscall_hooks));
     ksu_dispatcher_nr = -1;
 

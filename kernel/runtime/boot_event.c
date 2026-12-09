@@ -84,7 +84,7 @@ void on_module_mounted(void)
 
 void on_boot_completed(void)
 {
-    ksu_boot_completed = true;
+    WRITE_ONCE(ksu_boot_completed, true);
     pr_info("on_boot_completed!\n");
     track_throne(TRACK_THRONE_PRUNE_ONLY);
     ksu_selinux_hide_drop_backup_if_unused();

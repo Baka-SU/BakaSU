@@ -232,21 +232,20 @@ fn build_mkbootfs(out_directory: &Path) {
         PathBuf::from(env::var_os("CARGO_MANIFEST_DIR").expect("CARGO_MANIFEST_DIR not set"));
     let (clang_target, asset_subdirectory) = match target.as_str() {
         "aarch64-linux-android" => (
-            format!("aarch64-linux-android{API_LEVEL}"),
+            Some(format!("aarch64-linux-android{API_LEVEL}")),
             Path::new("bin/aarch64"),
         ),
         "armv7-linux-androideabi" => (
-            format!("armv7a-linux-androideabi{API_LEVEL}"),
+            Some(format!("armv7a-linux-androideabi{API_LEVEL}")),
             Path::new("bin/arm"),
         ),
         "x86_64-linux-android" => (
-            format!("x86_64-linux-android{API_LEVEL}"),
+            Some(format!("x86_64-linux-android{API_LEVEL}")),
             Path::new("bin/x86_64"),
         ),
-        "riscv64-linux-android" => (
-            "riscv64-linux-android35".to_string(),
-            Path::new("bin/riscv"),
-        ),
+        // RISC-V SDK levels vary between NDK releases. Use the level selected
+        // by the configured NDK compiler wrapper, just as the Rust linker does.
+        "riscv64-linux-android" => (None, Path::new("bin/riscv64")),
         _ => panic!("mkbootfs is not configured for Android target {target}"),
     };
 
@@ -269,7 +268,6 @@ fn build_mkbootfs(out_directory: &Path) {
         .opt_level_str("z")
         .define("_FILE_OFFSET_BITS", "64")
         .define("_FORTIFY_SOURCE", "2")
-        .flag(format!("--target={clang_target}"))
         .flags([
             "-fPIE",
             "-fstack-protector-strong",
@@ -282,6 +280,11 @@ fn build_mkbootfs(out_directory: &Path) {
         .warnings(true)
         .extra_warnings(true)
         .warnings_into_errors(true);
+    if let Some(clang_target) = &clang_target {
+        build.flag(format!("--target={clang_target}"));
+    } else {
+        build.no_default_flags(true).flag("-Oz");
+    }
     let compiler = build.get_compiler();
     if !compiler.is_like_clang() {
         panic!(
@@ -312,8 +315,10 @@ fn build_mkbootfs(out_directory: &Path) {
         .cpp(true)
         .target(&target)
         .cargo_metadata(false)
-        .no_default_flags(true)
-        .flag(format!("--target={clang_target}"));
+        .no_default_flags(true);
+    if let Some(clang_target) = &clang_target {
+        linker.flag(format!("--target={clang_target}"));
+    }
     let mut command = linker.get_compiler().to_command();
     command
         .arg(&archive)

@@ -44,7 +44,12 @@ fn dump_process_info(label: &str) {
     );
 }
 
-pub fn run(package_name: &String, kmi: Option<String>, allow_shell: bool) -> Result<()> {
+pub fn run(
+    package_name: &String,
+    kmi: Option<String>,
+    allow_shell: bool,
+    unloadable: bool,
+) -> Result<()> {
     utils::daemonize(false)?;
     info!("late-load command triggered!");
     dump_process_info("late-load start");
@@ -68,10 +73,11 @@ pub fn run(package_name: &String, kmi: Option<String>, allow_shell: bool) -> Res
         // 4. Load kernelsu.ko from memory with manual relocation
         info!("Loading kernelsu.ko for KMI {kmi}...");
         // bundled flag is meaningless in jailbreak mode since we can't flash boot to update it.
-        let params = if allow_shell {
-            cstr!("allow_shell=1")
-        } else {
-            cstr!("")
+        let params = match (allow_shell, unloadable) {
+            (true, true) => cstr!("allow_shell=1 unloadable=1"),
+            (true, false) => cstr!("allow_shell=1"),
+            (false, true) => cstr!("unloadable=1"),
+            (false, false) => cstr!(""),
         };
         ksuinit::load_module(&ko_data, params).context("Failed to load kernelsu.ko")?;
         info!("kernelsu.ko loaded successfully!");

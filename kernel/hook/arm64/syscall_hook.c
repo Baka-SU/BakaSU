@@ -8,6 +8,7 @@
 #include <linux/compat.h>
 #include <asm/cacheflush.h>
 #include "infra/symbol_resolver.h"
+#include "core/unload.h"
 #include "../patch_memory.h"
 #include "arch.h"
 #include "klog.h" // IWYU pragma: keep
@@ -195,7 +196,10 @@ void ksu_syscall_table_unhook(int nr)
 
     for (i = 0; i < hooked_count; i++) {
         if (hooked_entries[i].nr == nr) {
-            patch_syscall_table(nr, hooked_entries[i].orig);
+            if (patch_syscall_table(nr, hooked_entries[i].orig)) {
+                mutex_unlock(&hooked_entries_lock);
+                return;
+            }
             // Remove entry by swapping with last
             hooked_entries[i] = hooked_entries[--hooked_count];
             mutex_unlock(&hooked_entries_lock);
@@ -224,7 +228,10 @@ void ksu_compat_syscall_table_unhook(int nr)
 
     for (i = 0; i < compat_hooked_count; i++) {
         if (hooked_compat_entries[i].nr == nr) {
-            patch_compat_syscall_table(nr, hooked_compat_entries[i].orig);
+            if (patch_compat_syscall_table(nr, hooked_compat_entries[i].orig)) {
+                mutex_unlock(&hooked_entries_lock);
+                return;
+            }
             // Remove entry by swapping with last
             hooked_compat_entries[i] = hooked_compat_entries[--compat_hooked_count];
             mutex_unlock(&hooked_entries_lock);
@@ -294,7 +301,7 @@ static int __init ksu_compat_find_ni_syscall_slots(int *out_slots, int max_slots
 // read it from arm32 r7 (pt_regs.regs[7]).
 // Validates that syscallno matches our dispatcher slot (i.e. we redirected it),
 // otherwise it's a spurious call — return -ENOSYS.
-static long __nocfi ksu_syscall_dispatcher(const struct pt_regs *regs)
+static long __nocfi ksu_dispatch_syscall(const struct pt_regs *regs)
 {
     int orig_nr;
 
@@ -346,6 +353,15 @@ compat:
 #else
     return -ENOSYS;
 #endif
+}
+
+static long __nocfi ksu_syscall_dispatcher(const struct pt_regs *regs)
+{
+    int idx = ksu_unload_callback_enter();
+    long ret = ksu_dispatch_syscall(regs);
+
+    ksu_unload_callback_exit(idx);
+    return ret;
 }
 
 // Register a handler into the dispatcher's routing table.
@@ -470,49 +486,39 @@ init_compat_dispatcher:
 #endif
 }
 
-void __exit ksu_syscall_hook_exit(void)
+int ksu_syscall_hook_quiesce(void)
 {
+    int ret = 0;
     int i;
 
-    if (!ksu_syscall_table)
-        goto reset_compat_syscall;
-
-    // First, restore all patched syscall table entries while the dispatcher
-    // and hook table are still intact, so in-flight syscalls see valid state.
     mutex_lock(&hooked_entries_lock);
-    for (i = 0; i < hooked_count; i++) {
-        int nr = hooked_entries[i].nr;
-        syscall_fn_t orig = hooked_entries[i].orig;
+    for (i = hooked_count - 1; i >= 0; i--) {
+        struct syscall_hook_entry *entry = &hooked_entries[i];
 
-        pr_info("restore syscall %d to 0x%lx\n", nr, (unsigned long)orig);
-        if (ksu_patch_text(&ksu_syscall_table[nr], &orig, sizeof(orig), KSU_PATCH_TEXT_FLUSH_DCACHE)) {
-            pr_err("restore syscall %d failed\n", nr);
-        }
+        if (patch_syscall_table(entry->nr, entry->orig))
+            ret = -EIO;
+        else
+            *entry = hooked_entries[--hooked_count];
     }
-    hooked_count = 0;
-    mutex_unlock(&hooked_entries_lock);
-
-reset_compat_syscall:
 #ifdef CONFIG_COMPAT
-    if (!ksu_compat_syscall_table)
-        goto clear_state;
+    for (i = compat_hooked_count - 1; i >= 0; i--) {
+        struct syscall_hook_entry *entry = &hooked_compat_entries[i];
 
-    // Second, restore all patched syscall table entries while the dispatcher for compat
-    // and hook table are still intact, so in-flight syscalls see valid state.
-    mutex_lock(&hooked_entries_lock);
-    for (i = 0; i < compat_hooked_count; i++) {
-        int nr = hooked_compat_entries[i].nr;
-        syscall_fn_t orig = hooked_compat_entries[i].orig;
-
-        pr_info("restore syscall %d to 0x%lx\n", nr, (unsigned long)orig);
-        if (ksu_patch_text(&ksu_compat_syscall_table[nr], &orig, sizeof(orig), KSU_PATCH_TEXT_FLUSH_DCACHE)) {
-            pr_err("restore compat syscall %d failed\n", nr);
-        }
+        if (patch_compat_syscall_table(entry->nr, entry->orig))
+            ret = -EIO;
+        else
+            *entry = hooked_compat_entries[--compat_hooked_count];
     }
-    compat_hooked_count = 0;
-    mutex_unlock(&hooked_entries_lock);
 #endif
-clear_state:
+    mutex_unlock(&hooked_entries_lock);
+
+    return ret;
+}
+
+void __exit ksu_syscall_hook_exit(void)
+{
+    ksu_syscall_hook_quiesce();
+
     // Now that the syscall table is restored, clear internal state.
     // At this point the tracepoint is already unregistered and synchronized
     // (done by ksu_syscall_hook_manager_exit before calling us), so no new

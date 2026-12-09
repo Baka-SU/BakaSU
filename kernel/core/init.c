@@ -24,6 +24,7 @@
 #include "runtime/ksud_boot.h"
 #include "supercall/supercall.h"
 #include "ksu.h"
+#include "core/unload.h"
 #include "infra/file_wrapper.h"
 #include "selinux/selinux.h"
 #include "selinux/sepolicy.h"
@@ -181,6 +182,8 @@ int __init kernelsu_init(void)
         pr_info("Initialized with driver version: %u, full_version: %s, ABI: x86-64, Work mode: LKM, ksu_uapi_version: %d\n", KSU_VERSION, KSU_VERSION_FULL, KERNEL_SU_UAPI_VERSION);
     #elif defined(CONFIG_ARM64)
         pr_info("Initialized with driver version: %u, full_version: %s, ABI: aarch64, Work mode: LKM, ksu_uapi_version: %d\n", KSU_VERSION, KSU_VERSION_FULL, KERNEL_SU_UAPI_VERSION);
+    #elif defined(CONFIG_RISCV) && defined(CONFIG_64BIT)
+        pr_info("Initialized with driver version: %u, full_version: %s, ABI: riscv64, Work mode: LKM, ksu_uapi_version: %d\n", KSU_VERSION, KSU_VERSION_FULL, KERNEL_SU_UAPI_VERSION);
     #else
         #error Unsupported arch!
     #endif
@@ -240,6 +243,19 @@ int __init kernelsu_init(void)
         ksu_cred = NULL;
         return ret;
     }
+    ret = ksu_app_profile_init();
+    if (ret) {
+        put_cred(ksu_cred);
+        ksu_cred = NULL;
+        return ret;
+    }
+
+    ksu_unload_init();
+#if defined(CONFIG_MODULES) && defined(MODULE) && defined(CONFIG_MODULE_UNLOAD)
+    if (!ksu_unloadable)
+        __module_get(THIS_MODULE);
+#endif
+
 #ifdef CONFIG_ARM64
     ksu_start_apatch_conflict_check();
 #endif
@@ -251,7 +267,6 @@ int __init kernelsu_init(void)
     ksu_shell_su_adb_only_init();
 
     ksu_supercalls_init();
-    ksu_app_profile_init();
 
     ksu_setuid_hook_init();
     ksu_sucompat_init();
@@ -280,7 +295,7 @@ int __init kernelsu_init(void)
         ksu_observer_init();
         ksu_file_wrapper_init();
 
-        ksu_boot_completed = true;
+        WRITE_ONCE(ksu_boot_completed, true);
         track_throne(TRACK_THRONE_FORCE_SYNCHRONOUS);
 
         ksu_feature_apply_forced();
@@ -308,7 +323,8 @@ int __init kernelsu_init(void)
 
 #ifdef MODULE
 #ifndef CONFIG_KSU_DEBUG
-    kobject_del(&THIS_MODULE->mkobj.kobj);
+    if (!ksu_unloadable)
+        kobject_del(&THIS_MODULE->mkobj.kobj);
 #endif
 #endif
     return 0;
@@ -319,17 +335,23 @@ void __exit kernelsu_exit(void)
     // Phase 1: Stop all hooks first to prevent new callbacks
     ksu_hook_exit();
     ksu_supercalls_exit();
+#ifdef CONFIG_ARM64
+    ksu_stop_apatch_conflict_check();
+#endif
 
     if (!ksu_late_loaded) {
         ksu_ksud_exit();
         ksu_preinit_exit();
     }
 
-    // Wait for any in-flight RCU readers (e.g. handler traversing allow_list)
+    ksu_observer_exit();
+    ksu_selinux_hide_quiesce();
+
+    // Wait for in-flight hooked callbacks and RCU readers to leave module code.
+    ksu_unload_drain_callbacks();
     synchronize_rcu();
 
-    // Phase 2: Now safe to release data structures
-    ksu_observer_exit();
+    // Phase 2: Release data structures.
 
     ksu_throne_tracker_exit();
 
@@ -342,6 +364,7 @@ void __exit kernelsu_exit(void)
     ksu_sulog_exit();
     ksu_feature_exit();
     ksu_module_blacklist_exit();
+    ksu_app_profile_exit();
 
     put_cred(ksu_cred);
 }

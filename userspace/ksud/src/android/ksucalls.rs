@@ -1,7 +1,12 @@
 #![allow(clippy::unreadable_literal)]
 use anyhow::{Result, bail};
 
-use std::{cell::Cell, fs, io, os::fd::RawFd, sync::OnceLock};
+use std::{
+    cell::Cell,
+    fs, io,
+    os::fd::{AsRawFd, FromRawFd, OwnedFd, RawFd},
+    sync::OnceLock,
+};
 
 use crate::{android::uapi, defs::MountInfo};
 
@@ -119,26 +124,25 @@ pub fn claim_inherited_driver_fd() -> io::Result<()> {
 
 // Get cached driver fd
 fn init_driver_fd() -> Option<RawFd> {
-    let fd = scan_driver_fd().ok().flatten();
-    if fd.is_none() {
-        let mut fd = -1;
-        with_svc_call(|| unsafe {
-            libc::syscall(
-                libc::SYS_reboot,
-                uapi::KSU_INSTALL_MAGIC1_RUST,
-                uapi::KSU_INSTALL_MAGIC2_RUST,
-                0,
-                &mut fd,
-            )
-        });
-        if take_sigsys_occurred() {
-            eprintln!("KernelSU driver install syscall was blocked by seccomp");
-            log::error!("KernelSU driver install syscall was blocked by seccomp");
-        }
-        if fd >= 0 { Some(fd) } else { None }
-    } else {
-        fd
+    scan_driver_fd().ok().flatten().or_else(request_driver_fd)
+}
+
+fn request_driver_fd() -> Option<RawFd> {
+    let mut fd = -1;
+    with_svc_call(|| unsafe {
+        libc::syscall(
+            libc::SYS_reboot,
+            uapi::KSU_INSTALL_MAGIC1_RUST,
+            uapi::KSU_INSTALL_MAGIC2_RUST,
+            0,
+            &mut fd,
+        )
+    });
+    if take_sigsys_occurred() {
+        eprintln!("KernelSU driver install syscall was blocked by seccomp");
+        log::error!("KernelSU driver install syscall was blocked by seccomp");
     }
+    (fd >= 0).then_some(fd)
 }
 
 // ioctl wrapper using libc
@@ -147,11 +151,14 @@ fn ksuctl<T>(request: u32, arg: *mut T) -> Result<i32> {
     if fd < 0 {
         bail!("could not retrieve kernelsu driver fd")
     }
-    unsafe {
-        let ret = libc::ioctl(fd as libc::c_int, request as i32, arg);
-        if ret < 0 {
-            bail!("ioctl failed: {}", io::Error::last_os_error());
-        }
+    Ok(driver_ioctl(fd, request, arg)?)
+}
+
+fn driver_ioctl<T>(fd: RawFd, request: u32, arg: *mut T) -> io::Result<i32> {
+    let ret = unsafe { libc::ioctl(fd, request as i32, arg) };
+    if ret < 0 {
+        Err(io::Error::last_os_error())
+    } else {
         Ok(ret)
     }
 }
@@ -326,8 +333,14 @@ pub fn get_wrapped_fd(fd: RawFd) -> Result<RawFd> {
 
 pub fn get_sulog_fd() -> Result<RawFd> {
     let mut cmd = uapi::ksu_get_sulog_fd_cmd { flags: 0 };
-    let result = ksuctl(uapi::KSU_IOCTL_GET_SULOG_FD, &raw mut cmd)?;
-    Ok(result)
+    // The daemon must not pin the driver between sulog sessions.
+    let fd = request_driver_fd().ok_or_else(|| io::Error::from(io::ErrorKind::NotFound))?;
+    let fd = unsafe { OwnedFd::from_raw_fd(fd) };
+    Ok(driver_ioctl(
+        fd.as_raw_fd(),
+        uapi::KSU_IOCTL_GET_SULOG_FD,
+        &raw mut cmd,
+    )?)
 }
 
 #[allow(dead_code)]

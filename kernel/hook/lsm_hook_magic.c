@@ -254,6 +254,7 @@ int ksu_lsm_hook(struct ksu_lsm_hook *hook)
         goto out_unlock;
     }
 
+    hook->original = selected_origin;
     if (ksu_lsm_hook_patch_slot(selected_slot, hook->replacement)) {
         pr_err("lsm_hook: failed to patch %s\n", hook->head_name ?: "unknown");
         ret = -EFAULT;
@@ -273,7 +274,6 @@ int ksu_lsm_hook(struct ksu_lsm_hook *hook)
 
     hook->entry = selected_entry;
     hook->scall = selected_scall;
-    hook->original = selected_origin;
     pr_info("lsm_hook: patched %s hook slot %px from %px to %px\n", hook->head_name ?: "unknown", selected_slot,
             selected_origin, hook->replacement);
 #else
@@ -365,6 +365,7 @@ int ksu_lsm_hook(struct ksu_lsm_hook *hook)
         goto out_unlock;
     }
 
+    hook->original = selected_origin;
     if (selected_origin) {
         pr_info("patch func addr\n");
         ret = ksu_lsm_hook_patch_slot(selected_slot, hook->replacement);
@@ -380,7 +381,6 @@ int ksu_lsm_hook(struct ksu_lsm_hook *hook)
     }
 
     hook->entry = selected_entry;
-    hook->original = selected_origin;
     pr_info("lsm_hook: patched %s hook slot %px from %px to %px\n", hook->head_name ?: "unknown", selected_slot,
             selected_origin, hook->replacement);
 #endif
@@ -393,9 +393,11 @@ out_unlock:
     return ret;
 }
 
-void ksu_lsm_unhook(struct ksu_lsm_hook *hook)
+int ksu_lsm_unhook(struct ksu_lsm_hook *hook)
 {
     void **slot;
+    int ret = 0;
+
     mutex_lock(&ksu_lsm_hook_lock);
 
 #if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 12, 0)
@@ -403,8 +405,7 @@ void ksu_lsm_unhook(struct ksu_lsm_hook *hook)
 #else
     if (!hook->entry) {
 #endif
-        mutex_unlock(&ksu_lsm_hook_lock);
-        return;
+        goto out_unlock;
     }
 
 #if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 12, 0)
@@ -418,18 +419,18 @@ void ksu_lsm_unhook(struct ksu_lsm_hook *hook)
         pr_info("unhook patch slot\n");
     }
 #endif
-    if (ksu_lsm_hook_patch_slot(slot, hook->original)) {
+    ret = ksu_lsm_hook_patch_slot(slot, hook->original);
+    if (ret) {
         pr_err("lsm_hook: failed to restore %s\n", hook->head_name ?: "unknown");
-        mutex_unlock(&ksu_lsm_hook_lock);
-        return;
+        goto out_unlock;
     }
 
 #if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 12, 0)
-    if (ksu_lsm_hook_update_scall(hook->scall, hook->original)) {
+    ret = ksu_lsm_hook_update_scall(hook->scall, hook->original);
+    if (ret) {
         if (ksu_lsm_hook_patch_slot(slot, hook->replacement))
             pr_err("lsm_hook: failed to reapply %s after static call restore failure\n", hook->head_name ?: "unknown");
-        mutex_unlock(&ksu_lsm_hook_lock);
-        return;
+        goto out_unlock;
     }
 #endif
 
@@ -440,7 +441,9 @@ void ksu_lsm_unhook(struct ksu_lsm_hook *hook)
 #if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 12, 0)
     hook->scall = NULL;
 #endif
+out_unlock:
     mutex_unlock(&ksu_lsm_hook_lock);
+    return ret;
 }
 
 int ksu_register_lsm_hook(struct ksu_lsm_hook *hook)

@@ -97,7 +97,9 @@ static struct kretprobe *syscall_regfunc_rp = NULL;
 static struct kretprobe *syscall_unregfunc_rp = NULL;
 #endif
 
-#ifdef CONFIG_HAVE_SYSCALL_TRACEPOINTS
+#if defined(CONFIG_HAVE_SYSCALL_TRACEPOINTS) && defined(TRACEPOINTS_ENABLED)
+static bool ksu_sys_enter_registered;
+
 // sys_enter handler: redirect hooked syscalls to the dispatcher
 static void ksu_sys_enter_handler(void *data, struct pt_regs *regs, long id)
 {
@@ -181,7 +183,7 @@ void __init ksu_syscall_hook_manager_init(void)
     ksu_register_compat_syscall_hook(ksu_get_compat_syscall_no(faccessat), ksu_hook_faccessat);
 #endif
 
-#ifdef CONFIG_HAVE_SYSCALL_TRACEPOINTS
+#if defined(CONFIG_HAVE_SYSCALL_TRACEPOINTS) && defined(TRACEPOINTS_ENABLED)
     ret = register_trace_prio_sys_enter(ksu_sys_enter_handler, NULL, INT_MIN);
 #ifndef CONFIG_KRETPROBES
     ksu_mark_running_process_locked();
@@ -189,6 +191,7 @@ void __init ksu_syscall_hook_manager_init(void)
     if (ret) {
         pr_err("hook_manager: failed to register sys_enter tracepoint: %d\n", ret);
     } else {
+        ksu_sys_enter_registered = true;
         pr_info("hook_manager: sys_enter tracepoint registered\n");
     }
 #endif
@@ -197,19 +200,29 @@ void __init ksu_syscall_hook_manager_init(void)
     ksu_sucompat_init();
 }
 
-void __exit ksu_syscall_hook_manager_exit(void)
+int ksu_syscall_hook_manager_quiesce(void)
 {
-    pr_info("hook_manager: ksu_hook_manager_exit called\n");
-#ifdef CONFIG_HAVE_SYSCALL_TRACEPOINTS
-    unregister_trace_sys_enter(ksu_sys_enter_handler, NULL);
-    tracepoint_synchronize_unregister();
-    pr_info("hook_manager: sys_enter tracepoint unregistered\n");
+#if defined(CONFIG_HAVE_SYSCALL_TRACEPOINTS) && defined(TRACEPOINTS_ENABLED)
+    if (ksu_sys_enter_registered) {
+        int ret = unregister_trace_sys_enter(ksu_sys_enter_handler, NULL);
+
+        if (ret)
+            return ret;
+        tracepoint_synchronize_unregister();
+        ksu_sys_enter_registered = false;
+    }
 #endif
 
 #ifdef CONFIG_KRETPROBES
     destroy_kretprobe(&syscall_regfunc_rp);
     destroy_kretprobe(&syscall_unregfunc_rp);
 #endif
+    return 0;
+}
+
+void __exit ksu_syscall_hook_manager_exit(void)
+{
+    ksu_syscall_hook_manager_quiesce();
 
     ksu_unregister_syscall_hook(__NR_setresuid);
     ksu_unregister_syscall_hook(__NR_execve);

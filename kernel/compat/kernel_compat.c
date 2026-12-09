@@ -7,6 +7,10 @@
 #endif
 #include <linux/uaccess.h>
 #include <linux/mm.h>
+#include "core/unload.h"
+#if KSU_CAN_UNLOAD
+#include <linux/module.h>
+#endif
 #include <linux/slab.h>
 #include <linux/vmalloc.h>
 #include <linux/errno.h>
@@ -164,6 +168,9 @@ static void ksu_task_work_dispatcher(struct callback_head *cb)
     struct ksu_task_work_struct *tw = container_of(cb, struct ksu_task_work_struct, cb);
     tw->callback(tw->data);
     kfree(tw);
+#if KSU_CAN_UNLOAD
+    module_put(THIS_MODULE);
+#endif
 }
 #endif
 
@@ -189,7 +196,16 @@ void ksu_run_in_init_if_possible(void (*callback)(void *), void *data)
     tw->data = data;
     tw->cb.func = ksu_task_work_dispatcher;
 
+#if KSU_CAN_UNLOAD
+    if (!try_module_get(THIS_MODULE)) {
+        kfree(tw);
+        goto put_task;
+    }
+#endif
     if (task_work_add(tsk, &tw->cb, TWA_RESUME)) {
+#if KSU_CAN_UNLOAD
+        module_put(THIS_MODULE);
+#endif
         kfree(tw);
         pr_warn("ksu run in init add task_work failed\n");
     }

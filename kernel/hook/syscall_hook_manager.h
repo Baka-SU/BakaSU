@@ -6,5 +6,6 @@
 // Hook manager initialization and cleanup
 void ksu_syscall_hook_manager_init(void);
 void ksu_syscall_hook_manager_exit(void);
+int ksu_syscall_hook_manager_quiesce(void);
 
 #endif

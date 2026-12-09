@@ -68,6 +68,10 @@ enum Commands {
         #[arg(long)]
         allow_shell: bool,
 
+        /// Allow guarded runtime unload of the kernel module
+        #[arg(long)]
+        unloadable: bool,
+
         /// Restore adb properties after magica late-load
         #[arg(long)]
         post_magica: bool,
@@ -753,18 +757,25 @@ pub fn run() -> Result<()> {
         Commands::LateLoad {
             magica,
             allow_shell,
+            unloadable,
             post_magica,
             kmi,
             package_name,
         } => {
             if let Some(port) = magica {
-                return crate::android::late_load::magica::run(port, &package_name, allow_shell)
-                    .map_err(|e| {
-                        error!("Error running magica: {e}");
-                        e
-                    });
+                return crate::android::late_load::magica::run(
+                    port,
+                    &package_name,
+                    allow_shell,
+                    unloadable,
+                )
+                .map_err(|e| {
+                    error!("Error running magica: {e}");
+                    e
+                });
             }
-            let result = crate::android::late_load::run(&package_name, kmi, allow_shell);
+            let result =
+                crate::android::late_load::run(&package_name, kmi, allow_shell, unloadable);
             if post_magica {
                 info!("Restoring adb properties (post-magica cleanup)...");
                 if let Err(e) = crate::android::late_load::magica::disable_adb_root() {
