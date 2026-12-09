@@ -148,8 +148,11 @@ where
 
 mod android {
     use std::{
+        env,
+        ffi::OsString,
         fs::{self, File},
         io::{self, BufReader},
+        os::unix::fs::symlink,
         path::{Path, PathBuf},
         process::{Command, Stdio},
     };
@@ -163,7 +166,7 @@ mod android {
             Slot, UPDATE_BINARY_ENTRY, combine_results, ensure_installer_success,
             forward_installer_output, installer_arguments, run_then_restore, select_update_binary,
         },
-        banner, defs,
+        assets, banner, defs,
     };
 
     struct SlotOverride {
@@ -271,6 +274,18 @@ mod android {
         extract_update_binary(temp_dir, zip_path)
     }
 
+    fn prepare_fallback_path(temp_dir: &TempDir) -> Result<OsString> {
+        let shim_bin = temp_dir.path().join("bin");
+        fs::create_dir_all(&shim_bin).context("failed to create the fallback bin directory")?;
+        symlink(assets::BUSYBOX_PATH, shim_bin.join("unzip"))
+            .context("failed to create the unzip fallback symlink")?;
+
+        let mut paths =
+            env::var_os("PATH").map_or_else(Vec::new, |value| env::split_paths(&value).collect());
+        paths.push(shim_bin);
+        Ok(env::join_paths(paths)?)
+    }
+
     fn run_installer(
         temp_dir: &TempDir,
         update_binary: &Path,
@@ -278,10 +293,12 @@ mod android {
         slot: Option<Slot>,
     ) -> Result<()> {
         println!("- Executing AnyKernel3 installer");
+        let path = prepare_fallback_path(temp_dir)?;
         let mut command = Command::new("/system/bin/sh");
         command
             .arg(update_binary)
             .args(installer_arguments(zip_path, slot))
+            .env("PATH", path)
             .env("POSTINSTALL", temp_dir.path())
             .env_remove("AKHOME")
             .current_dir(temp_dir.path())
