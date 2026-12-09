@@ -7,6 +7,7 @@
 #include <linux/mutex.h>
 #include <asm/cacheflush.h>
 #include <asm/unistd.h>
+#include "core/unload.h"
 #include "infra/symbol_resolver.h"
 #include "../patch_memory.h"
 #include "arch.h"
@@ -116,7 +117,10 @@ void ksu_syscall_table_unhook(int nr)
 
     for (i = 0; i < hooked_count; i++) {
         if (hooked_entries[i].nr == nr) {
-            patch_syscall_table(nr, hooked_entries[i].orig);
+            if (patch_syscall_table(nr, hooked_entries[i].orig)) {
+                mutex_unlock(&hooked_entries_lock);
+                return;
+            }
             // Remove entry by swapping with last
             hooked_entries[i] = hooked_entries[--hooked_count];
             mutex_unlock(&hooked_entries_lock);
@@ -157,7 +161,7 @@ static int __init ksu_find_ni_syscall_slots(int *out_slots, int max_slots)
 /* The tracepoint saves the original NR in the return slot a0 and redirects
  * a7. Argument zero remains in orig_a0, just as for a normal RISC-V syscall.
  */
-static long __nocfi ksu_syscall_dispatcher(const struct pt_regs *regs)
+static long __nocfi ksu_dispatch_syscall(const struct pt_regs *regs)
 {
     /* Restore the trap state before the real handler (and signal restart)
      * sees it. Do not use a user argument register as scratch storage.
@@ -174,6 +178,15 @@ static long __nocfi ksu_syscall_dispatcher(const struct pt_regs *regs)
 
     /* A hook may have been removed after sys_enter selected this dispatcher. */
     return ksu_syscall_table[orig_nr](regs);
+}
+
+static long ksu_syscall_dispatcher(const struct pt_regs *regs)
+{
+    int idx = ksu_unload_callback_enter();
+    long ret = ksu_dispatch_syscall(regs);
+
+    ksu_unload_callback_exit(idx);
+    return ret;
 }
 
 // Register a handler into the dispatcher's routing table.
@@ -231,33 +244,28 @@ void __init ksu_syscall_hook_init(void)
     pr_info("dispatcher installed at slot %d\n", ksu_dispatcher_nr);
 }
 
-void __exit ksu_syscall_hook_exit(void)
+int ksu_syscall_hook_quiesce(void)
 {
+    int ret = 0;
     int i;
 
-    if (!ksu_syscall_table)
-        goto clear_state;
-
-    // First, restore all patched syscall table entries while the dispatcher
-    // and hook table are still intact, so in-flight syscalls see valid state.
     mutex_lock(&hooked_entries_lock);
-    for (i = 0; i < hooked_count; i++) {
-        int nr = hooked_entries[i].nr;
-        syscall_fn_t orig = hooked_entries[i].orig;
+    for (i = hooked_count - 1; i >= 0; i--) {
+        struct syscall_hook_entry *entry = &hooked_entries[i];
 
-        pr_info("restore syscall %d to 0x%lx\n", nr, (unsigned long)orig);
-        if (ksu_patch_text(&ksu_syscall_table[nr], &orig, sizeof(orig), KSU_PATCH_TEXT_FLUSH_DCACHE)) {
-            pr_err("restore syscall %d failed\n", nr);
-        }
+        if (patch_syscall_table(entry->nr, entry->orig))
+            ret = -EIO;
+        else
+            *entry = hooked_entries[--hooked_count];
     }
-    hooked_count = 0;
     mutex_unlock(&hooked_entries_lock);
+    return ret;
+}
 
-clear_state:
-    // Now that the syscall table is restored, clear internal state.
-    // At this point the tracepoint is already unregistered and synchronized
-    // (done by ksu_syscall_hook_manager_exit before calling us), so no new
-    // dispatches will occur.
+void __exit ksu_syscall_hook_exit(void)
+{
+    ksu_syscall_hook_quiesce();
+
     memset(syscall_hooks, 0, sizeof(syscall_hooks));
     ksu_dispatcher_nr = -1;
 

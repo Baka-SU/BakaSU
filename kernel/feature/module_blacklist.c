@@ -1,4 +1,5 @@
 #include <linux/init.h>
+#include "core/unload.h"
 #include <linux/slab.h>
 #include <linux/string.h>
 
@@ -40,9 +41,12 @@ void ksu_handle_finit_module(int *result)
 static long (*orig_sys_init_module)(const struct pt_regs *regs);
 static long ksu_sys_init_module(const struct pt_regs *regs)
 {
-    int ret = orig_sys_init_module(regs);
+    int idx = ksu_unload_callback_enter();
+    int ret;
 
+    ret = orig_sys_init_module(regs);
     ksu_handle_init_module(&ret);
+    ksu_unload_callback_exit(idx);
 
     return ret;
 }
@@ -50,9 +54,12 @@ static long ksu_sys_init_module(const struct pt_regs *regs)
 static long (*orig_sys_finit_module)(const struct pt_regs *regs);
 static long ksu_sys_finit_module(const struct pt_regs *regs)
 {
-    int ret = orig_sys_finit_module(regs);
+    int idx = ksu_unload_callback_enter();
+    int ret;
 
+    ret = orig_sys_finit_module(regs);
     ksu_handle_finit_module(&ret);
+    ksu_unload_callback_exit(idx);
 
     return ret;
 }
@@ -125,8 +132,10 @@ void __exit ksu_module_blacklist_exit()
         return;
     }
 
-    *kernel_module_blacklist = orig_blacklist;
-    kfree(blacklist); // kasprintf alloc
+    WRITE_ONCE(*kernel_module_blacklist, orig_blacklist);
+    // The kernel scans the blacklist without taking a reference to the string.
+    ksu_unload_wait_for_tasks();
+    kfree(blacklist);
 
     pr_info("module_blacklist: blacklist reverted and memory freed!\n");
 }

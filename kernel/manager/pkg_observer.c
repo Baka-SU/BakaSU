@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0
+#include <linux/completion.h>
 #include <linux/module.h>
 #include <linux/fs.h>
 #include <linux/namei.h>
@@ -8,6 +9,8 @@
 #include <linux/rculist.h>
 #include <linux/task_work.h>
 #include <linux/version.h>
+#include "compat/kernel_compat.h"
+#include "core/unload.h"
 #include "klog.h" // IWYU pragma: keep
 #include "manager/throne_tracker.h"
 
@@ -22,14 +25,24 @@ struct watch_dir {
 };
 
 static struct fsnotify_group *g;
+#if KSU_CAN_UNLOAD
+static DECLARE_COMPLETION(observer_released);
+
+static void ksu_free_observer(struct fsnotify_group *group)
+{
+    complete(&observer_released);
+}
+#endif
 
 static void ksu_track_throne_tw_func(struct callback_head *cb)
 {
     kfree(cb);
     // Runs after exit_fs() if the task is exiting; path lookups would oops
-    if (current->flags & PF_EXITING)
-        return;
-    track_throne(TRACK_THRONE_FORCE_SYNCHRONOUS);
+    if (!(current->flags & PF_EXITING))
+        track_throne(TRACK_THRONE_FORCE_SYNCHRONOUS);
+#if KSU_CAN_UNLOAD
+    module_put(THIS_MODULE);
+#endif
 }
 
 // Never scan from the fsnotify handler: fsnotify_mark_srcu and the rename's dir
@@ -45,8 +58,16 @@ static void ksu_defer_track_throne(void)
         cb = kzalloc(sizeof(*cb), GFP_KERNEL);
         if (cb) {
             cb->func = ksu_track_throne_tw_func;
+#if KSU_CAN_UNLOAD
+            if (try_module_get(THIS_MODULE)) {
+                if (!task_work_add(current, cb, TWA_RESUME))
+                    return;
+                module_put(THIS_MODULE);
+            }
+#else
             if (!task_work_add(current, cb, TWA_RESUME))
                 return;
+#endif
             kfree(cb);
         }
     }
@@ -76,6 +97,9 @@ static void ksu_free_mark(struct fsnotify_mark *mark)
 static const struct fsnotify_ops ksu_ops = {
     .handle_inode_event = ksu_handle_inode_event,
     .free_mark = ksu_free_mark,
+#if KSU_CAN_UNLOAD
+    .free_group_priv = ksu_free_observer,
+#endif
 };
 
 static int add_mark_on_inode(struct inode *inode, u32 mask, struct fsnotify_mark **out)
@@ -155,10 +179,17 @@ int ksu_observer_init(void)
     return 0;
 }
 
-void __exit ksu_observer_exit(void)
+void __exit __nocfi ksu_observer_exit(void)
 {
+    if (IS_ERR_OR_NULL(g))
+        return;
+
     unwatch_one_dir(&g_watch);
     // Wait for mark callbacks before module code is freed.
     fsnotify_destroy_group(g);
+#if KSU_CAN_UNLOAD
+    if (ksu_unloadable)
+        wait_for_completion(&observer_released);
+#endif
     pr_info("%s: done.\n", __func__);
 }

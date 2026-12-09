@@ -12,12 +12,21 @@
 #include <ss/services.h>
 
 #include "compat/kernel_compat.h"
+#include "core/unload.h"
 #include "infra/symbol_resolver.h"
 #include "klog.h" // IWYU pragma: keep
 #include "ksu.h"
 #include "policy/feature.h"
 #include "selinux/selinux.h"
 #include "selinux/sepolicy.h"
+
+#if KSU_CAN_UNLOAD
+#include <linux/fdtable.h>
+#include <linux/module.h>
+#include <linux/pid.h>
+#include <linux/sched/signal.h>
+#include <linux/sched/task.h>
+#endif
 
 #ifdef KSU_COMPAT_HAS_SUSFS_FEATURE_SELINUX_HIDE
 #define __maybe_static
@@ -97,16 +106,21 @@ static int ksu_selinux_hide_enable()
     return ksu_selinux_hide_hook();
 }
 
-static void ksu_selinux_hide_disable()
+static int ksu_selinux_hide_disable(void)
 {
     pr_info("selinux_hide: exit selinux hide\n");
 
+#ifdef KSU_COMPAT_HAS_SUSFS_FEATURE_SELINUX_HIDE
     ksu_selinux_hide_unhook();
+    return 0;
+#else
+    return ksu_selinux_hide_unhook();
+#endif
 }
 
 static int selinux_hide_feature_get(u64 *value)
 {
-    *value = ksu_selinux_hide_enabled ? 1 : 0;
+    *value = READ_ONCE(ksu_selinux_hide_enabled);
     return 0;
 }
 
@@ -116,19 +130,18 @@ static int selinux_hide_feature_set(u64 value)
     int ret = 0;
     pr_info("selinux_hide: set to %d\n", enable);
     mutex_lock(&selinux_hide_mutex);
-    ksu_selinux_hide_enabled = enable;
     if (enable) {
         if (!ksu_selinux_hide_running) {
             ret = ksu_selinux_hide_enable();
-            if (!ret) {
+            if (!ret)
                 ksu_selinux_hide_running = true;
-            }
         }
+        if (!ret)
+            WRITE_ONCE(ksu_selinux_hide_enabled, true);
     } else {
-        if (ksu_selinux_hide_running) {
-            ksu_selinux_hide_disable();
-            ksu_selinux_hide_running = false;
-        }
+        WRITE_ONCE(ksu_selinux_hide_enabled, false);
+        ret = ksu_selinux_hide_disable();
+        ksu_selinux_hide_running = false;
     }
     mutex_unlock(&selinux_hide_mutex);
     return ret;
@@ -185,36 +198,39 @@ void __init ksu_selinux_hide_init()
     ksu_selinux_hide_prepare();
 }
 
-void __exit ksu_selinux_hide_exit()
+int ksu_selinux_hide_quiesce(void)
 {
+    int ret = 0;
+    int err = 0;
+
     mutex_lock(&selinux_hide_mutex);
+    WRITE_ONCE(ksu_selinux_hide_enabled, false);
     if (ksu_selinux_hide_running) {
-        ksu_selinux_hide_disable();
-        ksu_selinux_hide_running = false;
+        ret = ksu_selinux_hide_disable();
+        if (!ret)
+            ksu_selinux_hide_running = false;
     }
+#ifndef KSU_COMPAT_HAS_SUSFS_FEATURE_SELINUX_HIDE
+    err = ksu_selinux_restore_status();
+#endif
     mutex_unlock(&selinux_hide_mutex);
-    ksu_unregister_feature_handler(KSU_FEATURE_SELINUX_HIDE);
-    mutex_lock(ksu_selinux_status_lock);
-    if (fake_status)
-        __free_page(fake_status);
-    fake_status = NULL;
-    mutex_unlock(ksu_selinux_status_lock);
+
+    return ret ? ret : err;
 }
 
-void ksu_selinux_hide_drop_backup_if_unused()
+static void ksu_selinux_hide_free_backup(void)
 {
-    mutex_lock(&selinux_hide_mutex);
 #if LINUX_VERSION_CODE >= KERNEL_VERSION(5, 10, 0) || defined(KSU_COMPAT_HAS_SELINUX_POLICY_STRUCT)
-    if (!ksu_selinux_hide_backup_in_use() && backup_sepolicy) {
-        pr_info("selinux_hide is not enabled - drop backup_sepolicy\n");
+    if (backup_sepolicy) {
+        pr_info("selinux_hide: free backup sepolicy\n");
         sidtab_destroy(backup_sepolicy->sidtab);
         kfree(backup_sepolicy->sidtab);
         ksu_destroy_sepolicy(backup_sepolicy);
         backup_sepolicy = NULL;
     }
 #elif defined(KSU_COMPAT_USE_SELINUX_STATE)
-    if (!ksu_selinux_hide_backup_in_use() && backup_policydb && backup_sidtab) {
-        pr_info("selinux_hide is not enabled - drop backup_policydb\n");
+    if (backup_policydb && backup_sidtab) {
+        pr_info("selinux_hide: free backup policydb\n");
         sidtab_destroy(backup_sidtab);
         kfree(backup_sidtab);
         ksu_destroy_policydb(backup_policydb);
@@ -223,7 +239,7 @@ void ksu_selinux_hide_drop_backup_if_unused()
         backup_sidtab = NULL;
     }
 #else
-    if (!ksu_selinux_hide_backup_in_use() && backup_policydb && backup_sidtab) {
+    if (backup_policydb && backup_sidtab) {
         sidtab_destroy(backup_sidtab);
         kfree(backup_sidtab);
         ksu_destroy_policydb(backup_policydb);
@@ -232,7 +248,29 @@ void ksu_selinux_hide_drop_backup_if_unused()
         backup_sidtab = NULL;
     }
 #endif
+}
+
+void ksu_selinux_hide_drop_backup_if_unused(void)
+{
+    mutex_lock(&selinux_hide_mutex);
+    if (!ksu_selinux_hide_backup_in_use())
+        ksu_selinux_hide_free_backup();
     mutex_unlock(&selinux_hide_mutex);
+}
+
+void __exit ksu_selinux_hide_exit()
+{
+    ksu_selinux_hide_quiesce();
+    ksu_unregister_feature_handler(KSU_FEATURE_SELINUX_HIDE);
+    if (ksu_unloadable)
+        ksu_selinux_hide_free_backup();
+    if (ksu_selinux_status_lock) {
+        mutex_lock(ksu_selinux_status_lock);
+        if (fake_status)
+            __free_page(fake_status);
+        fake_status = NULL;
+        mutex_unlock(ksu_selinux_status_lock);
+    }
 }
 
 // for susfs xN
@@ -308,7 +346,7 @@ __maybe_static void initialize_fake_status()
         }
     }
 
-    fake_status = new_page;
+    WRITE_ONCE(fake_status, new_page);
     pr_info("initialize_fake_status initialized: sequence=%d, policyload=%d, enforcing=%d\n", new_status->sequence,
             new_status->policyload, new_status->enforcing);
 

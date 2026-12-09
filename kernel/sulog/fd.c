@@ -5,12 +5,12 @@
 #include <linux/fs.h>
 #include <linux/mutex.h>
 #include <linux/poll.h>
-#include <linux/sched.h>
 #include <linux/export.h>
 
 #include "infra/event_queue.h"
 #include "klog.h" // IWYU pragma: keep
 #include "sulog/event.h"
+#include "sulog/fd.h"
 
 static DEFINE_MUTEX(ksu_sulog_fd_lock);
 static bool ksu_sulog_fd_active;
@@ -29,7 +29,7 @@ static unsigned __bitwise ksu_sulog_poll(struct file *file, poll_table *wait)
 static int ksu_sulog_release(struct inode *inode, struct file *file)
 {
     mutex_lock(&ksu_sulog_fd_lock);
-    ksu_sulog_fd_active = false;
+    WRITE_ONCE(ksu_sulog_fd_active, false);
     mutex_unlock(&ksu_sulog_fd_lock);
 
     pr_info("sulog: fd released\n");
@@ -72,7 +72,7 @@ int ksu_install_sulog_fd(void)
         goto out_unlock;
     }
 
-    ksu_sulog_fd_active = true;
+    WRITE_ONCE(ksu_sulog_fd_active, true);
     fd_install(fd, filp);
     pr_info("sulog: fd installed %d for pid %d\n", fd, current->pid);
 

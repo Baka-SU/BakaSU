@@ -2,6 +2,7 @@
 #include <linux/rcupdate.h>
 #include <linux/slab.h>
 #include <linux/mm.h>
+#include "core/unload.h"
 #include <asm/current.h>
 #include <linux/cred.h>
 #include <linux/dcache.h>
@@ -342,6 +343,19 @@ static ssize_t (*orig_read)(struct file *, char __user *, size_t, loff_t *);
 static ssize_t (*orig_read_iter)(struct kiocb *, struct iov_iter *);
 #endif
 static struct file_operations fops_proxy;
+#if KSU_CAN_UNLOAD
+static const struct file_operations *fops_proxy_original;
+
+static int ksu_init_rc_release(struct inode *inode, struct file *file)
+{
+    int ret = 0;
+
+    if (fops_proxy_original->release)
+        ret = fops_proxy_original->release(inode, file);
+    fops_put(fops_proxy_original);
+    return ret;
+}
+#endif
 static ssize_t ksu_rc_pos = 0;
 const size_t ksu_rc_len = sizeof(KERNEL_SU_RC) - 1;
 
@@ -743,7 +757,16 @@ void ksu_handle_initrc(struct file *file)
         fops_proxy.read_iter = read_iter_proxy;
     }
 #endif
-    // replace the file_operations
+#if KSU_CAN_UNLOAD
+    if (ksu_unloadable) {
+        // The original file already holds its owner's reference. Keep it
+        // until .release, and let the VFS release our pin after .release.
+        __module_get(THIS_MODULE);
+        fops_proxy_original = file->f_op;
+        fops_proxy.owner = THIS_MODULE;
+        fops_proxy.release = ksu_init_rc_release;
+    }
+#endif
     file->f_op = &fops_proxy;
 }
 
@@ -999,27 +1022,43 @@ void ksu_execveat_hook_ksud(const struct pt_regs *regs)
     ksu_execve_hook_ksud_common(filename_user, argv);
 }
 
-static long (*orig_sys_read)(const struct pt_regs *regs);
+typedef long (*ksu_read_syscall_fn_t)(const struct pt_regs *regs);
+
+static ksu_read_syscall_fn_t orig_sys_read;
 #ifdef CONFIG_COMPAT
-static long (*orig_compat_sys_read)(const struct pt_regs *regs);
+static ksu_read_syscall_fn_t orig_compat_sys_read;
 #endif
-static long ksu_sys_read(const struct pt_regs *regs)
+
+#if defined(__has_attribute) && __has_attribute(musttail)
+#define KSU_MUSTTAIL __attribute__((musttail))
+#else
+#define KSU_MUSTTAIL
+#endif
+
+static noinline ksu_read_syscall_fn_t ksu_sys_read_pre(const struct pt_regs *regs)
 {
     unsigned int fd = PT_REGS_SYSCALL_PARM1(regs);
     char __user *buf = (char __user *)PT_REGS_USER_PTR(regs, 2);
     size_t count = PT_REGS_PARM3(regs);
+    int idx = ksu_unload_callback_enter();
 
     ksu_handle_sys_read(fd, &buf, &count);
+    ksu_unload_callback_exit(idx);
 
 #if defined(__aarch64__) && defined(CONFIG_COMPAT)
-    if (ksu_is_compat_task()) {
-        return orig_compat_sys_read(regs);
-    } else {
-        return orig_sys_read(regs);
-    }
-#else
-    return orig_sys_read(regs);
+    if (ksu_is_compat_task())
+        return orig_compat_sys_read;
 #endif
+    return orig_sys_read;
+}
+
+static long __nocfi notrace ksu_sys_read(const struct pt_regs *regs)
+{
+    ksu_read_syscall_fn_t orig = ksu_sys_read_pre(regs);
+
+    // Tail-call orig_sys_read so sleeping read() does not keep a module
+    // refcount, SRCU lock, or return address in kernelsu.ko.
+    KSU_MUSTTAIL return orig(regs);
 }
 
 static long (*orig_sys_fstat)(const struct pt_regs *regs);
@@ -1031,9 +1070,9 @@ static long ksu_sys_fstat(const struct pt_regs *regs)
 {
     unsigned int fd = PT_REGS_SYSCALL_PARM1(regs);
     void __user *statbuf = PT_REGS_USER_PTR(regs, 2);
+    int idx = ksu_unload_callback_enter();
     bool is_rc = false;
     long ret;
-
     struct file *file = fget(fd);
     if (file) {
         if (is_init_rc(file)) {
@@ -1082,6 +1121,7 @@ static long ksu_sys_fstat(const struct pt_regs *regs)
         }
     }
 
+    ksu_unload_callback_exit(idx);
     return ret;
 }
 
@@ -1098,9 +1138,12 @@ static struct kprobe input_event_kp = {
     .pre_handler = input_handle_event_handler_pre,
 };
 
+static bool input_probe_registered;
+
 static void do_stop_input_hook(struct work_struct *work)
 {
-    unregister_kprobe(&input_event_kp);
+    if (xchg(&input_probe_registered, false))
+        unregister_kprobe(&input_event_kp);
 }
 #endif
 
@@ -1128,10 +1171,10 @@ void __init ksu_ksud_init(void)
     ksu_compat_syscall_table_hook(ksu_get_compat_syscall_no(fstat64), ksu_sys_fstat, &orig_sys_fstat64);
 #endif
 
-    ret = register_kprobe(&input_event_kp);
-    pr_info("ksud: input_event_kp: %d\n", ret);
-
     INIT_WORK(&stop_input_hook_work, do_stop_input_hook);
+    ret = register_kprobe(&input_event_kp);
+    input_probe_registered = ret == 0;
+    pr_info("ksud: input_event_kp: %d\n", ret);
 #endif
 #ifdef CONFIG_KSU_MANUAL_HOOK_AUTO_INPUT_HOOK
     vol_detector_init();
@@ -1141,14 +1184,14 @@ void __init ksu_ksud_init(void)
 void __exit ksu_ksud_exit(void)
 {
 #ifdef CONFIG_KSU_TRACEPOINT_HOOK
-    // TODO:
-    // this should be done before unregister vfs_read_kp
-    // stop_init_rc_hook();
-    unregister_kprobe(&input_event_kp);
+    do_stop_input_hook(NULL);
+    cancel_work_sync(&stop_input_hook_work);
 #endif
 
 #ifdef CONFIG_KSU_MANUAL_HOOK_AUTO_INPUT_HOOK
     vol_detector_exit();
 #endif
     volumedown_pressed_count = 0;
+    vfree(module_rc_buf);
+    module_rc_buf = NULL;
 }

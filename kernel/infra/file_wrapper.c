@@ -18,6 +18,7 @@
 #include "objsec.h"
 
 #include "ksu.h"
+#include "core/unload.h"
 #include "klog.h" // IWYU pragma: keep
 #include "selinux/selinux.h"
 #include "runtime/ksud_boot.h"
@@ -403,11 +404,9 @@ static void ksu_release_file_wrapper(struct ksu_file_wrapper *data);
 
 static int ksu_wrapper_release(struct inode *inode, struct file *filp)
 {
-    // https://cs.android.com/android/kernel/superproject/+/common-android-mainline:common/fs/file_table.c;l=467-473;drc=3be0b283b562eabbc2b1f3bb534dc8903079bbaa
-    // f_op->release is called before fops_put(f_op), so we put it manually.
-    fops_put(filp->f_op);
-    // prevent it from being put again
-    filp->f_op = NULL;
+    // The VFS drops the file's module reference after .release returns.
+    // Give it a static owner field before freeing the per-file operations.
+    filp->f_op = &ksu_file_wrapper_inode_fops;
     ksu_release_file_wrapper(filp->private_data);
     return 0;
 }
@@ -503,6 +502,10 @@ static void ksu_wrapper_d_release(struct dentry *dentry)
     struct path *orig_path = dentry->d_fsdata;
     path_put(orig_path);
     kfree(orig_path);
+#if KSU_CAN_UNLOAD
+    if (ksu_unloadable)
+        module_put(THIS_MODULE);
+#endif
 }
 
 static const struct dentry_operations ksu_file_wrapper_d_ops = { .d_dname = ksu_wrapper_d_dname,
@@ -653,6 +656,12 @@ int ksu_install_file_wrapper(int fd)
     path_get(orig_path);
     // Some applications (such as screen) won't work if the tty's path is weird,
     // Therefore, we use d_dname to spoof it to return the path to the original file.
+    // A path or a reopened file can retain this dentry after the wrapper
+    // file releases its own module reference.
+#if KSU_CAN_UNLOAD
+    if (ksu_unloadable)
+        __module_get(THIS_MODULE);
+#endif
     wrapper_file->f_path.dentry->d_fsdata = orig_path;
     wrapper_file->f_path.dentry->d_op = &ksu_file_wrapper_d_ops;
 

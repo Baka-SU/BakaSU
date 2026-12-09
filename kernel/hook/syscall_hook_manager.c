@@ -275,18 +275,29 @@ void __init ksu_syscall_hook_manager_init(void)
     ksu_sucompat_init();
 }
 
-void __exit ksu_syscall_hook_manager_exit(void)
+int ksu_syscall_hook_manager_quiesce(void)
 {
-    pr_info("hook_manager: ksu_hook_manager_exit called\n");
 #if defined(CONFIG_HAVE_SYSCALL_TRACEPOINTS) && defined(CONFIG_TRACEPOINTS)
     if (sys_enter_registered) {
+        int ret;
+
         remove_tp_probes();
-        unregister_trace_sys_enter(ksu_sys_enter_handler, NULL);
+        ret = unregister_trace_sys_enter(ksu_sys_enter_handler, NULL);
+        if (ret)
+            return ret;
         tracepoint_synchronize_unregister();
         ksu_unmark_all_process();
+        sys_enter_registered = false;
         pr_info("hook_manager: sys_enter tracepoint unregistered\n");
     }
 #endif
+    return 0;
+}
+
+void __exit ksu_syscall_hook_manager_exit(void)
+{
+    pr_info("hook_manager: ksu_hook_manager_exit called\n");
+    ksu_syscall_hook_manager_quiesce();
 
     ksu_unregister_syscall_hook(__NR_setresuid);
     ksu_unregister_syscall_hook(__NR_execve);

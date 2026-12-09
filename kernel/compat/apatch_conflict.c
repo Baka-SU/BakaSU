@@ -1,4 +1,8 @@
 #include <linux/kthread.h>
+#include <linux/version.h>
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(4, 11, 0)
+#include <linux/sched/task.h>
+#endif
 #include <linux/syslog.h>
 #include <linux/vmalloc.h>
 
@@ -144,7 +148,24 @@ static int detect_conflict_thread(void *data)
     return 0;
 }
 
-void ksu_start_apatch_conflict_check()
+static struct task_struct *conflict_task;
+
+void ksu_start_apatch_conflict_check(void)
 {
-    kthread_run(detect_conflict_thread, NULL, "detect_apatch_conflict");
+    struct task_struct *task = kthread_create(detect_conflict_thread, NULL, "detect_apatch_conflict");
+
+    if (IS_ERR(task))
+        return;
+    get_task_struct(task);
+    conflict_task = task;
+    wake_up_process(task);
+}
+
+void ksu_stop_apatch_conflict_check(void)
+{
+    if (conflict_task) {
+        kthread_stop(conflict_task);
+        put_task_struct(conflict_task);
+        conflict_task = NULL;
+    }
 }

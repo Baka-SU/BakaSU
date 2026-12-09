@@ -1,4 +1,4 @@
-kernelsu-objs := core/init.o
+kernelsu-objs := core/init.o core/unload.o
 kernelsu-objs += policy/allowlist.o
 kernelsu-objs += policy/app_profile.o
 kernelsu-objs += policy/feature.o
@@ -164,6 +164,9 @@ ifdef CONFIG_KSU_TRACEPOINT_HOOK
     kernelsu-objs += hook/arm64/syscall_hook.o
   else ifeq ($(CONFIG_X86_64),y)
     kernelsu-objs += hook/x86_64/syscall_hook.o
+    ifeq ($(CONFIG_KSU_X86_PATCH_SYSCALL_DISPATCHER),y)
+      kernelsu-objs += hook/x86_64/syscall_entry.o
+    endif
   else ifeq ($(CONFIG_RISCV),y)
     kernelsu-objs += hook/riscv64/syscall_hook.o
   else
