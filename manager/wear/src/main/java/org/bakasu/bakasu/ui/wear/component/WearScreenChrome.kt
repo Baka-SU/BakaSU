@@ -52,7 +52,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.foundation.CurvedAlignment
@@ -131,13 +135,8 @@ fun WearTimeText(title: String = stringResource(R.string.home), forceTime: Boole
         Box(Modifier.fillMaxWidth().padding(TimeTextDefaults.ContentPadding), contentAlignment = Alignment.TopCenter) {
             Text(
                 if (options.mode == "title") title else time,
-                style = MaterialTheme.typography.labelSmall,
+                style = wearFlatTimeTextStyle(),
                 color = curvedStyle.color,
-                fontSize = curvedStyle.fontSize,
-                fontFamily = curvedStyle.fontFamily,
-                fontWeight = curvedStyle.fontWeight,
-                letterSpacing = curvedStyle.letterSpacing,
-                lineHeight = curvedStyle.lineHeight,
                 modifier = Modifier.background(background, CircleShape)
                     // A round TimeText background extends half its thickness past each text end.
                     .padding(horizontal = with(LocalDensity.current) { curvedStyle.lineHeight.toDp() / 2 }).then(
@@ -151,6 +150,36 @@ fun WearTimeText(title: String = stringResource(R.string.home), forceTime: Boole
                 overflow = TextOverflow.Ellipsis,
             )
         }
+    }
+}
+
+/** Flat text style matching the curved time text; the square time pill and top slots share it. */
+@Composable
+internal fun wearFlatTimeTextStyle(): TextStyle {
+    val curvedStyle = TimeTextDefaults.timeTextStyle()
+    return MaterialTheme.typography.labelSmall.copy(
+        fontSize = curvedStyle.fontSize,
+        fontFamily = curvedStyle.fontFamily,
+        fontWeight = curvedStyle.fontWeight,
+        letterSpacing = curvedStyle.letterSpacing,
+        lineHeight = curvedStyle.lineHeight,
+    )
+}
+
+/** Width the top of the screen reserves for the time, or for [title] when it replaces the time. */
+@Composable
+internal fun rememberWearTimeTextWidth(title: String? = null): Dp {
+    val options = LocalWearTimeOptions.current
+    val time = TimeTextDefaults.rememberTimeSource(TimeTextDefaults.timeFormat()).currentTime()
+    val measurer = rememberTextMeasurer()
+    val style = wearFlatTimeTextStyle()
+    return with(LocalDensity.current) {
+        measurer.measure(
+            text = AnnotatedString(if (options.mode == "title" && title != null) title else time),
+            style = style,
+            maxLines = 1,
+            overflow = TextOverflow.Clip,
+        ).size.width.toDp()
     }
 }
 

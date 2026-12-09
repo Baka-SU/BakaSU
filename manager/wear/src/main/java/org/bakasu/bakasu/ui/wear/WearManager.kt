@@ -3,10 +3,10 @@ package org.bakasu.bakasu.ui.wear
 import android.content.Intent
 import android.os.Build
 import androidx.activity.compose.LocalActivity
-import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -23,11 +23,13 @@ import androidx.compose.material.icons.rounded.Error
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableFloatState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -55,6 +57,7 @@ import androidx.wear.compose.material3.HorizontalPagerScaffold
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.PagerScaffoldDefaults
 import androidx.wear.compose.navigation3.rememberSwipeDismissableSceneStrategy
+import kotlin.math.sqrt
 import kotlinx.coroutines.channels.ReceiveChannel
 import kotlinx.coroutines.flow.first
 import org.bakasu.bakasu.R
@@ -112,6 +115,8 @@ import org.bakasu.bakasu.ui.wear.component.WearManagerUpdateDialog
 import org.bakasu.bakasu.ui.wear.component.WearMessageDialog
 import org.bakasu.bakasu.ui.wear.component.WearOperationsBackHandler
 import org.bakasu.bakasu.ui.wear.component.WearOperationsHint
+import org.bakasu.bakasu.ui.wear.component.WearOperationsHintExit
+import org.bakasu.bakasu.ui.wear.component.WearOperationsHintFollow
 import org.bakasu.bakasu.ui.wear.component.WearOperationsHintSpace
 import org.bakasu.bakasu.ui.wear.component.WearOperationsHost
 import org.bakasu.bakasu.ui.wear.component.WearSearchPage
@@ -469,19 +474,24 @@ fun WearManagerScreen(intentChannel: ReceiveChannel<Intent>) {
         WearIntentDispatcher(intentChannel, navigator, installer)
     }
     val viewModelStores = rememberViewModelStoreProvider()
+    // The main menu's reveal drives both the page indicator and the pull-down hint in the title.
+    val mainPanelPull = remember { mutableFloatStateOf(0f) }
+    // 0 when the current main page has no operations menu; the pager interpolates the target and
+    // the tween smooths the snap at the end of a fling so the hint leaves in one motion.
+    val mainHintTarget = remember { mutableFloatStateOf(0f) }
+    // The pager blends between pages and navigation opens details, so both feed one animated value:
+    // leaving a page with a menu (by swipe or by opening a detail) collapses the hint in one motion.
+    val mainRoute = navigator.top ?: WearRoute.Main
+    val mainHintAmount by animateFloatAsState(
+        targetValue = if (mainRoute == WearRoute.Main) mainHintTarget.floatValue else 0f,
+        animationSpec = tween(240, easing = LinearEasing),
+        label = "wear-hint-amount",
+    )
+    val mainTitleText = stringResource(mainRoute.titleResource(mainTitle))
     WearTimeTitleLayout(navigator.top to mainTitle) {
         AppScaffold(
             timeText = {
-                val route = navigator.top ?: WearRoute.Main
-                val title = stringResource(route.titleResource(mainTitle))
-                if (route != WearRoute.Main || mainTitle != R.string.module) {
-                    WearTimeText(title)
-                    return@AppScaffold
-                }
-                Box(contentAlignment = Alignment.TopCenter) {
-                    Box(Modifier.offset(y = WearOperationsHintSpace)) { WearTimeText(title) }
-                    WearOperationsHint()
-                }
+                Box(Modifier.offset(y = WearOperationsHintSpace * mainHintAmount)) { WearTimeText(mainTitleText) }
             },
             containerColor = Color.Transparent,
             contentColor = MaterialTheme.colorScheme.onSurface,
@@ -521,6 +531,7 @@ fun WearManagerScreen(intentChannel: ReceiveChannel<Intent>) {
                                             open(if (home.canOpenPatchDirectly()) WearRoute.LkmInstall else WearRoute.KernelInstall)
                                         },
                                         onTitleChange = { mainTitle = it },
+                                        hintTarget = mainHintTarget,
                                         onWebUi = { linkViewModel.openWebUi(it.dirId, it.name) },
                                     )
                                 }
@@ -1021,6 +1032,8 @@ fun WearManagerScreen(intentChannel: ReceiveChannel<Intent>) {
                                     menuKey = operationsPage,
                                     menuOpen = menu != null,
                                     menuActive = menu != null && navigator.top == menu,
+                                    // Only the main pager shares its reveal with the title hint.
+                                    pullState = mainPanelPull.takeIf { route == WearRoute.Main },
                                     menuContent = { onClosing ->
                                         if (operationsPage != null) {
                                             WearOperationsPanel(
@@ -1126,6 +1139,22 @@ fun WearManagerScreen(intentChannel: ReceiveChannel<Intent>) {
                     )
                 }
                 WearOperationsBackHandler(operationsOnTop) { back() }
+                // Drawn above the navigation scene, so a detail page (which brings its own scaffold
+                // and time) can slide in while the hint collapses instead of being replaced in one
+                // frame by the incoming page's top bar.
+                Box(Modifier.align(Alignment.TopCenter)) {
+                    WearOperationsHint(
+                        Modifier.graphicsLayer {
+                            // Follows the finger sooner than a linear map: the pull ramps slowly
+                            // at first, so a square root keeps the sink visible early on.
+                            val follow = sqrt(mainPanelPull.floatValue.coerceIn(0f, 1f))
+                            alpha = mainHintAmount * (1f - mainPanelPull.floatValue)
+                            translationY = follow * WearOperationsHintFollow.toPx() -
+                                (1f - mainHintAmount) * WearOperationsHintExit.toPx()
+                        },
+                        title = mainTitleText,
+                    )
+                }
                 WearLinkHost(linkViewModel, showLinkLoading) { url ->
                     linkViewModel.navigateWithinLink { open(WearRoute.Browser(url)) }
                 }
@@ -1225,6 +1254,7 @@ private fun WearMainPages(
     onOpen: (WearRoute) -> Unit,
     onInstall: () -> Unit,
     onTitleChange: (Int) -> Unit,
+    hintTarget: MutableFloatState,
     onWebUi: (InstalledModule) -> Unit,
 ) {
     val activity = LocalActivity.current
@@ -1263,6 +1293,26 @@ private fun WearMainPages(
         }
     }
     val homeListState = rememberTransformingLazyColumnState()
+    // Interpolate the title hint between the pages being swiped, so leaving a page with an
+    // operations menu fades and lifts it away instead of dropping it in one frame.
+    val target = run {
+        fun hasPanel(page: Int?): Boolean = when (page) {
+            HOME -> home.systemStatus.isRootAvailable
+            SUPERUSER, MODULES -> true
+            else -> false
+        }
+        // Use the continuous page position (index + offset). Offsets alone are ambiguous around the
+        // -0.5/+0.5 wrap, which made the hint fade out and flicker back mid-swipe.
+        val position = (pagerState.currentPage + pagerState.currentPageOffsetFraction)
+            .coerceIn(0f, pages.lastIndex.toFloat())
+        val left = position.toInt().coerceIn(0, pages.lastIndex)
+        val right = (left + 1).coerceAtMost(pages.lastIndex)
+        val blend = (position - left).coerceIn(0f, 1f)
+        val start = if (hasPanel(pages.getOrNull(left))) 1f else 0f
+        val end = if (hasPanel(pages.getOrNull(right))) 1f else 0f
+        start + (end - start) * blend
+    }
+    SideEffect { hintTarget.floatValue = target }
     val appListState = rememberTransformingLazyColumnState()
     val moduleListState = rememberTransformingLazyColumnState()
     val settingsListState = rememberTransformingLazyColumnState()
