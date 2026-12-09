@@ -9,7 +9,7 @@ from telebot.asyncio_helper import ApiTelegramException
 from telebot.async_telebot import AsyncTeleBot
 from telebot.types import (InputMediaDocument, InputRichBlockDetails, InputRichBlockDocument,
                            InputRichBlockParagraph, InputRichBlockPreformatted, InputRichBlockSectionHeading,
-                           InputRichMessage, RichBlockCaption, RichTextBold, RichTextUrl)
+                           InputRichMessage,InputRichBlockButtons, RichBlockCaption, RichTextBold, RichMessageButton)
 
 BOT_TOKEN = os.environ.get("BOT_TOKEN")
 CHAT_ID = os.environ.get("CHAT_ID")
@@ -24,7 +24,6 @@ API_ID = 21724
 API_HASH = "3e0cb5efcd52300aec5994fdfc5bdc16"
 
 BOT_API_BASE_URL = "http://127.0.0.1:8081"
-NIGHTLY_LINK = "https://nightly.link/Baka-SU/BakaSU/workflows/build-manager/main/Manager-debug.zip"
 
 asyncio_helper.API_URL = f"{BOT_API_BASE_URL}/bot{{0}}/{{1}}"
 asyncio_helper.FILE_URL = f"{BOT_API_BASE_URL}/file/bot{{0}}/{{1}}"
@@ -32,58 +31,35 @@ asyncio_helper.REQUEST_TIMEOUT = 350
 
 GITHUB_EVENT = json.loads(open(os.environ.get("GITHUB_EVENT_PATH"), "r").read())
 GITHUB_REF_TYPE = os.environ.get("GITHUB_REF_TYPE")
+GITHUB_SERVER_URL = os.environ.get("GITHUB_SERVER_URL")
+GITHUB_REPOSITORY = os.environ.get("GITHUB_REPOSITORY")
+GITHUB_SHA = os.environ.get("GITHUB_SHA")
+commits = GITHUB_EVENT.get('commits', [])
 
 commit_message = ''
 commit_url = ''
 commit_label = ''
 
-def format_commit_messages(commits, max_length=600):
-    formatted_commits = []
+def format_commit_messages(commits):
     commits_to_show = commits[::-1]
-
-    for index, commit in enumerate(commits_to_show):
-        message = commit['message'].strip()
-        if len(message) > 200:
-            message = message[:197] + '...'
-        message += ' by ' + commit['author']['username']
-
-        remaining = len(commits_to_show) - index - 1
-        candidate_commits = formatted_commits + [message]
-        candidate_message = '\n------\n'.join(candidate_commits)
-        if remaining:
-            candidate_message += f'\n(other {remaining} commits)'
-
-        if len(candidate_message) > max_length:
-            omitted_count = len(commits_to_show) - index
-            omitted_message = f'(other {omitted_count} commits)'
-            commit_message = '\n------\n'.join(formatted_commits)
-            if commit_message:
-                commit_message += '\n'
-            return commit_message + omitted_message
-
-        formatted_commits.append(message)
-
-    return '\n------\n'.join(formatted_commits)
+    message = commits_to_show[0]['message'].strip() + ' by ' + commits_to_show[0]['author']['username']
+    other = len(commits_to_show) - 1
+    if other:
+        message += f'\n(other {other} commits)'
+    return message
 
 try:
-    if 'commits' in GITHUB_EVENT:
-        commits = GITHUB_EVENT['commits']
+    if commits:
         commit_message = format_commit_messages(commits)
     elif 'head_commit' in GITHUB_EVENT:
-        msg = GITHUB_EVENT["head_commit"]["message"]
-        if len(msg) > 200:
-            msg = msg[:197] + '...'
-        commit_message = f'{msg.strip()}'
+        commit_message = f'{GITHUB_EVENT["head_commit"]["message"].strip()}'
     else:
         commit_message = f'(no commit message)'
 except IndexError:
     print("[!] IndexError Found! try another way to get commit...")
     try:
         if 'head_commit' in GITHUB_EVENT:
-            msg = GITHUB_EVENT["head_commit"]["message"]
-            if len(msg) > 200:
-                msg = msg[:197] + '...'
-            commit_message = f'{msg.strip()}'
+            commit_message = f'{GITHUB_EVENT["head_commit"]["message"].strip()}'
     except:
         from traceback import print_exc
         print_exc()
@@ -93,11 +69,11 @@ except:
     print_exc()
     commit_message = f'(Unexpected Error! So no commit message)'
 
-if 'compare' in GITHUB_EVENT:
+if len(commits) > 1:
     commit_url = GITHUB_EVENT['compare']
     commit_label = 'Compare'
-elif 'head_commit' in GITHUB_EVENT:
-    commit_url = GITHUB_EVENT['head_commit']['url']
+else:
+    commit_url = f"{GITHUB_SERVER_URL}/{GITHUB_REPOSITORY}/commit/{GITHUB_SHA}"
     commit_label = 'Commit'
 
 MAIN_UPDATED_MSG = [
@@ -142,9 +118,9 @@ def get_rich_message():
     ]
     links = []
     if commit_url:
-        links += [RichTextUrl(commit_label, commit_url), "   ·   "]
-    links += [RichTextUrl("Workflow run", RUN_URL), "   ·   ", RichTextUrl("Latest Debug build", NIGHTLY_LINK)]
-    blocks.append(InputRichBlockParagraph(text=links))
+        links += [RichMessageButton(text=RichTextBold(text=commit_label), url=commit_url,style="primary")]
+    links += [RichMessageButton(text=RichTextBold(text="Workflow run"), url=RUN_URL,style="success")]
+    blocks.append(InputRichBlockButtons(buttons=links))
     if BRANCH != "main" and GITHUB_REF_TYPE != "tag":
         blocks.append(InputRichBlockParagraph(text=RichTextBold("⚠️⚠️DEV VERSION, PLEASE BACKUP BEFORE INSTALLATION⚠️⚠️")))
         blocks.append(InputRichBlockParagraph(text=RichTextBold("⚠️⚠️测试版，安装前请备份⚠️⚠️")))
