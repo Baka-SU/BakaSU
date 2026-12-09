@@ -22,6 +22,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -57,6 +58,10 @@ import org.bakasu.bakasu.wear.R as WearR
  * @author Hanhan_awa
  * @date 2026/10/1.
  */
+
+// Wear Material 3 has no warning role; this pair provides about 12:1 contrast.
+private val WarningContainer = Color(0xFFFFD54F)
+private val OnWarningContainer = Color(0xFF231B00)
 
 /** A Home notice: a one-line [title] on the page, with the full [message] in its dialog. */
 private data class WearHomeWarning(
@@ -259,7 +264,8 @@ private fun TransformingLazyColumnItemScope.WearWarningBar(
     onClick: () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
-    val content = if (warning.isError) colors.onErrorContainer else colors.onPrimaryContainer
+    val container = if (warning.isError) colors.errorContainer else WarningContainer
+    val content = if (warning.isError) colors.onErrorContainer else OnWarningContainer
     WearSettingsJumpPageWidget(
         spec = spec,
         title = stringResource(warning.title),
@@ -267,7 +273,7 @@ private fun TransformingLazyColumnItemScope.WearWarningBar(
         icon = if (warning.isError) Icons.Rounded.Error else Icons.Rounded.Warning,
         description = stringResource(WearR.string.wear_tap_to_view),
         colors = ButtonDefaults.buttonColors(
-            containerColor = if (warning.isError) colors.errorContainer else colors.primaryContainer,
+            containerColor = container,
             contentColor = content,
             secondaryContentColor = content,
             iconColor = content,

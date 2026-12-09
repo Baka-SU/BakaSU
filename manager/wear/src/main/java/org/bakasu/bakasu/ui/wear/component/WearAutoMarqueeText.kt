@@ -23,6 +23,7 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.foundation.LocalReduceMotion
 import androidx.wear.compose.material3.LocalTextStyle
@@ -90,16 +91,7 @@ fun WearAutoMarqueeText(
         Text(
             text = if (scrolling) text.replace('\n', ' ').replace('\r', ' ') else text,
             modifier = if (scrolling) {
-                Modifier.graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
-                    .drawWithContent {
-                        drawContent()
-                        val edge = minOf(4.dp.toPx() / size.width.coerceAtLeast(1f), 0.5f)
-                        // Fade only the text; the card's surface stays opaque.
-                        drawRect(
-                            Brush.horizontalGradient(0f to Color.Transparent, edge to Color.Black, 1f - edge to Color.Black, 1f to Color.Transparent),
-                            blendMode = BlendMode.DstIn,
-                        )
-                    }.basicMarquee(iterations = Int.MAX_VALUE)
+                Modifier.marqueeEdgeFade().basicMarquee(iterations = Int.MAX_VALUE)
             } else {
                 Modifier
             },
@@ -111,4 +103,26 @@ fun WearAutoMarqueeText(
             textDecoration = textDecoration,
         )
     }
+}
+
+/**
+ * Fades both horizontal ends of a scrolling row so content dissolves into the surface instead of
+ * being cut off. Shared by this text marquee and the badge marquee in [WearChip] so their edges
+ * match; the layer is offscreen, so only the drawn content is modulated and the card surface behind
+ * it stays opaque.
+ */
+internal fun Modifier.marqueeEdgeFade(edge: Dp = 4.dp): Modifier = graphicsLayer {
+    compositingStrategy = CompositingStrategy.Offscreen
+}.drawWithContent {
+    drawContent()
+    val fraction = minOf(edge.toPx() / size.width.coerceAtLeast(1f), 0.5f)
+    drawRect(
+        Brush.horizontalGradient(
+            0f to Color.Transparent,
+            fraction to Color.Black,
+            1f - fraction to Color.Black,
+            1f to Color.Transparent,
+        ),
+        blendMode = BlendMode.DstIn,
+    )
 }

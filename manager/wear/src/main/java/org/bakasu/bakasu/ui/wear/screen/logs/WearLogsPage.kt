@@ -126,8 +126,13 @@ internal fun WearLogsPage(
         if (statusMessage != null) {
             item {
                 WearInfoCard(spec, containerColor = MaterialTheme.colorScheme.errorContainer) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Icon(Icons.Rounded.Warning, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onErrorContainer)
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Icon(
+                            Icons.Rounded.Warning,
+                            null,
+                            Modifier.size(ButtonDefaults.IconSize),
+                            tint = MaterialTheme.colorScheme.onErrorContainer,
+                        )
                         Text(
                             stringResource(statusMessage),
                             modifier = Modifier.weight(1f),
