@@ -12,6 +12,8 @@ mod boot_patch;
 mod cli_non_android;
 mod defs;
 mod feature_id;
+#[cfg(any(target_os = "android", target_os = "linux"))]
+mod insmod;
 mod lkm_image;
 mod lkm_image_btf;
 

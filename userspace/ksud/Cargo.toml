@@ -58,10 +58,12 @@ nom = "8"
 derive-new = "0.7"
 getopts = "0.2"
 serde = { version = "1.0", features = ["derive"] }
-ksuinit = { path = "../ksuinit" }
 adb_client = { git = "https://github.com/Baka-SU/adb_client" }
 num_enum = "0.7"
 prop-rs-android = { git = "https://github.com/Baka-SU/ksu_props", rev = "f5c0e7385634e417092aee53611d9447033045de" }
+
+[target.'cfg(any(target_os = "android", target_os = "linux"))'.dependencies]
+ksuinit = { path = "../ksuinit" }
 
 [target.'cfg(not(target_os = "android"))'.dependencies]
 env_logger = { version = "0.11.10", default-features = false }

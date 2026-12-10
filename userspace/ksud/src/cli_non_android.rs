@@ -1,6 +1,8 @@
 use anyhow::Result;
 use clap::Parser;
 
+#[cfg(target_os = "linux")]
+use crate::insmod::InsmodArgs;
 use crate::{
     apk_sign,
     boot_patch::{BootPatchArgs, BootRestoreArgs},
@@ -37,6 +39,10 @@ enum Commands {
 
     /// show supported kmi versions
     SupportedKmis,
+
+    /// Load a kernel module with kallsyms access
+    #[cfg(target_os = "linux")]
+    Insmod(InsmodArgs),
 }
 
 pub fn run() -> Result<()> {
@@ -66,6 +72,9 @@ pub fn run() -> Result<()> {
             }
             Ok(())
         }
+
+        #[cfg(target_os = "linux")]
+        Commands::Insmod(args) => crate::insmod::insmod(&args.module, &args.params),
     };
 
     if let Err(e) = &result {
