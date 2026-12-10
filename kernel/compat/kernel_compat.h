@@ -17,6 +17,7 @@
 #include <linux/compat.h>
 #endif
 #include "arch.h"
+#include "security.h" // security/selinux/include/security.h
 
 /*
  * Recent mainline kernels no longer have strncpy(), so callers use strscpy()
@@ -662,4 +663,33 @@ static inline u32 current_sid(void)
 }
 #endif
 
+// https://github.com/torvalds/linux/commit/e67b79850fcc4eb5816d69d34fd82aeda350aca7
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 4, 0)
+// 6.4+, define to selinux_initialized
+#define ksu_selinux_initialized selinux_initialized
+
+// https://github.com/torvalds/linux/commit/65cddd50980be8c9c27ad7518a0dc812eccb25d5
+#elif LINUX_VERSION_CODE >= KERNEL_VERSION(5, 6, 0) || defined(KSU_COMPAT_HAS_SELINUX_INITIALIZED)
+// 5.6+, wrapper to selinux_initialized
+// static inline bool selinux_initialized(const struct selinux_state *state)
+// {
+// 	/* do a synchronized load to avoid race conditions */
+// 	return smp_load_acquire(&state->initialized);
+// }
+#define ksu_selinux_initialized() selinux_initialized(&selinux_state)
+#elif LINUX_VERSION_CODE >= KERNEL_VERSION(4, 17, 0) || defined(KSU_COMPAT_HAS_SELINUX_STATE)
+// mostly 4.14, now we have selinux_state
+static inline bool ksu_selinux_initialized(void)
+{
+    return selinux_state.initialized;
+}
+#else
+// 4.17-, we have no selinux_state, but we have ss_initialized
+extern int ss_initialized;
+
+static inline bool ksu_selinux_initialized(void)
+{
+    return ss_initialized == 1;
+}
+#endif
 #endif

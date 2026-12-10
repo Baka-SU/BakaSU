@@ -121,8 +121,15 @@ endif
 ifneq ($(shell test $(VERSION) -ge 4; echo $$?),0)
 KERNEL_TYPE := Non-GKI (Legacy)
 endif
+
 $(info -- KERNEL_VERSION: $(KERNEL_VERSION))
+ifeq ($(CONFIG_PID_NS),y)
+$(info -- PID_NS is enabled.)
+$(info -- non-android support enabled, THIS IS EXPERIMENT FEATURE, YOU ARE WARNED!!!)
+ccflags-y += -DKSU_MAYBE_RUN_IN_NON_ANDROID
+else
 $(info -- KERNEL_TYPE: $(KERNEL_TYPE))
+endif
 
 ifeq ($(CONFIG_ARM64),y)
   kernelsu-objs += hook/arm64/patch_memory.o

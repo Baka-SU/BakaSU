@@ -55,7 +55,7 @@ static __nocfi void ksu_security_compute_av_user(struct policydb *policydb, stru
 #define CAP_OPT_NOAUDIT SECURITY_CAP_NOAUDIT
 #endif
 
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 6, 0) ||                                                                   \
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 4, 0) ||                                                                   \
     (LINUX_VERSION_CODE < KERNEL_VERSION(5, 10, 0) && !defined(KSU_COMPAT_USE_SELINUX_STATE))
     KSU_DEFINE_STATIC_CALL(ksu_security_validate_transition, int, u32 oldsid, u32 newsid, u32 tasksid, u16 tclass);
 #else
@@ -164,7 +164,7 @@ static void security_compute_av_user_with_policy(struct selinux_policy *policy, 
 
 // 6.6+ or 4.14-
 // android has backport in 4.14
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 6, 0) ||                                                                   \
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 4, 0) ||                                                                   \
     (LINUX_VERSION_CODE < KERNEL_VERSION(5, 10, 0) && !defined(KSU_COMPAT_USE_SELINUX_STATE))
 #define ksu_security_bounded_transition_compat(...) security_bounded_transition(__VA_ARGS__)
 #define ksu_security_validate_transition_compat(...) ksu_static_call(ksu_security_validate_transition)(__VA_ARGS__)
@@ -942,7 +942,7 @@ static int ksu_selinux_hide_hook(void)
     extern int cap_capable(const struct cred *cred, struct user_namespace *ns, int cap, int audit);
 #endif
 
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 6, 0) ||                                                                   \
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 4, 0) ||                                                                   \
     (LINUX_VERSION_CODE < KERNEL_VERSION(5, 10, 0) && !defined(KSU_COMPAT_USE_SELINUX_STATE))
     extern int security_validate_transition(u32 oldsid, u32 newsid, u32 tasksid, u16 tclass);
 #else

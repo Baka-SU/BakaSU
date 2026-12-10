@@ -192,7 +192,10 @@ int __init kernelsu_init(void)
 #endif
     // clang-format on
 
-#ifdef MODULE
+    // non android kernel, we don't support late load mode, so we can just set it to false
+    // because in Android common kernel (Google Downstream), CONFIG_PID_NS is NOT enabled, if it enabled, that means we are in non-Android kernel or a custom kernel
+    // so user 100% no need to use late load mode, because they must modify kernel image
+#if defined(MODULE) && !defined(KSU_MAYBE_RUN_IN_NON_ANDROID)
     ksu_late_loaded = (current->pid != 1);
 #else
     ksu_late_loaded = false;
@@ -273,7 +276,7 @@ int __init kernelsu_init(void)
     if (ksu_late_loaded) {
         // This way are only happen when tracepoint+lkm
         // so we use ifdef MODULE there to avoid manual hook compile failed
-#ifdef MODULE
+#if defined(MODULE) && !defined(KSU_MAYBE_RUN_IN_NON_ANDROID)
         pr_info("late load mode, skipping kprobe hooks\n");
 
         apply_kernelsu_rules();
