@@ -406,3 +406,10 @@ ifeq ($(shell grep -wq "strscpy_pad" $(srctree)/include/linux/string.h 2>/dev/nu
 $(info -- $(REPO_NAME)/compat: strscpy_pad found)
 ccflags-y += -DKSU_COMPAT_HAS_STRSCPY_PAD
 endif
+
+# https://github.com/torvalds/linux/commit/65cddd50980be8c9c27ad7518a0dc812eccb25d5
+# 5.6
+ifeq ($(shell grep -q "selinux_initialized" $(srctree)/security/selinux/include/security.h 2>/dev/null; echo $$?),0)
+$(info -- $(REPO_NAME)/compat: selinux_initialized found)
+ccflags-y += -DKSU_COMPAT_HAS_SELINUX_INITIALIZED
+endif

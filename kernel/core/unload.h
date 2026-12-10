@@ -4,11 +4,7 @@
 #include <linux/types.h>
 #include <linux/version.h>
 
-#if defined(CONFIG_MODULES) && defined(MODULE) && defined(CONFIG_MODULE_UNLOAD) &&                                     \
-    defined(CONFIG_KSU_TRACEPOINT_HOOK) && defined(CONFIG_TASKS_RCU) && defined(CONFIG_TRACEPOINTS) &&                 \
-    defined(CONFIG_HAVE_SYSCALL_TRACEPOINTS) && LINUX_VERSION_CODE >= KERNEL_VERSION(5, 10, 0) &&                      \
-    (defined(CONFIG_ARM64) || defined(CONFIG_X86_64) || (defined(CONFIG_RISCV) && defined(CONFIG_64BIT))) &&           \
-    !defined(KSU_COMPAT_HAS_SUSFS_FEATURE_SELINUX_HIDE)
+#if defined(MODULE) && LINUX_VERSION_CODE >= KERNEL_VERSION(5, 10, 0)
 #define KSU_CAN_UNLOAD 1
 #else
 #define KSU_CAN_UNLOAD 0

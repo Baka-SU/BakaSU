@@ -15,6 +15,7 @@
 #include "linux/lsm_audit.h" // IWYU pragma: keep
 #include "xfrm.h"
 #include "infra/symbol_resolver.h"
+#include "compat/kernel_compat.h"
 
 #if LINUX_VERSION_CODE >= KERNEL_VERSION(5, 10, 0) || defined(KSU_COMPAT_HAS_SELINUX_POLICY_STRUCT)
 #define SELINUX_POLICY_INSTEAD_SELINUX_SS
@@ -157,7 +158,12 @@ void apply_kernelsu_rules()
     struct policydb *db;
 
     if (!getenforce()) {
-        pr_info("SELinux permissive or disabled, apply rules!\n");
+        pr_info("SELinux permissive or disabled when apply rule!\n");
+    }
+
+    if (!ksu_selinux_initialized()) {
+        pr_warn("SELinux not initialized when apply rule, skipping rules apply!\n");
+        return;
     }
 
 #if LINUX_VERSION_CODE >= KERNEL_VERSION(5, 10, 0) || defined(KSU_COMPAT_HAS_POLICY_MUTEX)
@@ -690,6 +696,12 @@ int handle_sepolicy(void __user *user_data, u64 data_len)
 
     if (!getenforce()) {
         pr_info("SELinux permissive or disabled when handle policy!\n");
+    }
+
+    if (!ksu_selinux_initialized()) {
+        pr_warn("SELinux not initialized when handle policy, skipping rules apply!\n");
+        ret = -EOPNOTSUPP;
+        goto out_free;
     }
 
 #if LINUX_VERSION_CODE >= KERNEL_VERSION(5, 10, 0) || defined(KSU_COMPAT_HAS_POLICY_MUTEX)
