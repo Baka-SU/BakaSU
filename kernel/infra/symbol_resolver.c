@@ -13,6 +13,7 @@
 #include <linux/vmalloc.h>
 
 #include "klog.h" // IWYU pragma: keep
+#include "infra/static_call.h"
 #include "infra/symbol_resolver.h"
 #include "compat/kernel_compat.h"
 
@@ -39,8 +40,8 @@ static const size_t cfi_suffix_len = sizeof(cfi_suffix) - 1;
 #endif
 
 #if !ALWAYS_HAVE_ON_EACH_SYMBOL
-static int (*kallsyms_on_each_symbol_fn)(int (*fn)(void *, const char *, struct module *, unsigned long),
-                                         void *data) = NULL;
+KSU_DEFINE_STATIC_CALL(ksu_kallsyms_on_each_symbol, int,
+                       int (*fn)(void *, const char *, struct module *, unsigned long), void *data);
 #endif
 
 #if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 1, 0)
@@ -51,7 +52,8 @@ static int (*kallsyms_on_each_symbol_fn)(int (*fn)(void *, const char *, struct 
 
 // https://github.com/torvalds/linux/commit/4dc533e0f2c04174e1ae4aa98e7cffc1c04b9998
 #if HAVE_ON_EACH_MATCH_SYMBOL
-static int (*kallsyms_on_each_match_symbol_fn)(int (*fn)(void *, unsigned long), const char *name, void *data) = NULL;
+KSU_DEFINE_STATIC_CALL(ksu_kallsyms_on_each_match_symbol, int, int (*fn)(void *, unsigned long), const char *name,
+                       void *data);
 static int find_kernel_symbol_exact_cb(void *data, unsigned long addr)
 {
     *(unsigned long *)data = addr;
@@ -69,8 +71,8 @@ unsigned long __nocfi find_kernel_symbol_exact(const char *symbol_name)
 {
     unsigned long addr = 0;
 #if HAVE_ON_EACH_MATCH_SYMBOL
-    if (likely(kallsyms_on_each_match_symbol_fn)) {
-        kallsyms_on_each_match_symbol_fn(find_kernel_symbol_exact_cb, symbol_name, &addr);
+    if (likely(ksu_static_call_ready(ksu_kallsyms_on_each_match_symbol))) {
+        ksu_static_call(ksu_kallsyms_on_each_match_symbol)(find_kernel_symbol_exact_cb, symbol_name, &addr);
         return addr;
     }
 #endif
@@ -139,8 +141,8 @@ static __nocfi void *resolve_symbol_variant(const char *symbol_name, size_t symb
     };
 
 #if !ALWAYS_HAVE_ON_EACH_SYMBOL
-    if (kallsyms_on_each_symbol_fn) {
-        kallsyms_on_each_symbol_fn(lookup_symbol_variant_cb, &ctx);
+    if (ksu_static_call_ready(ksu_kallsyms_on_each_symbol)) {
+        ksu_static_call(ksu_kallsyms_on_each_symbol)(lookup_symbol_variant_cb, &ctx);
     }
     // TODO: iterate kallsyms by sprint_symbol
 #else
@@ -278,14 +280,14 @@ static __nocfi int ksu_batch_lookup_indexed(struct ksu_batch_ctx *ctx)
 {
     u32 i;
 
-    if (!kallsyms_on_each_match_symbol_fn)
+    if (!ksu_static_call_ready(ksu_kallsyms_on_each_match_symbol))
         return 0;
     for (i = 0; i < ctx->count && ctx->remaining; i++) {
         struct ksu_batch_entry *e = &ctx->entries[i];
 
         if (e->addr)
             continue;
-        kallsyms_on_each_match_symbol_fn(ksu_first_match_cb, e->name, &e->addr);
+        ksu_static_call(ksu_kallsyms_on_each_match_symbol)(ksu_first_match_cb, e->name, &e->addr);
         if (!e->addr)
             continue;
         ctx->remaining--;
@@ -383,15 +385,15 @@ int __nocfi ksu_lookup_kernel_symbols(const char *const *names, unsigned long *a
 void __init ksu_init_symbol_resolver()
 {
 #if !ALWAYS_HAVE_ON_EACH_SYMBOL
-    kallsyms_on_each_symbol_fn = (void *)find_kernel_symbol_exact("kallsyms_on_each_symbol");
-    if (!kallsyms_on_each_symbol_fn) {
+    ksu_static_call_update(ksu_kallsyms_on_each_symbol, find_kernel_symbol_exact("kallsyms_on_each_symbol"));
+    if (!ksu_static_call_ready(ksu_kallsyms_on_each_symbol)) {
         pr_warn("kallsyms_on_each_symbol not found!\n");
     }
 #endif
 #if HAVE_ON_EACH_MATCH_SYMBOL
-    kallsyms_on_each_match_symbol_fn =
-        (typeof(kallsyms_on_each_match_symbol_fn))find_kernel_symbol_exact("kallsyms_on_each_match_symbol");
-    if (!kallsyms_on_each_match_symbol_fn) {
+    ksu_static_call_update(ksu_kallsyms_on_each_match_symbol,
+                           find_kernel_symbol_exact("kallsyms_on_each_match_symbol"));
+    if (!ksu_static_call_ready(ksu_kallsyms_on_each_match_symbol)) {
         pr_warn("kallsyms_on_each_match_symbol not found!\n");
     }
 #endif

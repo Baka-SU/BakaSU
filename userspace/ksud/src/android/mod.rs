@@ -4,7 +4,7 @@ mod dynamic_manager;
 mod feature;
 mod hot_install;
 mod init_event;
-mod ksucalls;
+pub(crate) mod ksucalls;
 mod late_load;
 mod module;
 mod preinit;

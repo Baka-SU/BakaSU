@@ -15,6 +15,7 @@ use crate::{
     apk_sign, assets,
     boot_patch::{BootPatchArgs, BootRestoreArgs},
     defs,
+    insmod::InsmodArgs,
     lkm_image::BootPatchV2Args,
 };
 
@@ -95,13 +96,7 @@ enum Commands {
     SoftReboot,
 
     /// Load a kernel module with kallsyms access
-    Insmod {
-        /// kernel module path
-        module: PathBuf,
-        /// module load parameters (e.g. key=val key2=val2)
-        #[arg(trailing_var_arg = true, allow_hyphen_values = true, num_args = 0..)]
-        params: Vec<String>,
-    },
+    Insmod(InsmodArgs),
 
     /// Install KernelSU userspace component to system
     Install {
@@ -633,7 +628,7 @@ pub fn run() -> Result<()> {
             UmountConfigOp::List => umount_config::list_umount(),
         },
         Commands::SoftReboot => crate::android::soft_reboot::soft_reboot(),
-        Commands::Insmod { module, params } => debug::insmod(&module, &params),
+        Commands::Insmod(args) => crate::insmod::insmod(&args.module, &args.params),
         Commands::Module { command } => {
             utils::switch_mnt_ns(1)?;
             match command {

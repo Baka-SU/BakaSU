@@ -8,6 +8,7 @@
 #include <linux/nospec.h>
 #include <asm/cacheflush.h>
 #include "core/unload.h"
+#include "infra/static_call.h"
 #include "infra/symbol_resolver.h"
 #include "../patch_memory.h"
 #include "arch.h"
@@ -250,7 +251,7 @@ extern long ksu_x86_sys_call(const struct pt_regs *regs, unsigned int nr);
 static void *do_syscall_64_patch_addr;
 static char do_syscall_64_orig_insn[14];
 
-static long (*syscall_enter_from_user_mode_fn)(struct pt_regs *regs, long syscall);
+KSU_DEFINE_STATIC_CALL(ksu_syscall_enter_from_user_mode, long, struct pt_regs *regs, long syscall);
 void (*ksu_x86_finish_syscall)(struct pt_regs *regs);
 extern void ksu_x86_do_syscall_64(void);
 
@@ -272,7 +273,7 @@ static __always_inline bool my_do_syscall_x64(struct pt_regs *regs, int nr)
 
 struct pt_regs *__nocfi notrace ksu_x86_dispatch_legacy(struct pt_regs *regs, int nr)
 {
-    nr = syscall_enter_from_user_mode_fn(regs, nr);
+    nr = ksu_static_call(ksu_syscall_enter_from_user_mode)(regs, nr);
     // Pick up the tracepoint's nr rewrite unless the syscall is skipped (-1, e.g. seccomp)
     if (nr != -1)
         nr = syscall_get_nr(current, regs);
@@ -341,13 +342,14 @@ void __init __nocfi ksu_syscall_hook_init(void)
     // Before 5.16 always patch do_syscall_64 as well: such a kernel may have
     // x64_sys_call backported without fb13b11d.
     if (LINUX_VERSION_CODE < KERNEL_VERSION(5, 16, 0) || !x64_sys_call_patch_addr) {
-        syscall_enter_from_user_mode_fn =
-            (typeof(syscall_enter_from_user_mode_fn))find_kernel_symbol_exact("syscall_enter_from_user_mode");
+        ksu_static_call_update(ksu_syscall_enter_from_user_mode,
+                               find_kernel_symbol_exact("syscall_enter_from_user_mode"));
         ksu_x86_finish_syscall =
             (typeof(ksu_x86_finish_syscall))ksu_resolve_symbol_for_functable_hook("syscall_exit_to_user_mode");
         pr_info("syscall_enter_from_user_mode: 0x%lx, syscall_exit_to_user_mode: 0x%lx\n",
-                (unsigned long)syscall_enter_from_user_mode_fn, (unsigned long)ksu_x86_finish_syscall);
-        if (syscall_enter_from_user_mode_fn && ksu_x86_finish_syscall) {
+                (unsigned long)ksu_static_call_query(ksu_syscall_enter_from_user_mode),
+                (unsigned long)ksu_x86_finish_syscall);
+        if (ksu_static_call_ready(ksu_syscall_enter_from_user_mode) && ksu_x86_finish_syscall) {
             patch_abs_jump("do_syscall_64", &do_syscall_64_patch_addr, ksu_x86_do_syscall_64, do_syscall_64_orig_insn);
 #if defined(CONFIG_MODULES) && defined(MODULE) && defined(CONFIG_MODULE_UNLOAD)
             if (do_syscall_64_patch_addr && ksu_unloadable) {
