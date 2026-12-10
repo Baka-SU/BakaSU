@@ -243,8 +243,7 @@ class ModuleViewModel(
             }
     }
 
-    private fun currentEnabledSnapshot(): Map<String, Boolean> =
-        sourceState.value.modules.associate { it.dirId to it.enabled }
+    private fun currentEnabledSnapshot(): Map<String, Boolean> = sourceState.value.modules.associate { it.dirId to it.enabled }
 
     private fun buildModuleList(
         modules: List<InstalledModule>,
