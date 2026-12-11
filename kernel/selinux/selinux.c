@@ -265,6 +265,9 @@ static bool is_task_cmdline_zygote(const struct task_struct *t)
     if (!t)
         return false;
 
+    if (in_atomic() || irqs_disabled())
+        return strcmp(t->comm, "main") == 0;
+
     len = get_cmdline((struct task_struct *)t, cmdline, sizeof(cmdline) - 1);
     if (len < 6)
         return false;

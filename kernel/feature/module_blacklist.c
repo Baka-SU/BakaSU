@@ -7,6 +7,7 @@
 #include "hook/syscall_hook.h"
 #endif
 #include "feature/module_blacklist.h"
+#include "infra/android_ns.h"
 #include "infra/symbol_resolver.h"
 #include "klog.h" // IWYU pragma: keep
 
@@ -27,12 +28,16 @@ static char **kernel_module_blacklist = NULL;
 // this just for hook check, in fact we can directly inline for perf opt, but..
 void ksu_handle_init_module(int *result)
 {
+    if (!ksu_is_current_android_ns())
+        return;
     if (*result == -EPERM)
         *result = 0;
 }
 
 void ksu_handle_finit_module(int *result)
 {
+    if (!ksu_is_current_android_ns())
+        return;
     if (*result == -EPERM)
         *result = 0;
 }

@@ -1,11 +1,13 @@
 #include "hook/tp_marker.h"
 
 #include "linux/cred.h"
+#include <linux/pid.h>
 #include <linux/spinlock.h>
 #include <linux/version.h>
 #include <linux/sched/signal.h>
 #include <linux/sched/task.h>
 
+#include "infra/android_ns.h"
 #include "policy/allowlist.h"
 #include "selinux/selinux.h"
 
@@ -79,17 +81,23 @@ void ksu_mark_running_process_locked(void)
     struct task_struct *p, *t;
     read_lock(&tasklist_lock);
     for_each_process_thread (p, t) {
-        if (t->pid != 1 && !t->mm) {
+        bool is_init = task_pid_vnr(t) == 1;
+        if (!is_init && !t->mm) {
             // skip kernel threads, but always allow pid 1
             continue;
         }
+#ifdef KSU_MAYBE_RUN_IN_NON_ANDROID
+        if (!ksu_is_task_android_ns(t)) {
+            ksu_set_task_tracepoint_flag(t);
+            continue;
+        }
+#endif
         int uid = task_uid(t).val;
         const struct cred *cred = get_task_cred(t);
         bool ksu_root_process = uid == 0 && is_task_ksu_domain(cred);
         bool is_zygote_process = is_task_zygote(t, cred);
         bool is_shell = uid == 2000;
         // before boot completed, we shall mark init for marking zygote
-        bool is_init = t->pid == 1;
         if (ksu_root_process || is_zygote_process || is_shell || is_init || ksu_is_allow_uid(uid)) {
             ksu_set_task_tracepoint_flag(t);
         } else {

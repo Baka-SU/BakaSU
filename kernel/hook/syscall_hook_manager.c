@@ -24,6 +24,7 @@
 #include "hook/setuid_hook.h"
 #include "hook/syscall_hook.h"
 #include "hook/syscall_event_bridge.h"
+#include "infra/android_ns.h"
 #if defined(__riscv)
 #include "hook/riscv64/syscall_regs.h"
 #endif
@@ -258,7 +259,6 @@ void __exit ksu_syscall_hook_manager_exit(void)
 #endif
 
     ksu_syscall_hook_exit();
-    ksu_syscall_event_bridge_exit();
 
     ksu_sucompat_exit();
     ksu_setuid_hook_exit();

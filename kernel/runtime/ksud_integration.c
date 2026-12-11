@@ -43,6 +43,7 @@
 #include "ksud.h"
 #include "ksud_boot.h"
 #include "compat/kernel_compat.h"
+#include "infra/android_ns.h"
 #include "policy/feature.h"
 #include "selinux/selinux.h"
 #include "manager/throne_tracker.h"
@@ -662,6 +663,12 @@ void ksu_handle_fstat64_ret(unsigned long *fd, struct stat64 __user **statbuf_pt
 #ifdef CONFIG_KSU_SUSFS
 void ksu_handle_vfs_fstat(int fd, loff_t *kstat_size_ptr)
 {
+    if (ksu_init_rc_hook_inactive())
+        return;
+
+    if (task_pid_vnr(current) != 1 || !ksu_is_current_android_ns())
+        return;
+
     struct file *file = fget(fd);
 
     if (!file)
@@ -751,6 +758,12 @@ void ksu_handle_initrc(struct file *file)
 #ifndef CONFIG_KSU_MANUAL_HOOK_AUTO_INITRC_HOOK
 static void ksu_handle_sys_read_fd(unsigned int fd)
 {
+    if (ksu_init_rc_hook_inactive())
+        return;
+
+    if (task_pid_vnr(current) != 1 || !ksu_is_current_android_ns())
+        return;
+
     struct file *file = fget(fd);
     if (!file) {
         return;
@@ -1062,14 +1075,16 @@ static long ksu_sys_fstat(const struct pt_regs *regs)
     int idx = ksu_unload_callback_enter();
     bool is_rc = false;
     long ret;
-    struct file *file = fget(fd);
-    if (file) {
-        if (is_init_rc(file)) {
-            pr_info("stat init.rc");
-            is_rc = true;
-            load_module_rc_once();
+    if (task_pid_vnr(current) == 1 && ksu_is_current_android_ns() && is_init(current_cred())) {
+        struct file *file = fget(fd);
+        if (file) {
+            if (is_init_rc(file)) {
+                pr_info("stat init.rc");
+                is_rc = true;
+                load_module_rc_once();
+            }
+            fput(file);
         }
-        fput(file);
     }
 
 #if defined(__aarch64__) && defined(CONFIG_COMPAT)

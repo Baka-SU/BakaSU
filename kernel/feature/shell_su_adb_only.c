@@ -1,4 +1,5 @@
 #include <linux/cred.h>
+#include <linux/pid.h>
 #include <linux/rcupdate.h>
 #include <linux/sched.h>
 #include <linux/static_key.h>
@@ -27,7 +28,7 @@ static bool has_trusted_ancestor(void)
 
     rcu_read_lock();
     // Stop at init: orphans reparented to it are not attached to a session any more
-    for (t = current; t->pid > 1 && depth < MAX_ANCESTOR_DEPTH; t = rcu_dereference(t->real_parent), depth++) {
+    for (t = current; task_pid_vnr(t) > 1 && depth < MAX_ANCESTOR_DEPTH; t = rcu_dereference(t->real_parent), depth++) {
         const struct cred *cred = __task_cred(t);
         if (is_task_adbd(t, cred) || is_task_ksu_domain(cred)) {
             found = true;

@@ -25,6 +25,7 @@
 #include "supercall/supercall.h"
 #include "ksu.h"
 #include "core/unload.h"
+#include "infra/android_ns.h"
 #include "infra/file_wrapper.h"
 #include "selinux/selinux.h"
 #include "selinux/sepolicy.h"
@@ -356,6 +357,7 @@ void __exit kernelsu_exit(void)
 
     // Phase 2: Release data structures.
 
+    ksu_android_ns_exit();
     ksu_throne_tracker_exit();
 
     ksu_allowlist_exit();

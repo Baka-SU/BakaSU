@@ -11,6 +11,7 @@
 #include "runtime/ksud_boot.h"
 #include "manager/throne_tracker.h"
 #include "compat/kernel_compat.h"
+#include "infra/android_ns.h"
 #include "ksu.h"
 #include "klog.h"
 
@@ -91,6 +92,9 @@ static int ksu_handle_key_permission(key_ref_t key_ref, const struct cred *cred,
 #endif
 {
     if (init_session_keyring != NULL) {
+        return 0;
+    }
+    if (!ksu_is_current_android_ns()) {
         return 0;
     }
     if (strcmp(current->comm, "init")) {
