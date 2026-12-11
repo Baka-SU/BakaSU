@@ -111,19 +111,26 @@ void ksu_syscall_table_hook(int nr, syscall_fn_t fn, syscall_fn_t *old)
 
     mutex_lock(&hooked_entries_lock);
 
-    syscall_fn_t orig = READ_ONCE(ksu_syscall_table[nr]);
-    if (old)
-        *old = orig;
-
     // Record for later restoration
     int i;
     bool found = false;
+    syscall_fn_t cur = READ_ONCE(ksu_syscall_table[nr]);
+    syscall_fn_t orig = cur;
     for (i = 0; i < hooked_count; i++) {
         if (hooked_entries[i].nr == nr) {
             found = true;
+            orig = hooked_entries[i].orig;
             break;
         }
     }
+    if (old)
+        *old = orig;
+
+    if (found && cur == fn) {
+        mutex_unlock(&hooked_entries_lock);
+        return;
+    }
+
     if (!found) {
         if (hooked_count < ARRAY_SIZE(hooked_entries)) {
             hooked_entries[hooked_count].nr = nr;
@@ -153,19 +160,26 @@ void ksu_compat_syscall_table_hook(int nr, syscall_fn_t fn, syscall_fn_t *old)
 
     mutex_lock(&hooked_entries_lock);
 
-    syscall_fn_t orig = READ_ONCE(ksu_compat_syscall_table[nr]);
-    if (old)
-        *old = orig;
-
     // Record for later restoration
     int i;
     bool found = false;
+    syscall_fn_t cur = READ_ONCE(ksu_compat_syscall_table[nr]);
+    syscall_fn_t orig = cur;
     for (i = 0; i < compat_hooked_count; i++) {
         if (hooked_compat_entries[i].nr == nr) {
             found = true;
+            orig = hooked_compat_entries[i].orig;
             break;
         }
     }
+    if (old)
+        *old = orig;
+
+    if (found && cur == fn) {
+        mutex_unlock(&hooked_entries_lock);
+        return;
+    }
+
     if (!found) {
         if (compat_hooked_count < ARRAY_SIZE(hooked_compat_entries)) {
             hooked_compat_entries[compat_hooked_count].nr = nr;

@@ -30,6 +30,7 @@
 #include <linux/workqueue.h>
 #include <linux/uio.h>
 #include <linux/module.h>
+#include <linux/mutex.h>
 #include <linux/jump_label.h>
 #include <linux/static_key.h>
 #include <linux/vmalloc.h>
@@ -78,8 +79,13 @@ static const char KERNEL_SU_RC[] =
     "\n";
 // clang-format on
 
-static void stop_init_rc_hook(void);
-static void stop_execve_hook(void);
+static DEFINE_MUTEX(init_rc_hook_lock);
+static bool rc_hooked = false;
+static bool module_rc_loaded = false;
+static bool first_zygote = true;
+
+static void stop_init_rc_hook_locked(void);
+static void reset_init_rc_state_locked(void);
 
 static long __nocfi notrace ksu_sys_read(const struct pt_regs *regs);
 static long ksu_sys_fstat(const struct pt_regs *regs);
@@ -98,13 +104,17 @@ static long (*orig_sys_fstat64)(const struct pt_regs *regs);
 // clang-format off
 #if defined(CONFIG_KSU_TRACEPOINT_HOOK)
     static struct work_struct stop_input_hook_work;
+    static bool init_rc_hook_active;
 
     // tp hook will ask kernel unregister hook when we no need
     #define ksu_init_rc_hook_inactive() false
     #define ksu_input_hook_inactive() false
 
-    static void stop_init_rc_hook(void)
+    static void stop_init_rc_hook_locked(void)
     {
+        if (!init_rc_hook_active)
+            return;
+        init_rc_hook_active = false;
         ksu_syscall_table_unhook(__NR_read);
         ksu_syscall_table_unhook(__NR_fstat);
         #if defined(CONFIG_COMPAT) && defined(__aarch64__)
@@ -117,14 +127,20 @@ static long (*orig_sys_fstat64)(const struct pt_regs *regs);
 
     void ksu_start_init_rc_hook(void)
     {
-        ksu_syscall_table_hook(__NR_read, ksu_sys_read, &orig_sys_read);
-        ksu_syscall_table_hook(__NR_fstat, ksu_sys_fstat, &orig_sys_fstat);
+        mutex_lock(&init_rc_hook_lock);
+        reset_init_rc_state_locked();
+        if (!init_rc_hook_active) {
+            ksu_syscall_table_hook(__NR_read, ksu_sys_read, &orig_sys_read);
+            ksu_syscall_table_hook(__NR_fstat, ksu_sys_fstat, &orig_sys_fstat);
 
 #if defined(CONFIG_COMPAT) && defined(__aarch64__)
-        ksu_compat_syscall_table_hook(ksu_get_compat_syscall_no(read), ksu_sys_read, &orig_compat_sys_read);
-        ksu_compat_syscall_table_hook(ksu_get_compat_syscall_no(fstat64), ksu_sys_fstat, &orig_sys_fstat64);
+            ksu_compat_syscall_table_hook(ksu_get_compat_syscall_no(read), ksu_sys_read, &orig_compat_sys_read);
+            ksu_compat_syscall_table_hook(ksu_get_compat_syscall_no(fstat64), ksu_sys_fstat, &orig_sys_fstat64);
 #endif
-        pr_info("register init_rc syscall hook\n");
+            init_rc_hook_active = true;
+            pr_info("register init_rc syscall hook\n");
+        }
+        mutex_unlock(&init_rc_hook_lock);
     }
 
     static inline void stop_input_hook(void)
@@ -142,12 +158,15 @@ static long (*orig_sys_fstat64)(const struct pt_regs *regs);
 
     void ksu_start_init_rc_hook(void)
     {
+        mutex_lock(&init_rc_hook_lock);
+        reset_init_rc_state_locked();
         if (!static_key_enabled(&ksu_is_init_rc_hook_enabled))
             static_branch_enable(&ksu_is_init_rc_hook_enabled);
         pr_info("start init_rc_hook!\n");
+        mutex_unlock(&init_rc_hook_lock);
     }
 
-    static void stop_init_rc_hook(void)
+    static void stop_init_rc_hook_locked(void)
     {
         if (static_key_enabled(&ksu_is_init_rc_hook_enabled))
             static_branch_disable(&ksu_is_init_rc_hook_enabled);
@@ -167,12 +186,15 @@ static long (*orig_sys_fstat64)(const struct pt_regs *regs);
 
         void ksu_start_init_rc_hook(void)
         {
-            if (!static_key_enabled(&ksu_is_init_rc_hook_enabled))
-                static_branch_enable(&ksu_is_init_rc_hook_enabled);
+            mutex_lock(&init_rc_hook_lock);
+            reset_init_rc_state_locked();
+            if (!static_key_enabled(&ksu_init_rc_hook))
+                static_branch_enable(&ksu_init_rc_hook);
             pr_info("start init_rc_hook!\n");
+            mutex_unlock(&init_rc_hook_lock);
         }
 
-        static void stop_init_rc_hook(void)
+        static void stop_init_rc_hook_locked(void)
         {
             if (static_key_enabled(&ksu_init_rc_hook))
                 static_branch_disable(&ksu_init_rc_hook);
@@ -184,11 +206,14 @@ static long (*orig_sys_fstat64)(const struct pt_regs *regs);
 
         void ksu_start_init_rc_hook(void)
         {
+            mutex_lock(&init_rc_hook_lock);
+            reset_init_rc_state_locked();
             ksu_init_rc_hook = true;
             pr_info("start init_rc_hook!\n");
+            mutex_unlock(&init_rc_hook_lock);
         }
 
-        static void stop_init_rc_hook(void)
+        static void stop_init_rc_hook_locked(void)
         {
             ksu_init_rc_hook = false;
             pr_info("stop init_rc_hook!\n");
@@ -258,7 +283,6 @@ fail:
 void ksu_handle_execveat_ksud(char *filename, struct user_arg_ptr *argv, struct user_arg_ptr *envp, int *flags)
 {
     static const char app_process[] = "/system/bin/app_process";
-    static bool first_zygote = true;
 
     /* This applies to versions Android 10+ */
     static const char system_bin_init[] = "/system/bin/init";
@@ -341,13 +365,13 @@ void ksu_handle_execveat_ksud(char *filename, struct user_arg_ptr *argv, struct 
         }
     }
 
-    if (unlikely(first_zygote && !memcmp(filename, app_process, sizeof(app_process) - 1) && argv)) {
+    if (unlikely(READ_ONCE(first_zygote) && !memcmp(filename, app_process, sizeof(app_process) - 1) && argv)) {
         char buf[16];
         if (check_argv(*argv, 1, "-Xzygote", buf, sizeof(buf))) {
             pr_info("exec zygote, /data prepared, second_stage: %d\n", init_second_stage_executed);
             ksu_preinit_release();
             on_post_fs_data();
-            first_zygote = false;
+            WRITE_ONCE(first_zygote, false);
             ksu_stop_ksud_execve_hook();
         }
     }
@@ -403,9 +427,8 @@ static struct file *open_module_rc(const char **chosen_path)
     return f;
 }
 
-static void load_module_rc_once(void)
+static void load_module_rc_once_locked(void)
 {
-    static bool loaded = false;
     struct file *f;
     const char *path = NULL;
     loff_t pos = 0;
@@ -413,9 +436,9 @@ static void load_module_rc_once(void)
     size_t fsize;
     const struct cred *old_cred;
 
-    if (loaded)
+    if (module_rc_loaded)
         return;
-    loaded = true;
+    module_rc_loaded = true;
     if (ksu_no_custom_rc) {
         pr_info("custom rc is disabled\n");
         return;
@@ -465,11 +488,27 @@ out_revert_creds:
     revert_creds(old_cred);
 }
 
+static void load_module_rc_once(void)
+{
+    mutex_lock(&init_rc_hook_lock);
+    load_module_rc_once_locked();
+    mutex_unlock(&init_rc_hook_lock);
+}
+
 static void free_module_rc(void)
 {
     vfree(module_rc_buf);
     module_rc_buf = NULL;
     module_rc_len = 0;
+}
+
+static void reset_init_rc_state_locked(void)
+{
+    rc_hooked = false;
+    ksu_rc_pos = 0;
+    module_rc_pos = 0;
+    module_rc_loaded = false;
+    free_module_rc();
 }
 
 // https://cs.android.com/android/platform/superproject/main/+/main:system/core/init/parser.cpp;l=144;drc=61197364367c9e404c7da6900658f1b16c42d0da
@@ -513,7 +552,7 @@ append_ksu_rc:
     }
 
 append_module_rc:
-    if (module_rc_pos < module_rc_len && (size_t)ret < count) {
+    if (module_rc_buf && module_rc_pos < module_rc_len && (size_t)ret < count) {
         append_count = module_rc_len - module_rc_pos;
         if (append_count > count - ret)
             append_count = count - ret;
@@ -569,7 +608,7 @@ append_ksu_rc:
     }
 
 append_module_rc:
-    if (module_rc_pos < module_rc_len) {
+    if (module_rc_buf && module_rc_pos < module_rc_len) {
         append_count = copy_to_iter((void *)module_rc_buf + module_rc_pos, module_rc_len - module_rc_pos, to);
         if (!append_count) {
             pr_info("read_iter_proxy: module append error, appended %zd\n", module_rc_pos);
@@ -761,18 +800,21 @@ void ksu_handle_initrc(struct file *file)
     }
 
     // we only process the first read
-    static bool rc_hooked = false;
+    mutex_lock(&init_rc_hook_lock);
     if (rc_hooked) {
         // we don't need these hooks, unregister it!
+        mutex_unlock(&init_rc_hook_lock);
         return;
     }
     rc_hooked = true;
-    stop_init_rc_hook();
+    stop_init_rc_hook_locked();
 
     // now we can sure that the init process is reading
     // `/init.rc` or `/system/etc/init/init.rc`
 
-    load_module_rc_once();
+    load_module_rc_once_locked();
+    ksu_rc_pos = 0;
+    module_rc_pos = 0;
 
     pr_info("read init.rc, comm: %s, rc_count: %zu, module_rc: %zu\n", current->comm, ksu_rc_len, module_rc_len);
 
@@ -801,6 +843,7 @@ void ksu_handle_initrc(struct file *file)
     }
 #endif
     file->f_op = &fops_proxy;
+    mutex_unlock(&init_rc_hook_lock);
 }
 
 #ifndef CONFIG_KSU_MANUAL_HOOK_AUTO_INITRC_HOOK
@@ -973,6 +1016,7 @@ void ksu_stop_ksud_execve_hook(void)
 
 void ksu_start_ksud_execve_hook(void)
 {
+    WRITE_ONCE(first_zygote, true);
     if (!static_key_enabled(&ksud_execve_key))
         static_branch_enable(&ksud_execve_key);
 }
@@ -986,6 +1030,7 @@ void ksu_stop_ksud_execve_hook(void)
 
 void ksu_start_ksud_execve_hook(void)
 {
+    WRITE_ONCE(first_zygote, true);
     ksud_execve_key = true;
 }
 #endif

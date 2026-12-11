@@ -12,8 +12,12 @@
     DEFINE_STATIC_CALL_NULL(name, __ksu_sc_proto_##name)
 
 #define ksu_static_call_update(name, fn) static_call_update(name, (typeof(&STATIC_CALL_TRAMP(name)))(fn))
+#ifdef static_call_query
 #define ksu_static_call_query(name) static_call_query(name)
-#define ksu_static_call_ready(name) (static_call_query(name) != NULL)
+#else
+#define ksu_static_call_query(name) READ_ONCE(STATIC_CALL_KEY(name).func)
+#endif
+#define ksu_static_call_ready(name) (ksu_static_call_query(name) != NULL)
 #define ksu_static_call(name) static_call(name)
 #define ksu_static_call_cond(name, ...) static_call_cond(name)(__VA_ARGS__)
 

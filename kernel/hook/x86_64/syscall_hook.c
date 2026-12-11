@@ -79,19 +79,26 @@ void ksu_syscall_table_hook(int nr, sys_call_ptr_t fn, sys_call_ptr_t *old)
 
     mutex_lock(&hooked_entries_lock);
 
-    sys_call_ptr_t orig = READ_ONCE(ksu_syscall_table[nr]);
-    if (old)
-        *old = orig;
-
     // Record for later restoration
     int i;
     bool found = false;
+    sys_call_ptr_t cur = READ_ONCE(ksu_syscall_table[nr]);
+    sys_call_ptr_t orig = cur;
     for (i = 0; i < hooked_count; i++) {
         if (hooked_entries[i].nr == nr) {
             found = true;
+            orig = hooked_entries[i].orig;
             break;
         }
     }
+    if (old)
+        *old = orig;
+
+    if (found && cur == fn) {
+        mutex_unlock(&hooked_entries_lock);
+        return;
+    }
+
     if (!found) {
         if (hooked_count < ARRAY_SIZE(hooked_entries)) {
             hooked_entries[hooked_count].nr = nr;
