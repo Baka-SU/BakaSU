@@ -21,13 +21,13 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Bluetooth
-import androidx.compose.material.icons.rounded.Link
-import androidx.compose.material.icons.rounded.LinkOff
-import androidx.compose.material.icons.rounded.Notifications
-import androidx.compose.material.icons.rounded.Settings
-import androidx.compose.material.icons.rounded.VerifiedUser
-import androidx.compose.material.icons.rounded.Watch
+import androidx.compose.material.icons.twotone.Bluetooth
+import androidx.compose.material.icons.twotone.Link
+import androidx.compose.material.icons.twotone.LinkOff
+import androidx.compose.material.icons.twotone.Notifications
+import androidx.compose.material.icons.twotone.Settings
+import androidx.compose.material.icons.twotone.VerifiedUser
+import androidx.compose.material.icons.twotone.Watch
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.LargeFlexibleTopAppBar
@@ -239,7 +239,7 @@ fun PhoneBridgeSettings(onBack: () -> Unit) {
                 SegmentedColumn(title = stringResource(R.string.wear_bridge_receiver_section)) {
                     item {
                         SettingsSwitchWidget(
-                            icon = Icons.Rounded.Bluetooth,
+                            icon = Icons.TwoTone.Bluetooth,
                             title = stringResource(R.string.wear_bridge_receiver),
                             description = status,
                             checked = state.enabled,
@@ -255,15 +255,15 @@ fun PhoneBridgeSettings(onBack: () -> Unit) {
             lazySegmentColumn(watchRows, title = watchTitle, key = { _, row -> row }) { _, row ->
                 when (row) {
                     WatchSetting.Empty -> SettingsBaseWidget(
-                        icon = Icons.Rounded.Watch,
+                        icon = Icons.TwoTone.Watch,
                         title = stringResource(R.string.wear_bridge_no_watch),
                         description = stringResource(R.string.wear_bridge_connect_steps),
                     )
 
-                    WatchSetting.Device -> SettingsBaseWidget(icon = Icons.Rounded.Watch, title = peer?.name.orEmpty(), description = status)
+                    WatchSetting.Device -> SettingsBaseWidget(icon = Icons.TwoTone.Watch, title = peer?.name.orEmpty(), description = status)
 
                     WatchSetting.Remember -> SettingsSwitchWidget(
-                        icon = Icons.Rounded.VerifiedUser,
+                        icon = Icons.TwoTone.VerifiedUser,
                         title = stringResource(R.string.wear_bridge_remember),
                         description = stringResource(R.string.wear_bridge_remember_summary),
                         checked = state.remembered,
@@ -275,7 +275,7 @@ fun PhoneBridgeSettings(onBack: () -> Unit) {
             lazySegmentColumn(permissionRows, title = permissionsTitle, key = { _, row -> row }) { _, row ->
                 when (row) {
                     BridgePermissionSetting.NearbyDevices -> SettingsJumpPageWidget(
-                        icon = Icons.Rounded.Bluetooth,
+                        icon = Icons.TwoTone.Bluetooth,
                         title = stringResource(R.string.wear_bridge_nearby_permission),
                         description = stringResource(if (state.nearbyDevicesGranted) R.string.wear_bridge_permission_allowed else R.string.wear_bridge_permission_not_allowed),
                         enabled = !busy,
@@ -283,7 +283,7 @@ fun PhoneBridgeSettings(onBack: () -> Unit) {
                     )
 
                     BridgePermissionSetting.Notifications -> SettingsJumpPageWidget(
-                        icon = Icons.Rounded.Notifications,
+                        icon = Icons.TwoTone.Notifications,
                         title = stringResource(R.string.wear_bridge_notifications_permission),
                         description = stringResource(if (state.notificationsGranted) R.string.wear_bridge_permission_allowed else R.string.wear_bridge_permission_not_allowed),
                         enabled = !busy,
@@ -297,7 +297,7 @@ fun PhoneBridgeSettings(onBack: () -> Unit) {
                     )
 
                     BridgePermissionSetting.Background -> SettingsJumpPageWidget(
-                        icon = Icons.Rounded.Link,
+                        icon = Icons.TwoTone.Link,
                         title = stringResource(R.string.wear_bridge_background_restore),
                         description = stringResource(
                             when {
@@ -311,7 +311,7 @@ fun PhoneBridgeSettings(onBack: () -> Unit) {
                     )
 
                     BridgePermissionSetting.AppSettings -> SettingsJumpPageWidget(
-                        icon = Icons.Rounded.Settings,
+                        icon = Icons.TwoTone.Settings,
                         title = stringResource(R.string.wear_bridge_app_settings),
                         description = stringResource(R.string.wear_bridge_background_help),
                         enabled = !busy,
@@ -321,7 +321,7 @@ fun PhoneBridgeSettings(onBack: () -> Unit) {
             }
             lazySegmentColumn(listOfNotNull(peer), title = if (peer != null) managementTitle else null, key = { _, device -> device.address }) { _, _ ->
                 SettingsJumpPageWidget(
-                    icon = Icons.Rounded.LinkOff,
+                    icon = Icons.TwoTone.LinkOff,
                     title = removeTitle,
                     isError = true,
                     enabled = !busy,
