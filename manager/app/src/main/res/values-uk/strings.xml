@@ -529,7 +529,7 @@
     <string name="reverse_order">Зворотний порядок</string>
     <string name="sort_name">Ім\'я</string>
     <string name="enable_floating_bottom_bar">Плаваюча нижня панель</string>
-    <string name="enable_floating_bottom_bar_summary">Використовувати плаваючу нижню панель у стилі Apple.</string>
+    <string name="enable_floating_bottom_bar_summary">Показувати центровану плаваючу панель. Торкніться або перетягніть, щоб перемикати сторінки.</string>
     <string name="settings_soft_reboot">М\'який перезапуск замість перезавантаження</string>
     <string name="settings_soft_reboot_summary">Використовувати м\'який перезапуск замість повного перезавантаження під час встановлення, оновлення або перемикання модулів.</string>
     <string name="advanced_options">Додаткові налаштування</string>
@@ -684,4 +684,9 @@
     <string name="susfs_uid_filter_search">Пошук додатків</string>
     <string name="susfs_uid_filter_loading">Завантаження додатків…</string>
     <string name="local_network_permission_description">Для перевірки оновлень модулів від хостів локальної мережі потрібен дозвіл локальної мережі.</string>
+    <string name="settings_top_bar_blur_radius_value">%1$d dp</string>
+    <string name="settings_enable_glass_top_app_bar">Увімкнути прогресивне розмиття</string>
+    <string name="settings_enable_glass_top_app_bar_summary">Увімкнути прогресивне розмиття для верхньої та нижньої панелей</string>
+    <string name="settings_enable_glass_top_app_bar_warning">Експериментальна функція, продовжуйте на свій страх і ризик</string>
+    <string name="settings_top_bar_blur_radius">Прогресивний радіус розмиття</string>
 </resources>

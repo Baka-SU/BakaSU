@@ -529,7 +529,7 @@
     <string name="sort_size">Boyut</string>
     <string name="reverse_order">Ters sırala</string>
     <string name="enable_floating_bottom_bar">Yüzen alt çubuk</string>
-    <string name="enable_floating_bottom_bar_summary">Apple tarzı yüzen alt çubuğu kullan.</string>
+    <string name="enable_floating_bottom_bar_summary">Ortalanmış, yüzen bir çubuk gösterir. Sayfalar arasında geçiş yapmak için dokunun veya sürükleyin.</string>
     <string name="advanced_options">Gelişmiş Seçenekler</string>
     <string name="allow_shell">Kabuğ\'a her zaman kök erişimi ver</string>
     <string name="allow_shell_summary">Her zaman ADB Shell\'in root komutuna erişmesine izin vermek. Gerekli olmadığı sürece bunu etkinleştirmeyiniz.</string>
@@ -671,4 +671,20 @@
     <string name="settings_flash_card_background">Açılış ekranındaki kart arka planı</string>
     <string name="settings_flash_card_background_summary">Yanıp sönen günlüğün arkasına bir kart arka planı çizin. Özel bir arka plan ayarlandığında her zaman görünür durumda kalır.</string>
     <string name="feature_status_forced_summary">Bu özellik, önyükleme yapılandırması tarafından zorunlu kılınmıştır ve değiştirilemez.</string>
+    <string name="external_link_open_failed">Bağlantı açılamadı</string>
+    <string name="settings_top_bar_blur_radius">Kademeli bulanıklık yarıçapı</string>
+    <string name="settings_top_bar_blur_radius_value">%1$d dp</string>
+    <string name="settings_enable_glass_top_app_bar">Kademeli bulanıklığı etkinleştir</string>
+    <string name="settings_enable_glass_top_app_bar_summary">Üst ve alt çubuklar için kademeli bulanıklığı etkinleştir</string>
+    <string name="settings_enable_glass_top_app_bar_warning">Deneysel özellik, kullanım riski size aittir</string>
+    <string name="open">Aç</string>
+    <string name="local_network_permission_description">Yerel ağ ana bilgisayarlarından modül güncellemelerini denetlemek için yerel ağ izni gereklidir.</string>
+    <string name="susfs_priority_uid_filter_title">Öncelikli UID filtresi</string>
+    <string name="susfs_priority_uid_filter_description">UID\'leri öncelik ve G/Ç önceliği sistem çağrılarından gizlenecek uygulamaları seçin. 10000–19999 arasındaki uygulama UID\'leri için geçerlidir. Değişiklikler anında etkinleşir ve yeniden başlatmadan sonra geri yüklenir. Aynı UID\'yi paylaşan uygulamalar birlikte etkilenir.</string>
+    <string name="susfs_priority_uid_filter_search">Uygulama ara</string>
+    <string name="susfs_priority_uid_filter_loading">Uygulamalar yükleniyor…</string>
+    <string name="susfs_sus_path_uid_filter_title">SUS yolu görünürlüğü</string>
+    <string name="susfs_sus_path_uid_filter_description">SUSFS tarafından gizlenen yolları görebilecek uygulamaları seçin. Diğer normal uygulamalar bu yolları göremez. Yalnızca 10000–19999 arasındaki uygulama UID\'leri seçilebilir. Değişiklikler anında etkinleşir ve yeniden başlatmadan sonra geri yüklenir. Aynı UID\'yi paylaşan uygulamalar birlikte etkilenir.</string>
+    <string name="susfs_uid_filter_search">Uygulama ara</string>
+    <string name="susfs_uid_filter_loading">Uygulamalar yükleniyor…</string>
 </resources>
