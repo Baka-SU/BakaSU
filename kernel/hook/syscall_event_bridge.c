@@ -187,7 +187,6 @@ long __nocfi ksu_hook_setresuid(int orig_nr, const struct pt_regs *regs)
     if (ret < 0)
         return ret;
 
-    pr_info("ksu_hook_setresuid: old_uid=%d, new_uid=%d\n", old_uid, ksu_get_uid_t(current_uid()));
     ksu_handle_setuid(ksu_get_uid_t(current_uid()), old_uid);
     return ret;
 }
