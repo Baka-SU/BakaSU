@@ -348,8 +348,8 @@ int __nocfi ksu_lookup_kernel_symbols(const char *const *names, unsigned long *a
 
     if (ret >= 0 && ctx->remaining) {
 #if !ALWAYS_HAVE_ON_EACH_SYMBOL
-        if (kallsyms_on_each_symbol_fn) {
-            ret = kallsyms_on_each_symbol_fn(ksu_batch_cb, ctx);
+        if (ksu_static_call_ready(ksu_kallsyms_on_each_symbol)) {
+            ret = ksu_static_call(ksu_kallsyms_on_each_symbol)(ksu_batch_cb, ctx);
         } else {
             // No kallsyms walker: fall back to exact per-name lookups.
             for (i = 0; i < n; i++) {
