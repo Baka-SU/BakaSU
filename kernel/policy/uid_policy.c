@@ -61,8 +61,7 @@ int ksu_uid_policy_get_snapshot(void __user *arg)
     }
 
     ret = ksu_get_uid_policy_snapshot(&cmd, entries);
-    if (!ret && cmd.count &&
-        copy_to_user((void __user *)(uintptr_t)cmd.entries, entries, cmd.count * sizeof(*entries)))
+    if (!ret && cmd.count && copy_to_user((void __user *)(uintptr_t)cmd.entries, entries, cmd.count * sizeof(*entries)))
         ret = -EFAULT;
     if ((!ret || ret == -ENOSPC) && copy_to_user(arg, &cmd, sizeof(cmd)))
         ret = -EFAULT;
