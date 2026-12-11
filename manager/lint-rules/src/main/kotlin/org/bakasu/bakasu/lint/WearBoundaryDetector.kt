@@ -52,6 +52,7 @@ class WearBoundaryDetector :
             "org.bakasu.bakasu.ui.component.markdown.DocumentPalette",
             "org.bakasu.bakasu.ui.component.markdown.LocalDocumentDark",
             "org.bakasu.bakasu.ui.component.markdown.LocalDocumentPalette",
+            "org.bakasu.bakasu.ui.component.markdown.LocalDocumentTextScale",
             "org.bakasu.bakasu.ui.component.markdown.rememberDocumentContentState",
         )
 
