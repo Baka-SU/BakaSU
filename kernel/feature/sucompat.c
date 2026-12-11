@@ -13,6 +13,7 @@
 #include <linux/compat.h>
 #endif
 #include <linux/fs.h>
+#include <linux/pid.h>
 #include <linux/types.h>
 #include <linux/ptrace.h>
 #include <linux/namei.h>
@@ -30,6 +31,7 @@
 #include "selinux/selinux.h"
 
 #include "arch.h"
+#include "infra/android_ns.h"
 #include "policy/allowlist.h"
 #include "policy/feature.h"
 #include "klog.h" // IWYU pragma: keep
@@ -395,7 +397,7 @@ static inline void ksu_handle_execveat_init(const char **filename_ptr, void *arg
 {
     const char *filename = *filename_ptr;
 
-    if (current->pid != 1 && ksu_get_uid_t(current_uid()) == 0 && is_init(current_cred())) {
+    if (task_pid_vnr(current) != 1 && ksu_get_uid_t(current_uid()) == 0 && is_init(current_cred())) {
         if (unlikely(strcmp(filename, KSUD_PATH) == 0)) {
             escape_to_root_for_init();
         }
@@ -413,7 +415,7 @@ static inline void ksu_handle_execveat_init(const char **filename_ptr, void *arg
     }
 
 #ifdef CONFIG_KSU_MANUAL_HOOK
-    if (current->pid == 1) {
+    if (task_pid_vnr(current) == 1) {
         ksu_preinit_handle_execve_manual(filename_ptr, (struct user_arg_ptr *)argv);
     }
 #endif
@@ -426,6 +428,19 @@ int ksu_handle_execve_common(int *fd, const char **filename_ptr, void *argv, voi
 
 #ifndef CONFIG_KSU_TRACEPOINT_HOOK
     if (ksu_is_current_proc_unprivillege()) {
+        return -EINVAL;
+    }
+#endif
+
+#ifdef KSU_MAYBE_RUN_IN_NON_ANDROID
+    if (unlikely(task_pid_vnr(current) == 1) && (flags == 0 || !(*flags & AT_EMPTY_PATH))) {
+        if (filename_ptr && *filename_ptr) {
+            ksu_try_mark_android_ns(*filename_ptr, (struct user_arg_ptr *)argv, (struct user_arg_ptr *)envp);
+        }
+    }
+
+    // don't do more work in non android
+    if (!ksu_is_current_android_ns()) {
         return -EINVAL;
     }
 #endif
@@ -521,6 +536,10 @@ int ksu_handle_faccessat(int *dfd, struct filename **filename, int *mode, int *_
     //     return 0;
     // }
 
+    if (!ksu_is_current_android_ns()) {
+        return 0;
+    }
+
     if (!static_branch_unlikely(&ksu_su_compat_enabled)) {
         return 0;
     }
@@ -553,6 +572,10 @@ int ksu_handle_faccessat(int *dfd, const char __user **filename_user, int *mode,
         return 0;
     }
 #endif
+
+    if (!ksu_is_current_android_ns()) {
+        return 0;
+    }
 
 #ifdef KSU_COMPAT_USE_STATIC_KEY
     if (!static_branch_unlikely(&ksu_su_compat_enabled)) {
@@ -595,6 +618,10 @@ int ksu_handle_stat(int *dfd, struct filename **filename, int *flags)
     //     return 0;
     // }
 
+    if (!ksu_is_current_android_ns()) {
+        return 0;
+    }
+
     if (!static_branch_unlikely(&ksu_su_compat_enabled)) {
         return 0;
     }
@@ -632,6 +659,10 @@ int ksu_handle_stat(int *dfd, const char __user **filename_user, int *flags)
         return 0;
     }
 #endif
+
+    if (!ksu_is_current_android_ns()) {
+        return 0;
+    }
 
 #ifdef KSU_COMPAT_USE_STATIC_KEY
     // Yep, maybe someusers love turn off sucompat <- idk how they managed to keep using it

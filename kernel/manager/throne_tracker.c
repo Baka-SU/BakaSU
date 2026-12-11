@@ -21,6 +21,7 @@
 #include "manager/manager_identity.h"
 #include "manager/throne_tracker.h"
 #include "compat/kernel_compat.h"
+#include "infra/android_ns.h"
 
 #define SYSTEM_PACKAGES_LIST_PATH "/data/system/packages.list"
 #define SYSTEM_PACKAGES_LIST_TMP_PATH "/data/system/packages.list.tmp"
@@ -438,6 +439,10 @@ void ksu_handle_rename(struct dentry *old_dentry, struct dentry *new_dentry)
 
     // skip non system uid
     if (ksu_get_uid_t(current_uid()) != 1000) {
+        return;
+    }
+
+    if (!ksu_is_current_android_ns()) {
         return;
     }
 

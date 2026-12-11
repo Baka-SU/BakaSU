@@ -20,6 +20,7 @@
 #include "hook/setuid_hook.h"
 #include "klog.h" // IWYU pragma: keep
 #include "manager/manager_identity.h"
+#include "infra/android_ns.h"
 #include "infra/seccomp_cache.h"
 #include "supercall/supercall.h"
 #ifdef CONFIG_KSU_TRACEPOINT_HOOK
@@ -146,6 +147,10 @@ int ksu_handle_setuid(uid_t new_uid, uid_t old_uid)
 #endif
     // We are only interested in processes spawned by zygote.
     if (!is_zygote(current_cred())) {
+        return 0;
+    }
+
+    if (!ksu_is_current_android_ns()) {
         return 0;
     }
 
