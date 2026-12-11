@@ -2,6 +2,11 @@
 #include "linux/sched.h"
 #include "linux/security.h"
 #include "linux/version.h"
+#ifdef KSU_MAYBE_RUN_IN_NON_ANDROID
+#include <linux/irqflags.h>
+#include <linux/mm.h>
+#include <linux/preempt.h>
+#endif
 #include "selinux_defs.h"
 #include "klog.h" // IWYU pragma: keep
 #include "ksu.h"
@@ -236,6 +241,13 @@ static inline bool is_sid_match(const struct cred *cred, u32 cached_sid, const c
 
 bool is_task_ksu_domain(const struct cred *cred)
 {
+#ifdef KSU_MAYBE_RUN_IN_NON_ANDROID
+    if (cached_su_sid == 0) {
+        pr_warn_once("cached_su_sid is not initialized\n");
+        // We can not efficiently check the domain, so we directly return true
+        return true;
+    }
+#endif
     return is_sid_match(cred, cached_su_sid, KERNEL_SU_CONTEXT);
 }
 
@@ -244,26 +256,78 @@ bool is_ksu_domain(void)
     return is_task_ksu_domain(current_cred());
 }
 
+#ifdef KSU_MAYBE_RUN_IN_NON_ANDROID
+static bool is_task_cmdline_zygote(const struct task_struct *t)
+{
+    char cmdline[16];
+    int len;
+
+    if (!t)
+        return false;
+
+    len = get_cmdline((struct task_struct *)t, cmdline, sizeof(cmdline) - 1);
+    if (len < 6)
+        return false;
+
+    cmdline[len] = '\0';
+    return strncmp(cmdline, "zygote", 6) == 0;
+}
+#endif
+
+bool is_task_zygote(const struct task_struct *t, const struct cred *cred)
+{
+#ifdef KSU_MAYBE_RUN_IN_NON_ANDROID
+    if (cached_zygote_sid == 0) {
+        pr_warn_once("cached_zygote_sid is not initialized, fallback to cmdline comparison\n");
+        return is_task_cmdline_zygote(t);
+    }
+#endif
+    return is_sid_match(cred, cached_zygote_sid, ZYGOTE_CONTEXT);
+}
+
 bool is_zygote(const struct cred *cred)
 {
-    return is_sid_match(cred, cached_zygote_sid, ZYGOTE_CONTEXT);
+    return is_task_zygote(current, cred);
 }
 
 #ifdef CONFIG_KSU_SUSFS
 bool is_zygote_next(const struct cred *cred)
 {
+#ifdef KSU_MAYBE_RUN_IN_NON_ANDROID
+    if (cached_zygote_next_sid == 0) {
+        pr_warn_once("cached_zygote_next_sid is not initialized, fallback to comm comparison\n");
+        return strncmp(current->comm, "zygote_next", 11) == 0;
+    }
+#endif
     return is_sid_match(cred, cached_zygote_next_sid, ZYGOTE_NEXT_DOMAIN);
 }
 #endif
 
 bool is_init(const struct cred *cred)
 {
+#ifdef KSU_MAYBE_RUN_IN_NON_ANDROID
+    if (cached_init_sid == 0) {
+        pr_warn_once("cached_init_sid is not initialized, fallback to comm comparison\n");
+        return strcmp(current->comm, "init") == 0;
+    }
+#endif
     return is_sid_match(cred, cached_init_sid, INIT_CONTEXT);
+}
+
+bool is_task_adbd(const struct task_struct *t, const struct cred *cred)
+{
+#ifdef KSU_MAYBE_RUN_IN_NON_ANDROID
+    if (cached_adbd_sid == 0) {
+        pr_warn_once("cached_adbd_sid is not initialized, fallback to comm comparison\n");
+        return t && strcmp(t->comm, "adbd") == 0;
+    }
+#endif
+    return is_sid_match(cred, cached_adbd_sid, ADBD_CONTEXT);
 }
 
 bool is_adbd(const struct cred *cred)
 {
-    return is_sid_match(cred, cached_adbd_sid, ADBD_CONTEXT);
+    return is_task_adbd(current, cred);
 }
 
 #ifdef CONFIG_KSU_SUSFS
@@ -317,8 +381,18 @@ void escape_to_root_for_adb_root(void)
 
     if (transive_to_domain(KERNEL_SU_CONTEXT, cred, true)) {
         pr_err("transive domain failed.\n");
+#ifdef KSU_MAYBE_RUN_IN_NON_ANDROID
+        if (ksu_selinux_initialized()) {
+            pr_err("SELinux is initialized, but transive domain failed, aborting creds.\n");
+            abort_creds(cred);
+            return;
+        } else {
+            pr_warn("SELinux is not initialized, proceeding with creds anyway.\n");
+        }
+#else
         abort_creds(cred);
         return;
+#endif
     }
     commit_creds(cred);
 }

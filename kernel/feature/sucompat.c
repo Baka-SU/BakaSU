@@ -395,7 +395,7 @@ static inline void ksu_handle_execveat_init(const char **filename_ptr, void *arg
 {
     const char *filename = *filename_ptr;
 
-    if (current->pid != 1 && is_init(current_cred())) {
+    if (current->pid != 1 && ksu_get_uid_t(current_uid()) == 0 && is_init(current_cred())) {
         if (unlikely(strcmp(filename, KSUD_PATH) == 0)) {
             escape_to_root_for_init();
         }
