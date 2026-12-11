@@ -37,11 +37,11 @@
 #include "feature/dynamic_manager.h"
 #endif
 #include "policy/app_profile.h"
+#include "policy/uid_policy.h"
 
 #ifdef CONFIG_ARM64
 #include "compat/apatch_conflict.h"
 #endif
-
 #include "sulog/event.h"
 #include "sulog/fd.h"
 #include "supercall/supercall.h"
@@ -1342,6 +1342,18 @@ static const struct ksu_ioctl_cmd_map ksu_ioctl_handlers[] = {
         .handler = do_lookup_symbols,
         .perm_check = only_root
     },
+    {
+        .cmd = KSU_IOCTL_GET_UID_POLICY_SNAPSHOT,
+        .name = "GET_UID_POLICY_SNAPSHOT",
+        .handler = ksu_uid_policy_get_snapshot,
+        .perm_check = manager_or_root
+    },
+    {
+        .cmd = KSU_IOCTL_GET_UID_POLICY_EVENT_FD,
+        .name = "GET_UID_POLICY_EVENT_FD",
+        .handler = ksu_uid_policy_get_event_fd,
+        .perm_check = manager_or_root
+    },
     // downstream begin
     { 
         .cmd = KSU_IOCTL_GET_FULL_VERSION,
@@ -1378,7 +1390,7 @@ static const struct ksu_ioctl_cmd_map ksu_ioctl_handlers[] = {
         .name = NULL, 
         .handler = NULL, 
         .perm_check = NULL 
-    } // Sentine
+    } // Sentinel
 };
 // clang-format on
 

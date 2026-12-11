@@ -4,6 +4,7 @@
 #include <linux/cred.h>
 #include <linux/sched.h>
 #include "manager_identity.h"
+#include "policy/uid_policy.h"
 #include "ksu.h"
 #include "uapi/supercall.h"
 #include "compat/kernel_compat.h"
@@ -66,10 +67,12 @@ void ksu_register_manager(u32 uid, u8 signature_index)
     node->appid = appid;
     node->signature_index = signature_index;
 
+    mutex_lock(&ksu_uid_policy_mutex);
     spin_lock(&ksu_manager_list_write_lock);
 
     if (ksu_is_manager_uid(uid)) {
         spin_unlock(&ksu_manager_list_write_lock);
+        mutex_unlock(&ksu_uid_policy_mutex);
         kfree(node);
         return;
     }
@@ -78,8 +81,12 @@ void ksu_register_manager(u32 uid, u8 signature_index)
 
     spin_unlock(&ksu_manager_list_write_lock);
 
-    if (ksu_last_manager_appid == KSU_INVALID_APPID)
-        ksu_last_manager_appid = appid;
+    if (READ_ONCE(ksu_last_manager_appid) == (u16)KSU_INVALID_APPID)
+        WRITE_ONCE(ksu_last_manager_appid, appid);
+
+    ksu_uid_policy_changed();
+    mutex_unlock(&ksu_uid_policy_mutex);
+    ksu_uid_policy_notify();
     return;
 }
 
@@ -87,13 +94,16 @@ void ksu_unregister_manager(u32 uid)
 {
     struct ksu_manager_node *node, *pos, *tmp;
     bool mark_another_manager = false;
+    bool changed = false;
 
     if (!ksu_is_manager_uid(uid))
         return;
 
     u16 appid = uid % PER_USER_RANGE;
 
-    if (ksu_last_manager_appid == appid)
+    mutex_lock(&ksu_uid_policy_mutex);
+
+    if (READ_ONCE(ksu_last_manager_appid) == appid)
         mark_another_manager = true;
 
     spin_lock(&ksu_manager_list_write_lock);
@@ -101,13 +111,13 @@ void ksu_unregister_manager(u32 uid)
     list_for_each_entry_safe (pos, tmp, &ksu_manager_appid_list, list) {
         if (pos->appid == appid) {
             list_del_rcu(&pos->list);
-            spin_unlock(&ksu_manager_list_write_lock);
             kfree_rcu(pos, rcu);
-            return;
+            changed = true;
+            break;
         }
 
         if (mark_another_manager) {
-            ksu_last_manager_appid = appid;
+            WRITE_ONCE(ksu_last_manager_appid, pos->appid);
             mark_another_manager = false;
         }
     }
@@ -115,7 +125,14 @@ void ksu_unregister_manager(u32 uid)
     spin_unlock(&ksu_manager_list_write_lock);
 
     if (mark_another_manager)
-        ksu_last_manager_appid = KSU_INVALID_APPID;
+        WRITE_ONCE(ksu_last_manager_appid, KSU_INVALID_APPID);
+
+    if (changed)
+        ksu_uid_policy_changed();
+    mutex_unlock(&ksu_uid_policy_mutex);
+
+    if (changed)
+        ksu_uid_policy_notify();
     return;
 }
 
@@ -123,18 +140,21 @@ void ksu_unregister_manager_by_signature_index(u8 signature_index)
 {
     struct ksu_manager_node *node, *pos, *tmp;
     bool mark_another_manager = false;
+    bool changed = false;
     u16 last_each_alive_appid = KSU_INVALID_APPID;
 
+    mutex_lock(&ksu_uid_policy_mutex);
     spin_lock(&ksu_manager_list_write_lock);
 
     list_for_each_entry_safe (pos, tmp, &ksu_manager_appid_list, list) {
         if (pos->signature_index == signature_index) {
-            if (pos->appid == ksu_last_manager_appid) {
+            if (pos->appid == READ_ONCE(ksu_last_manager_appid)) {
                 mark_another_manager = true;
             }
 
             list_del_rcu(&pos->list);
             kfree_rcu(pos, rcu);
+            changed = true;
         } else {
             last_each_alive_appid = pos->appid;
         }
@@ -143,21 +163,40 @@ void ksu_unregister_manager_by_signature_index(u8 signature_index)
     spin_unlock(&ksu_manager_list_write_lock);
 
     if (mark_another_manager)
-        ksu_last_manager_appid = last_each_alive_appid;
+        WRITE_ONCE(ksu_last_manager_appid, last_each_alive_appid);
+
+    if (changed)
+        ksu_uid_policy_changed();
+    mutex_unlock(&ksu_uid_policy_mutex);
+
+    if (changed)
+        ksu_uid_policy_notify();
 }
 
 void ksu_unregister_all_manager(void)
 {
     struct ksu_manager_node *node, *pos, *tmp;
+    bool changed = false;
 
+    mutex_lock(&ksu_uid_policy_mutex);
     spin_lock(&ksu_manager_list_write_lock);
 
     list_for_each_entry_safe (pos, tmp, &ksu_manager_appid_list, list) {
         list_del_rcu(&pos->list);
         kfree_rcu(pos, rcu);
+        changed = true;
     }
 
     spin_unlock(&ksu_manager_list_write_lock);
+
+    if (changed) {
+        WRITE_ONCE(ksu_last_manager_appid, KSU_INVALID_APPID);
+        ksu_uid_policy_changed();
+    }
+    mutex_unlock(&ksu_uid_policy_mutex);
+
+    if (changed)
+        ksu_uid_policy_notify();
 }
 
 bool ksu_has_manager(void)
