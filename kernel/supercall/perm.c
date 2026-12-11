@@ -20,6 +20,12 @@ bool only_root(void)
 
 bool require_load_policy_perm(void)
 {
+    if (!ksu_selinux_initialized()) {
+        // SELinux is not initialized
+        // directly return because we can not check, and let the handler return -EOPNOTSUPP
+        return true;
+    }
+
     return ksu_avc_has_perm_compat(current_sid(), SECINITSID_SECURITY, SECCLASS_SECURITY, SECURITY__LOAD_POLICY,
                                    NULL) == 0;
 }

@@ -10,6 +10,7 @@
 
 #include "compat/kernel_compat.h"
 #include "infra/android_ns.h"
+#include "policy/app_profile.h"
 #include "klog.h" // IWYU pragma: keep
 #include "runtime/ksud.h"
 
@@ -191,6 +192,8 @@ void ksu_try_mark_android_ns(const char *path, struct user_arg_ptr *argv, struct
     pr_info("android started! pid_ns inum=%u\n", ns->proc_inum);
 #endif
     ksu_start_ksud_execve_hook();
+    ksu_start_init_rc_hook();
+    disable_seccomp();
 }
 
 void ksu_android_ns_exit(void)

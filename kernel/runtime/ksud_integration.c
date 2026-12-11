@@ -81,6 +81,20 @@ static const char KERNEL_SU_RC[] =
 static void stop_init_rc_hook(void);
 static void stop_execve_hook(void);
 
+static long __nocfi notrace ksu_sys_read(const struct pt_regs *regs);
+static long ksu_sys_fstat(const struct pt_regs *regs);
+
+typedef long (*ksu_read_syscall_fn_t)(const struct pt_regs *regs);
+
+static ksu_read_syscall_fn_t orig_sys_read;
+static long (*orig_sys_fstat)(const struct pt_regs *regs);
+
+#ifdef CONFIG_COMPAT
+static ksu_read_syscall_fn_t orig_compat_sys_read;
+// Android system use fstat64 for this usecase
+static long (*orig_sys_fstat64)(const struct pt_regs *regs);
+#endif
+
 // clang-format off
 #if defined(CONFIG_KSU_TRACEPOINT_HOOK)
     static struct work_struct stop_input_hook_work;
@@ -101,6 +115,18 @@ static void stop_execve_hook(void);
         pr_info("stop init_rc_hook!\n");
     }
 
+    void ksu_start_init_rc_hook(void)
+    {
+        ksu_syscall_table_hook(__NR_read, ksu_sys_read, &orig_sys_read);
+        ksu_syscall_table_hook(__NR_fstat, ksu_sys_fstat, &orig_sys_fstat);
+
+#if defined(CONFIG_COMPAT) && defined(__aarch64__)
+        ksu_compat_syscall_table_hook(ksu_get_compat_syscall_no(read), ksu_sys_read, &orig_compat_sys_read);
+        ksu_compat_syscall_table_hook(ksu_get_compat_syscall_no(fstat64), ksu_sys_fstat, &orig_sys_fstat64);
+#endif
+        pr_info("register init_rc syscall hook\n");
+    }
+
     static inline void stop_input_hook(void)
     {
         bool ret = schedule_work(&stop_input_hook_work);
@@ -113,6 +139,13 @@ static void stop_execve_hook(void);
     // use define to avoid ifdef
     #define ksu_init_rc_hook_inactive() (!static_branch_likely(&ksu_is_init_rc_hook_enabled))
     #define ksu_input_hook_inactive() (!static_branch_likely(&ksu_is_input_hook_enabled))
+
+    void ksu_start_init_rc_hook(void)
+    {
+        if (!static_key_enabled(&ksu_is_init_rc_hook_enabled))
+            static_branch_enable(&ksu_is_init_rc_hook_enabled);
+        pr_info("start init_rc_hook!\n");
+    }
 
     static void stop_init_rc_hook(void)
     {
@@ -130,7 +163,15 @@ static void stop_execve_hook(void);
 #elif defined(CONFIG_KSU_MANUAL_HOOK)
     #if defined(CONFIG_KSU_MANUAL_HOOK_AUTO_INITRC_HOOK) && defined(KSU_COMPAT_USE_STATIC_KEY)
         DEFINE_STATIC_KEY_TRUE(ksu_init_rc_hook);
-        #define ksu_init_rc_hook_inactive() (!static_branch_likely(&ksu_init_rc_hook))
+        #define ksu_init_rc_hook_inactive() (!static_branch_likely(&ksu_init_rc_hook) || !ksu_is_current_android_ns())
+
+        void ksu_start_init_rc_hook(void)
+        {
+            if (!static_key_enabled(&ksu_is_init_rc_hook_enabled))
+                static_branch_enable(&ksu_is_init_rc_hook_enabled);
+            pr_info("start init_rc_hook!\n");
+        }
+
         static void stop_init_rc_hook(void)
         {
             if (static_key_enabled(&ksu_init_rc_hook))
@@ -139,7 +180,14 @@ static void stop_execve_hook(void);
         }
     #else
         bool ksu_init_rc_hook __read_mostly = true;
-        #define ksu_init_rc_hook_inactive() (likely(!ksu_init_rc_hook))
+        #define ksu_init_rc_hook_inactive() (likely(!ksu_init_rc_hook || !ksu_is_current_android_ns()))
+
+        void ksu_start_init_rc_hook(void)
+        {
+            ksu_init_rc_hook = true;
+            pr_info("start init_rc_hook!\n");
+        }
+
         static void stop_init_rc_hook(void)
         {
             ksu_init_rc_hook = false;
@@ -149,7 +197,7 @@ static void stop_execve_hook(void);
 
     #if defined(CONFIG_KSU_MANUAL_HOOK_AUTO_INPUT_HOOK) && defined(KSU_COMPAT_USE_STATIC_KEY)
         DEFINE_STATIC_KEY_TRUE(ksu_input_hook);
-        #define ksu_input_hook_inactive() (!static_branch_likely(!ksu_input_hook))
+        #define ksu_input_hook_inactive() (!static_branch_likely(!ksu_input_hook) || !ksu_is_current_android_ns())
         static void vol_detector_exit();
 
         static inline void stop_input_hook(void)
@@ -160,7 +208,7 @@ static void stop_execve_hook(void);
         }
     #else
         bool ksu_input_hook __read_mostly = true;
-        #define ksu_input_hook_inactive() (likely(!ksu_input_hook))
+        #define ksu_input_hook_inactive() (likely(!ksu_input_hook || !ksu_is_current_android_ns()))
 
         #ifdef CONFIG_KSU_MANUAL_HOOK_AUTO_INPUT_HOOK
             static void vol_detector_exit();
@@ -1024,13 +1072,6 @@ void ksu_execveat_hook_ksud(const struct pt_regs *regs)
     ksu_execve_hook_ksud_common(filename_user, argv);
 }
 
-typedef long (*ksu_read_syscall_fn_t)(const struct pt_regs *regs);
-
-static ksu_read_syscall_fn_t orig_sys_read;
-#ifdef CONFIG_COMPAT
-static ksu_read_syscall_fn_t orig_compat_sys_read;
-#endif
-
 #if defined(__has_attribute) && __has_attribute(musttail)
 #define KSU_MUSTTAIL __attribute__((musttail))
 #else
@@ -1063,11 +1104,6 @@ static long __nocfi notrace ksu_sys_read(const struct pt_regs *regs)
     KSU_MUSTTAIL return orig(regs);
 }
 
-static long (*orig_sys_fstat)(const struct pt_regs *regs);
-#ifdef CONFIG_COMPAT
-// Android system use fstat64 for this usecase
-static long (*orig_sys_fstat64)(const struct pt_regs *regs);
-#endif
 static long ksu_sys_fstat(const struct pt_regs *regs)
 {
     unsigned int fd = PT_REGS_SYSCALL_PARM1(regs);
@@ -1167,12 +1203,8 @@ void __init ksu_ksud_init(void)
 #ifdef CONFIG_KSU_TRACEPOINT_HOOK
     int ret;
 
-    ksu_syscall_table_hook(__NR_read, ksu_sys_read, &orig_sys_read);
-    ksu_syscall_table_hook(__NR_fstat, ksu_sys_fstat, &orig_sys_fstat);
-
-#if defined(CONFIG_COMPAT) && defined(__aarch64__)
-    ksu_compat_syscall_table_hook(ksu_get_compat_syscall_no(read), ksu_sys_read, &orig_compat_sys_read);
-    ksu_compat_syscall_table_hook(ksu_get_compat_syscall_no(fstat64), ksu_sys_fstat, &orig_sys_fstat64);
+#ifndef KSU_MAYBE_RUN_IN_NON_ANDROID
+    ksu_start_init_rc_hook();
 #endif
 
     INIT_WORK(&stop_input_hook_work, do_stop_input_hook);
