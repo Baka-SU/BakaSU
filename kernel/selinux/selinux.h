@@ -27,10 +27,13 @@ bool getenforce(void);
 
 void cache_sid(void);
 
+struct task_struct;
+
 bool is_task_ksu_domain(const struct cred *cred);
 
 bool is_ksu_domain(void);
 
+bool is_task_zygote(const struct task_struct *t, const struct cred *cred);
 bool is_zygote(const struct cred *cred);
 
 #ifdef CONFIG_KSU_SUSFS
@@ -45,6 +48,7 @@ static inline bool is_zygote_next(const struct cred *cred)
 
 bool is_init(const struct cred *cred);
 
+bool is_task_adbd(const struct task_struct *t, const struct cred *cred);
 bool is_adbd(const struct cred *cred);
 
 void apply_kernelsu_rules(void);

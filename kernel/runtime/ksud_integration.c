@@ -181,46 +181,12 @@ static void stop_execve_hook(void);
 #endif
 // clang-format on
 
-/*
- * count() counts the number of strings in array ARGV.
- */
-
-/*
- * Make sure old GCC compiler can use __maybe_unused,
- * Test passed in 4.4.x ~ 4.9.x when use GCC.
- */
-
-static int __maybe_unused count(struct user_arg_ptr argv, int max)
-{
-    int i = 0;
-
-    if (argv.ptr.native != NULL) {
-        for (;;) {
-            const char __user *p = get_user_arg_ptr(argv, i);
-
-            if (!p)
-                break;
-
-            if (IS_ERR(p))
-                return -EFAULT;
-
-            if (i >= max)
-                return -E2BIG;
-            ++i;
-
-            if (fatal_signal_pending(current))
-                return -ERESTARTNOHAND;
-        }
-    }
-    return i;
-}
-
 static bool check_argv(struct user_arg_ptr argv, int index, const char *expected, char *buf, size_t buf_len)
 {
     const char __user *p;
     int argc;
 
-    argc = count(argv, MAX_ARG_STRINGS);
+    argc = ksu_count_user_args(argv, MAX_ARG_STRINGS);
     if (argc <= index)
         return false;
 
@@ -268,7 +234,7 @@ void ksu_handle_execveat_ksud(char *filename, struct user_arg_ptr *argv, struct 
         }
     } else if (unlikely(!memcmp(filename, old_system_init, sizeof(old_system_init) - 1) && argv)) {
         // /init executed
-        int argc = count(*argv, MAX_ARG_STRINGS);
+        int argc = ksu_count_user_args(*argv, MAX_ARG_STRINGS);
         pr_info("/init argc: %d\n", argc);
         if (argc > 1 && !init_second_stage_executed) {
             /* This applies to versions between Android 6 ~ 7 */
@@ -286,7 +252,7 @@ void ksu_handle_execveat_ksud(char *filename, struct user_arg_ptr *argv, struct 
                 init_second_stage_executed = true;
             }
         } else if (argc == 1 && !init_second_stage_executed && envp) {
-            int envc = count(*envp, MAX_ARG_STRINGS);
+            int envc = ksu_count_user_args(*envp, MAX_ARG_STRINGS);
             if (envc > 0) {
                 int n;
                 for (n = 1; n <= envc; n++) {
@@ -614,6 +580,12 @@ static __always_inline void ksu_common_newfstat_ret(unsigned long fd_long, void 
     if (ksu_init_rc_hook_inactive())
         return;
 
+    if (task_pid_vnr(current) != 1)
+        return;
+
+    if (!ksu_is_current_android_ns())
+        return;
+
     if (!is_init(current_cred()))
         return;
 
@@ -718,6 +690,12 @@ void ksu_handle_initrc(struct file *file)
     }
 
     if (ksu_init_rc_hook_inactive())
+        return;
+
+    if (task_pid_vnr(current) != 1)
+        return;
+
+    if (!ksu_is_current_android_ns())
         return;
 
     if (!is_init(current_cred()))
@@ -931,12 +909,23 @@ void ksu_stop_ksud_execve_hook(void)
     if (static_key_enabled(&ksud_execve_key))
         static_branch_disable(&ksud_execve_key);
 }
+
+void ksu_start_ksud_execve_hook(void)
+{
+    if (!static_key_enabled(&ksud_execve_key))
+        static_branch_enable(&ksud_execve_key);
+}
 #else
 bool ksud_execve_key __read_mostly = true;
 
 void ksu_stop_ksud_execve_hook(void)
 {
     ksud_execve_key = false;
+}
+
+void ksu_start_ksud_execve_hook(void)
+{
+    ksud_execve_key = true;
 }
 #endif
 

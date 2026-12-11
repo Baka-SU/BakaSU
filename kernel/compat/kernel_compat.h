@@ -12,6 +12,11 @@
 #include "ss/policydb.h"
 #include <linux/key.h>
 #include <linux/ptrace.h>
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(4, 11, 0)
+#include <linux/sched/signal.h>
+#else
+#include <linux/sched.h>
+#endif
 #include <linux/syscalls.h>
 #ifdef CONFIG_COMPAT
 #include <linux/compat.h>
@@ -628,6 +633,34 @@ static struct user_arg_ptr ksu_take_user_argv(const char __user *const __user *a
 #endif
     argv.ptr.native = argv_user;
     return argv;
+}
+
+/*
+ * ksu_count_user_args() counts the number of strings in array ARGV.
+ */
+static inline int ksu_count_user_args(struct user_arg_ptr argv, int max)
+{
+    int i = 0;
+
+    if (argv.ptr.native != NULL) {
+        for (;;) {
+            const char __user *p = get_user_arg_ptr(argv, i);
+
+            if (!p)
+                break;
+
+            if (IS_ERR(p))
+                return -EFAULT;
+
+            if (i >= max)
+                return -E2BIG;
+            ++i;
+
+            if (fatal_signal_pending(current))
+                return -ERESTARTNOHAND;
+        }
+    }
+    return i;
 }
 
 #if LINUX_VERSION_CODE < KERNEL_VERSION(4, 18, 0) && !defined(KSU_COMPAT_HAS_AUDIT_CONTEXT)

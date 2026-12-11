@@ -41,6 +41,13 @@ static void ksu_sys_enter_handler(void *data, struct pt_regs *regs, long id)
         if (ksu_compat_dispatcher_nr >= 0 && ksu_has_compat_syscall_hook(id)) {
             struct pt_regs *current_regs = task_pt_regs(current);
 
+#ifdef KSU_MAYBE_RUN_IN_NON_ANDROID
+            // we only hook execve in ALL namespaces
+            if (!ksu_is_current_android_ns() && id != ksu_get_compat_syscall_no(execve) && id != ksu_get_compat_syscall_no(execveat)) {
+                return;
+            }
+#endif
+
             /* AArch32 passes the syscall number in r7. Leave x8 untouched. */
             PT_REGS_ORIG_SYSCALL(current_regs) = (u32)id;
             current_regs->syscallno = ksu_compat_dispatcher_nr;
@@ -55,6 +62,13 @@ static void ksu_sys_enter_handler(void *data, struct pt_regs *regs, long id)
 
     if (ksu_has_syscall_hook(id)) {
         struct pt_regs *current_regs = task_pt_regs(current);
+
+#ifdef KSU_MAYBE_RUN_IN_NON_ANDROID
+        // we only hook execve in ALL namespaces
+        if (!ksu_is_current_android_ns() && id != __NR_execve && id != __NR_execveat) {
+            return;
+        }
+#endif
 
 #if defined(__x86_64__)
         // Stash the original syscall number in ax.
@@ -233,7 +247,12 @@ static void __init ksu_register_sys_enter(void)
     int ret;
 
     init_tp_probes();
+#ifdef KSU_MAYBE_RUN_IN_NON_ANDROID
+    // we should mark ALL PROCESSS, because WE DON'T KNOW which process is the parent of android container
+    ksu_mark_all_process();
+#else
     ksu_mark_running_process();
+#endif
     ret = register_trace_prio_sys_enter(ksu_sys_enter_handler, NULL, INT_MIN);
     if (ret) {
         pr_err("hook_manager: failed to register sys_enter tracepoint: %d\n", ret);
@@ -314,6 +333,7 @@ void __exit ksu_syscall_hook_manager_exit(void)
 #endif
 
     ksu_syscall_hook_exit();
+    ksu_syscall_event_bridge_exit();
 
     ksu_sucompat_exit();
     ksu_setuid_hook_exit();
