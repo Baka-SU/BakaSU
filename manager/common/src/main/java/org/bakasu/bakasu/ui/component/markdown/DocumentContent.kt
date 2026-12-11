@@ -163,6 +163,7 @@ data class DocumentPalette(
     val inset: Color,
     val alternate: Color,
     val dark: Boolean,
+    val textScale: Float = 1f,
 )
 
 @Composable
@@ -172,7 +173,12 @@ internal fun rememberDocumentRenderer(
     reveal: suspend (DocumentDestination) -> Unit = {},
 ): DocumentRenderer {
     val uriHandler = LocalUriHandler.current
-    val palette = documentPalette()
+    val scale = LocalDocumentTextScale.current
+    val basePalette = documentPalette()
+    val palette = basePalette.copy(
+        body = basePalette.body.copy(fontSize = basePalette.body.fontSize * scale, lineHeight = basePalette.body.lineHeight * scale),
+        textScale = scale,
+    )
     val scope = rememberCoroutineScope()
     val latestReveal by rememberUpdatedState(reveal)
     val codeSyntax = remember(document) { DocumentCodeSyntax() }
@@ -191,6 +197,7 @@ internal fun rememberDocumentRenderer(
                 if (fragment != null && (target.startsWith('#') || ModuleReadme("", baseUrl.orEmpty()).navigation(uri.toString(), true, true) == DocumentNavigation.ANCHOR)) {
                     val anchors = document?.anchors ?: return@follow
                     val lower = fragment.lowercase()
+                    // Only indexed id/name anchors navigate; missing headings do not invent slugs or open externally.
                     val destination = anchors[fragment] ?: anchors[lower]
                         ?: anchors["user-content-$fragment"] ?: anchors["user-content-$lower"] ?: return@follow
                     navigation?.cancel()
@@ -219,6 +226,7 @@ private fun String.toDocumentUri(baseUrl: String?): URI? = runCatching {
     if (baseUrl == null) target else URI(baseUrl).resolve(target)
 }.getOrNull()
 
+val LocalDocumentTextScale = compositionLocalOf { 1f }
 val LocalDocumentPalette = compositionLocalOf<DocumentPalette?> { null }
 val LocalDocumentDark = compositionLocalOf<Boolean?> { null }
 internal val LocalDocumentPolicy = compositionLocalOf<org.bakasu.bakasu.domain.model.DocumentPolicy> {
@@ -300,7 +308,7 @@ private fun DocumentBlock(
 
         "h1", "h2", "h3", "h4", "h5", "h6" -> {
             val level = element.normalName()[1].digitToInt()
-            val size = headingSizes[level - 1]
+            val size = headingSizes[level - 1] * renderer.palette.textScale
             Column(blockModifier.semantics { heading() }, verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 DocumentText(
                     element.childNodes(),
@@ -319,7 +327,7 @@ private fun DocumentBlock(
             DocumentText(
                 element.childNodes(),
                 renderer,
-                formatted.copy(fontFamily = FontFamily.Monospace, fontSize = 13.sp, lineHeight = 20.sp),
+                formatted.copy(fontFamily = FontFamily.Monospace, fontSize = 13.sp * renderer.palette.textScale, lineHeight = 20.sp * renderer.palette.textScale),
                 blockModifier
                     .fillMaxWidth()
                     .background(renderer.palette.inset, RoundedCornerShape(10.dp))

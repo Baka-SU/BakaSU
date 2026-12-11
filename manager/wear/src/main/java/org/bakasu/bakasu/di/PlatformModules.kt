@@ -41,7 +41,7 @@ private val platformViewModelModule = module {
     viewModelOf(::WearPreferencesViewModel)
     viewModelOf(::ModuleDownloadViewModel)
     viewModel { parameters -> WearSearchViewModel(parameters[0], get(), get()) }
-    viewModel { parameters -> ModuleChangelogViewModel(parameters.get(), get()) }
+    viewModel { parameters -> ModuleChangelogViewModel(parameters[0], parameters[1], get()) }
 }
 
 val platformModules = listOf(platformCoreModule, platformRepositoryModule, platformUseCaseModule, platformViewModelModule)

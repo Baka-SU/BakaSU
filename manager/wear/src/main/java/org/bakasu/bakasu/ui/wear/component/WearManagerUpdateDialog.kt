@@ -6,14 +6,19 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Article
 import androidx.compose.material.icons.rounded.SystemUpdateAlt
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.wear.compose.material3.AlertDialog
 import androidx.wear.compose.material3.AlertDialogDefaults
 import androidx.wear.compose.material3.MaterialTheme
@@ -25,7 +30,6 @@ import org.bakasu.bakasu.domain.model.ManagerUpdateInfo
 import org.bakasu.bakasu.domain.model.ModuleReadme
 import org.bakasu.bakasu.domain.usecase.EnqueueManagerUpdateUseCase
 import org.bakasu.bakasu.ui.component.DialogHandle
-import org.bakasu.bakasu.ui.component.markdown.rememberDocumentContentState
 import org.bakasu.bakasu.ui.component.rememberCustomDialog
 import org.koin.compose.koinInject
 
@@ -61,42 +65,58 @@ fun rememberWearManagerUpdateDialog(update: ManagerUpdateInfo?): DialogHandle {
         val info = current ?: return@rememberCustomDialog
         val stable = info.channel == ManagerUpdateChannel.STABLE
         val details = stringResource(R.string.manager_update_details, info.versionName, info.versionCode, info.abi)
-        WearDocumentTheme {
-            val nativeDocument = rememberDocumentContentState(
-                ModuleReadme(info.changelog, "https://appassets.androidplatform.net/"),
-            )
-            AlertDialog(
-                transformationSpec = rememberTransformationSpec(),
-                verticalArrangement = WearDialogVerticalArrangement,
-                contentPadding = wearDialogContentPadding(),
-                visible = true,
-                onDismissRequest = dismiss,
-                icon = { WearDialogIcon(Icons.Rounded.SystemUpdateAlt) },
-                title = { Text(stringResource(if (stable) R.string.manager_update_stable else R.string.manager_update_beta)) },
-                text = {
-                    Text(
-                        stringResource(
-                            if (stable) R.string.new_version_available else R.string.beta_version_available,
-                            info.versionCode,
-                        ),
-                    )
-                },
-                confirmButton = {
-                    AlertDialogDefaults.ConfirmButton(onClick = {
-                        dismiss()
-                        download(info)
-                    })
-                },
-                dismissButton = { AlertDialogDefaults.DismissButton(onClick = dismiss) },
-            ) {
-                // Extra items do not take the centered alignment of the title and text slots, so they set it.
-                item { Text(details, Modifier.fillMaxWidth(), style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center) }
-                if (info.changelog.isNotBlank() && nativeDocument == null) {
-                    item { androidx.compose.material3.LoadingIndicator() }
+        var reading by rememberSaveable { mutableStateOf(false) }
+        if (reading) {
+            Dialog(onDismissRequest = { reading = false }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+                WearBackground {
+                    WearSwipeToDismissBox(onDismissed = { reading = false }) { isBackground ->
+                        if (!isBackground) {
+                            WearDocumentPage(
+                                title = stringResource(R.string.module_changelog),
+                                document = ModuleReadme(info.changelog, "https://appassets.androidplatform.net/"),
+                                emptyText = stringResource(org.bakasu.bakasu.wear.R.string.wear_update_changelog_unavailable),
+                                onBack = { reading = false },
+                            )
+                        }
+                    }
                 }
-                items(nativeDocument?.itemCount ?: 0) { index ->
-                    nativeDocument?.Item(index, horizontalPadding = 0.dp)
-                }
+            }
+            return@rememberCustomDialog
+        }
+        AlertDialog(
+            transformationSpec = rememberTransformationSpec(),
+            verticalArrangement = WearDialogVerticalArrangement,
+            contentPadding = wearDialogContentPadding(),
+            visible = true,
+            onDismissRequest = dismiss,
+            icon = { WearDialogIcon(Icons.Rounded.SystemUpdateAlt) },
+            title = { Text(stringResource(if (stable) R.string.manager_update_stable else R.string.manager_update_beta)) },
+            text = {
+                Text(
+                    stringResource(
+                        if (stable) R.string.new_version_available else R.string.beta_version_available,
+                        info.versionCode,
+                    ),
+                )
+            },
+            confirmButton = {
+                AlertDialogDefaults.ConfirmButton(onClick = {
+                    dismiss()
+                    download(info)
+                })
+            },
+            dismissButton = { AlertDialogDefaults.DismissButton(onClick = dismiss) },
+        ) {
+            // Extra items do not take the centered alignment of the title and text slots, so they set it.
+            item { Text(details, Modifier.fillMaxWidth(), style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center) }
+            item {
+                WearActionButton(
+                    rememberTransformationSpec(),
+                    Icons.Rounded.Article,
+                    stringResource(R.string.module_changelog),
+                    { reading = true },
+                    enabled = info.changelog.isNotBlank(),
+                )
             }
         }
     }

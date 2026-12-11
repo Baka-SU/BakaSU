@@ -450,14 +450,12 @@ private fun ConfirmDialog(
                     if (document != null) {
                         DocumentContent(
                             document = document,
-                            backgroundColor = MaterialTheme.colorScheme.surfaceContainer,
                         )
                     } else if (visuals.isMarkdown) {
                         MarkdownContent(content = visuals.content)
                     } else if (visuals.isHtml) {
                         DocumentContent(
                             document = ModuleReadme(visuals.content, "https://appassets.androidplatform.net/", DocumentFormat.HTML),
-                            backgroundColor = MaterialTheme.colorScheme.surfaceContainer,
                         )
                     } else {
                         Text(text = visuals.content)

@@ -6,7 +6,6 @@ import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Error
 import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Save
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -21,8 +20,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.wear.compose.foundation.LocalScreenIsActive
 import androidx.wear.compose.material3.ButtonDefaults
-import androidx.wear.compose.material3.MaterialTheme
-import androidx.wear.compose.material3.Text
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import org.bakasu.bakasu.R
@@ -37,9 +34,8 @@ import org.bakasu.bakasu.ui.viewmodel.ModuleChangelogViewModel
 import org.bakasu.bakasu.ui.wear.WearRoute
 import org.bakasu.bakasu.ui.wear.component.WearActionButton
 import org.bakasu.bakasu.ui.wear.component.WearChip
-import org.bakasu.bakasu.ui.wear.component.WearEmptyState
+import org.bakasu.bakasu.ui.wear.component.WearDocumentPage
 import org.bakasu.bakasu.ui.wear.component.WearFeedbackEffect
-import org.bakasu.bakasu.ui.wear.component.WearInfoCard
 import org.bakasu.bakasu.ui.wear.component.WearList
 import org.bakasu.bakasu.ui.wear.component.WearLogPage
 import org.bakasu.bakasu.ui.wear.component.WearModuleHeader
@@ -132,54 +128,18 @@ internal fun WearModuleUpdatePage(
 @Composable
 internal fun WearModuleChangelogPage(module: InstalledModule?, onBack: () -> Unit) {
     val url = module?.moduleUpdate?.changelog.orEmpty()
-    val viewModel = koinViewModel<ModuleChangelogViewModel>(key = url, parameters = { parametersOf(url) })
+    val source = module?.updateJson.orEmpty()
+    val viewModel = koinViewModel<ModuleChangelogViewModel>(key = "$source#$url", parameters = { parametersOf(url, source) })
     val state by viewModel.state.collectAsStateWithLifecycle()
-    var errorShown by remember(state.error) { mutableStateOf(false) }
-    WearFeedbackEffect(state.error?.takeUnless { errorShown }?.let { stringResource(R.string.module_changelog_failed, it) }) { errorShown = true }
-    WearList(
-        isLoading = state.loading,
+    WearDocumentPage(
+        title = stringResource(R.string.module_changelog),
+        document = state.document,
+        loading = state.loading,
+        error = state.error?.let { stringResource(R.string.module_changelog_failed, it) },
+        emptyText = stringResource(WearR.string.wear_update_changelog_unavailable),
+        onRetry = viewModel::load,
         onBack = onBack,
-        onConfirm = viewModel::load.takeIf { state.error != null },
-        confirmLabel = stringResource(R.string.network_retry),
-        confirmIcon = Icons.Rounded.Refresh,
-    ) { spec ->
-        item { WearPageHeader(spec, stringResource(R.string.module_changelog)) }
-        when {
-            state.loading -> Unit
-
-            state.error != null -> Unit
-
-            state.content.isBlank() -> item {
-                WearEmptyState(spec, Icons.Rounded.Article, stringResource(WearR.string.wear_update_changelog_unavailable))
-            }
-
-            else -> changelogChunks(state.content).forEach { chunk ->
-                item {
-                    WearInfoCard(spec) {
-                        Text(chunk, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                }
-            }
-        }
-    }
-}
-
-/** Splits at line breaks, splitting within a line only when it exceeds [limit]. */
-private fun changelogChunks(text: String, limit: Int = 600): List<String> {
-    val chunks = mutableListOf<String>()
-    val current = StringBuilder()
-    text.trim().lines().forEach { line ->
-        line.chunked(limit).ifEmpty { listOf("") }.forEach { part ->
-            if (current.isNotEmpty() && current.length + part.length + 1 > limit) {
-                chunks += current.toString()
-                current.clear()
-            }
-            if (current.isNotEmpty()) current.append('\n')
-            current.append(part)
-        }
-    }
-    chunks += current.toString()
-    return chunks.map { it.trim('\n') }.filter(String::isNotBlank)
+    )
 }
 
 @Composable
