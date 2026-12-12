@@ -1,4 +1,5 @@
 #include "linux/printk.h"
+#include <linux/delay.h>
 #include <linux/spinlock.h>
 #include <linux/kprobes.h>
 #include <linux/tracepoint.h>
@@ -15,6 +16,7 @@
 
 #include "compat/kernel_compat.h"
 #include "compat/syscall_no.h"
+#include "core/unload.h"
 
 #include "arch.h"
 #include "klog.h" // IWYU pragma: keep
@@ -242,7 +244,20 @@ int ksu_syscall_hook_manager_quiesce(void)
 
 void __exit ksu_syscall_hook_manager_exit(void)
 {
-    ksu_syscall_hook_manager_quiesce();
+    int ret;
+
+    // Module exit cannot veto unload. Keep module text and hook state
+    // alive until every entry point has been detached.
+    while ((ret = ksu_syscall_hook_manager_quiesce())) {
+        pr_err_ratelimited("hook_manager: tracepoint detach failed (%d), retrying unload\n", ret);
+        msleep(1000);
+    }
+    while ((ret = ksu_syscall_hook_quiesce())) {
+        pr_err_ratelimited("hook_manager: syscall hook restoration failed (%d), retrying unload\n", ret);
+        msleep(1000);
+    }
+
+    ksu_unload_drain_callbacks();
 
     ksu_unregister_syscall_hook(__NR_setresuid);
     ksu_unregister_syscall_hook(__NR_execve);

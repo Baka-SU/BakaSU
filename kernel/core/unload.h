@@ -10,6 +10,18 @@
 #define KSU_CAN_UNLOAD 0
 #endif
 
+#ifdef __has_attribute
+#if __has_attribute(musttail)
+#define KSU_HAS_MUSTTAIL 1
+#define KSU_MUSTTAIL __attribute__((musttail))
+#endif
+#endif
+
+#ifndef KSU_HAS_MUSTTAIL
+#define KSU_HAS_MUSTTAIL 0
+#define KSU_MUSTTAIL
+#endif
+
 extern bool ksu_unloadable;
 
 void ksu_unload_init(void);

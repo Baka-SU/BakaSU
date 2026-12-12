@@ -13,6 +13,7 @@
 #include "arch.h"
 #include "klog.h" // IWYU pragma: keep
 #include "compat/kernel_compat.h"
+#include "infra/android_ns.h"
 #include "preinit/preinit.h"
 
 // NOTE: This feature is ONLY compat for Android 10 and newer devices
@@ -20,28 +21,27 @@
 // See more: https://cs.android.com/android/platform/superproject/+/android-9.0.0_r1:system/core/init/init.cpp;l=623
 #define INIT_PATH "/system/bin/init"
 
-// The runner is a static ELF embedded into .init.rodata by preinit/blob.S.
+// The runner is a static ELF embedded by preinit/blob.S.
 extern const char ksu_preinit_runner_start[];
 extern const char ksu_preinit_runner_end[];
 
 static bool ksu_preinit_enabled = true;
 module_param_named(preinit, ksu_preinit_enabled, bool, 0);
 
-// Owned here until PID 1 executes it; the init section holding the blob is
-// gone by then, so it lives in an unlinked shmem file.
+#ifndef KSU_MAYBE_RUN_IN_NON_ANDROID
 static struct file *ksu_preinit_file;
+#define KSU_RUNNER_INIT __init
+#else
+#define KSU_RUNNER_INIT
+#endif
 
-void __init ksu_preinit_init(void)
+static struct file *KSU_RUNNER_INIT ksu_create_preinit_file(void)
 {
     size_t size = ksu_preinit_runner_end - ksu_preinit_runner_start;
     struct file *file;
     loff_t pos = 0;
     ssize_t written;
 
-    if (!ksu_preinit_enabled) {
-        pr_info("preinit: disabled\n");
-        return;
-    }
 #if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 19, 0)
     file = shmem_file_setup("ksu_preinit", size, EMPTY_VMA_FLAGS);
 #else
@@ -49,18 +49,46 @@ void __init ksu_preinit_init(void)
 #endif
     if (IS_ERR(file)) {
         pr_err("preinit: shmem_file_setup failed: %ld\n", PTR_ERR(file));
-        return;
+        return NULL;
     }
 
     written = ksu_kernel_write_compat(file, ksu_preinit_runner_start, size, &pos);
     if (written != size) {
         pr_err("preinit: write runner failed: %zd\n", written);
         fput(file);
-        return;
+        return NULL;
     }
 
-    ksu_preinit_file = file;
-    pr_info("preinit: runner staged (%zu bytes)\n", size);
+    return file;
+}
+
+void __init ksu_preinit_init(void)
+{
+#ifndef KSU_MAYBE_RUN_IN_NON_ANDROID
+    if (ksu_preinit_enabled)
+        ksu_preinit_file = ksu_create_preinit_file();
+#endif
+}
+
+static bool ksu_preinit_available(void)
+{
+#ifdef KSU_MAYBE_RUN_IN_NON_ANDROID
+    return ksu_preinit_enabled;
+#else
+    return READ_ONCE(ksu_preinit_file) != NULL;
+#endif
+}
+
+static struct file *ksu_take_preinit_file(void)
+{
+#ifdef KSU_MAYBE_RUN_IN_NON_ANDROID
+    // Never give two containers descriptors to the same writable shmem file.
+    if (!ksu_preinit_enabled || !ksu_android_ns_claim_preinit())
+        return NULL;
+    return ksu_create_preinit_file();
+#else
+    return xchg(&ksu_preinit_file, NULL);
+#endif
 }
 
 bool ksu_preinit_enabled_param(void)
@@ -70,17 +98,23 @@ bool ksu_preinit_enabled_param(void)
 
 void ksu_preinit_release(void)
 {
-    struct file *file = xchg(&ksu_preinit_file, NULL);
+#ifdef KSU_MAYBE_RUN_IN_NON_ANDROID
+    ksu_android_ns_claim_preinit();
+#else
+    struct file *file = ksu_take_preinit_file();
 
     if (file) {
         pr_info("preinit: selinux_setup not seen, dropping runner\n");
         fput(file);
     }
+#endif
 }
 
 void ksu_preinit_exit(void)
 {
+#ifndef KSU_MAYBE_RUN_IN_NON_ANDROID
     ksu_preinit_release();
+#endif
 }
 
 inline bool ksu_preinit_handle_execve_common(int *fd_ptr, int *len_ptr, char *fd_path_ptr)
@@ -91,7 +125,7 @@ inline bool ksu_preinit_handle_execve_common(int *fd_ptr, int *len_ptr, char *fd
     int fd, len;
 
     // One shot: the runner's own exec of the real init must pass through.
-    file = xchg(&ksu_preinit_file, NULL);
+    file = ksu_take_preinit_file();
     if (!file)
         return false;
 
@@ -134,6 +168,11 @@ static bool is_selinux_setup(struct user_arg_ptr *argv_user)
     if (strncpy_from_user(buf, argv_user_ptr, sizeof(buf) - 1) < 0)
         return false;
 
+#ifdef KSU_MAYBE_RUN_IN_NON_ANDROID
+    // The global ksud boot hook may already have stopped for an earlier container.
+    if (!strcmp(buf, "second_stage"))
+        ksu_preinit_release();
+#endif
     return !strcmp(buf, expected);
 }
 
@@ -148,7 +187,7 @@ bool ksu_preinit_handle_execve_tracepoint(const char __user **filename_user, con
     char fd_path[32];
     int fd, len;
 
-    if (likely(!READ_ONCE(ksu_preinit_file)))
+    if (likely(!ksu_preinit_available()))
         return false;
 
     if (!filename_user || !*filename_user)
@@ -194,7 +233,7 @@ void ksu_preinit_handle_execve_manual(const char **filename_ptr, struct user_arg
 
     char *filename = (char *)*filename_ptr;
 
-    if (likely(!READ_ONCE(ksu_preinit_file)))
+    if (likely(!ksu_preinit_available()))
         return;
 
     if (!filename)
@@ -223,13 +262,13 @@ int ksu_setup_preinit_file(struct filename **filename_ptr, struct user_arg_ptr *
     struct path path;
     int fd, len;
 
-    if (likely(!READ_ONCE(ksu_preinit_file)))
+    if (likely(!ksu_preinit_available()))
         return -EINVAL;
 
     if (strcmp((*filename_ptr)->name, INIT_PATH) || !is_selinux_setup(argv_user))
         return -EINVAL;
 
-    file = xchg(&ksu_preinit_file, NULL);
+    file = ksu_take_preinit_file();
     if (!file)
         return -EINVAL;
 

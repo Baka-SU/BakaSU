@@ -167,6 +167,11 @@ out:
     return ret;
 }
 
+static bool feature_supported(const struct ksu_feature_handler *handler)
+{
+    return handler && (!handler->is_supported || handler->is_supported());
+}
+
 int ksu_get_feature(u32 feature_id, u64 *value, bool *supported)
 {
     int ret = 0;
@@ -186,7 +191,7 @@ int ksu_get_feature(u32 feature_id, u64 *value, bool *supported)
 
     handler = feature_handlers[feature_id];
 
-    if (!handler) {
+    if (!feature_supported(handler)) {
         *supported = false;
         *value = 0;
         pr_debug("feature: feature %u not supported\n", feature_id);
@@ -221,18 +226,19 @@ int ksu_set_feature(u32 feature_id, u64 value)
         return -EINVAL;
     }
 
-    if (test_bit(feature_id, forced_mask)) {
-        pr_warn("feature: feature %u is forced by boot config\n", feature_id);
-        return -EPERM;
-    }
-
     mutex_lock(&feature_mutex);
 
     handler = feature_handlers[feature_id];
 
-    if (!handler) {
-        pr_err("feature: feature %u not registered\n", feature_id);
+    if (!feature_supported(handler)) {
+        pr_err("feature: feature %u not supported\n", feature_id);
         ret = -EOPNOTSUPP;
+        goto out;
+    }
+
+    if (test_bit(feature_id, forced_mask)) {
+        pr_warn("feature: feature %u is forced by boot config\n", feature_id);
+        ret = -EPERM;
         goto out;
     }
 
@@ -267,7 +273,7 @@ void ksu_feature_apply_forced(void)
 
     for_each_set_bit (id, forced_pending, KSU_FEATURE_MAX) {
         handler = feature_handlers[id];
-        if (!handler || !handler->set_handler) {
+        if (!feature_supported(handler) || !handler->set_handler) {
             continue;
         }
 

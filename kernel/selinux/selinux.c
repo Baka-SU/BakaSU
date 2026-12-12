@@ -126,14 +126,16 @@ u32 susfs_ksu_sid = 0;
  */
 void cache_sid(void)
 {
+    u32 su_sid = 0;
+    u32 adbd_sid = 0;
     int err;
 
-    err = security_secctx_to_secid(KERNEL_SU_CONTEXT, strlen(KERNEL_SU_CONTEXT), &cached_su_sid);
+    err = security_secctx_to_secid(KERNEL_SU_CONTEXT, strlen(KERNEL_SU_CONTEXT), &su_sid);
     if (err) {
         pr_warn("Failed to cache kernel su domain SID: %d\n", err);
-        cached_su_sid = 0;
+        su_sid = 0;
     } else {
-        pr_info("Cached su SID: %u\n", cached_su_sid);
+        pr_info("Cached su SID: %u\n", su_sid);
     }
 
     err = security_secctx_to_secid(ZYGOTE_CONTEXT, strlen(ZYGOTE_CONTEXT), &cached_zygote_sid);
@@ -162,13 +164,15 @@ void cache_sid(void)
         pr_info("Cached init SID: %u\n", cached_init_sid);
     }
 
-    err = security_secctx_to_secid(ADBD_CONTEXT, strlen(ADBD_CONTEXT), &cached_adbd_sid);
+    err = security_secctx_to_secid(ADBD_CONTEXT, strlen(ADBD_CONTEXT), &adbd_sid);
     if (err) {
         pr_warn("Failed to cache adbd SID: %d\n", err);
-        cached_adbd_sid = 0;
+        adbd_sid = 0;
     } else {
-        pr_info("Cached adbd SID: %u\n", cached_adbd_sid);
+        pr_info("Cached adbd SID: %u\n", adbd_sid);
     }
+    WRITE_ONCE(cached_adbd_sid, adbd_sid);
+    WRITE_ONCE(cached_su_sid, su_sid);
 
     err = security_secctx_to_secid(KSU_FILE_CONTEXT, strlen(KSU_FILE_CONTEXT), &ksu_file_sid);
     if (err) {
@@ -237,6 +241,23 @@ static inline bool is_sid_match(const struct cred *cred, u32 cached_sid, const c
     }
 
     return is_sid_match_tsec(tsec, cached_sid, fallback_context);
+}
+
+bool ksu_sid_available(void)
+{
+    return READ_ONCE(cached_su_sid) != 0;
+}
+
+bool ksu_is_trusted_shell_cred(const struct cred *cred)
+{
+    u32 su_sid = READ_ONCE(cached_su_sid);
+    u32 adbd_sid = READ_ONCE(cached_adbd_sid);
+
+    if (!su_sid)
+        return false;
+
+    return is_sid_match(cred, su_sid, KERNEL_SU_CONTEXT) ||
+           (adbd_sid && is_sid_match(cred, adbd_sid, ADBD_CONTEXT));
 }
 
 bool is_task_ksu_domain(const struct cred *cred)

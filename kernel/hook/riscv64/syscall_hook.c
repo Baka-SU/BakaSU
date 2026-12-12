@@ -54,7 +54,8 @@ static int patch_syscall_table(int nr, syscall_fn_t fn)
     pr_info("patch syscall %d, 0x%lx -> 0x%lx\n", nr, (unsigned long)READ_ONCE(ksu_syscall_table[nr]),
             (unsigned long)fn);
 
-    if (ksu_patch_text(&ksu_syscall_table[nr], &fn, sizeof(fn), KSU_PATCH_TEXT_FLUSH_DCACHE)) {
+    if (ksu_patch_text(&ksu_syscall_table[nr], &fn, sizeof(fn), KSU_PATCH_TEXT_FLUSH_DCACHE) ||
+        READ_ONCE(ksu_syscall_table[nr]) != fn) {
         pr_err("patch syscall %d failed\n", nr);
         return -EIO;
     }
@@ -102,6 +103,8 @@ void ksu_syscall_table_hook(int nr, syscall_fn_t fn, syscall_fn_t *old)
             hooked_count++;
         } else {
             pr_warn("hooked_entries full, cannot track syscall %d for restoration\n", nr);
+            mutex_unlock(&hooked_entries_lock);
+            return;
         }
     }
 
@@ -260,7 +263,8 @@ int ksu_syscall_hook_quiesce(void)
     for (i = hooked_count - 1; i >= 0; i--) {
         struct syscall_hook_entry *entry = &hooked_entries[i];
 
-        if (patch_syscall_table(entry->nr, entry->orig))
+        if (READ_ONCE(ksu_syscall_table[entry->nr]) != entry->orig &&
+            patch_syscall_table(entry->nr, entry->orig))
             ret = -EIO;
         else
             *entry = hooked_entries[--hooked_count];
@@ -271,8 +275,6 @@ int ksu_syscall_hook_quiesce(void)
 
 void __exit ksu_syscall_hook_exit(void)
 {
-    ksu_syscall_hook_quiesce();
-
     memset(syscall_hooks, 0, sizeof(syscall_hooks));
     ksu_dispatcher_nr = -1;
 

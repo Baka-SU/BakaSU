@@ -110,12 +110,7 @@ static int ksu_selinux_hide_disable(void)
 {
     pr_info("selinux_hide: exit selinux hide\n");
 
-#ifdef KSU_COMPAT_HAS_SUSFS_FEATURE_SELINUX_HIDE
-    ksu_selinux_hide_unhook();
-    return 0;
-#else
     return ksu_selinux_hide_unhook();
-#endif
 }
 
 static int selinux_hide_feature_get(u64 *value)
@@ -205,11 +200,10 @@ int ksu_selinux_hide_quiesce(void)
 
     mutex_lock(&selinux_hide_mutex);
     WRITE_ONCE(ksu_selinux_hide_enabled, false);
-    if (ksu_selinux_hide_running) {
-        ret = ksu_selinux_hide_disable();
-        if (!ret)
-            ksu_selinux_hide_running = false;
-    }
+    // An unsuccessful enable can leave a partially installed hook.
+    ret = ksu_selinux_hide_unhook();
+    if (!ret)
+        ksu_selinux_hide_running = false;
 #ifndef KSU_COMPAT_HAS_SUSFS_FEATURE_SELINUX_HIDE
     err = ksu_selinux_restore_status();
 #endif
@@ -260,7 +254,6 @@ void ksu_selinux_hide_drop_backup_if_unused(void)
 
 void __exit ksu_selinux_hide_exit()
 {
-    ksu_selinux_hide_quiesce();
     ksu_unregister_feature_handler(KSU_FEATURE_SELINUX_HIDE);
     if (ksu_unloadable)
         ksu_selinux_hide_free_backup();

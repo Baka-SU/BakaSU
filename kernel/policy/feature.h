@@ -12,6 +12,7 @@ struct ksu_feature_handler {
     const char *name;
     ksu_feature_get_t get_handler;
     ksu_feature_set_t set_handler;
+    bool (*is_supported)(void);
 };
 
 int ksu_register_feature_handler(const struct ksu_feature_handler *handler);

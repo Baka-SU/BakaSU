@@ -88,6 +88,7 @@ void ksu_compat_syscall_table_unhook(int nr);
 #endif
 
 void ksu_syscall_hook_init(void);
+// Clear dispatcher state after a successful quiesce and callback drain.
 void ksu_syscall_hook_exit(void);
 int ksu_syscall_hook_quiesce(void);
 

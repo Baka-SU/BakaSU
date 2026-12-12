@@ -3,9 +3,12 @@
 #include "../syscall_hook.h"
 
 #include <linux/kallsyms.h>
+#include <linux/mm.h>
 #include <linux/mutex.h>
 #include <linux/version.h>
 #include <linux/compat.h>
+#include <linux/uaccess.h>
+#include <linux/vmalloc.h>
 #include <asm/cacheflush.h>
 #include "infra/symbol_resolver.h"
 #include "core/unload.h"
@@ -50,6 +53,7 @@ static ksu_syscall_hook_fn compat_syscall_hooks[__NR_compat_syscalls];
 struct syscall_hook_entry {
     int nr;
     syscall_fn_t orig;
+    syscall_fn_t *writable;
 };
 
 static DEFINE_MUTEX(hooked_entries_lock);
@@ -60,202 +64,167 @@ static struct syscall_hook_entry hooked_compat_entries[16];
 static int compat_hooked_count = 0;
 #endif
 
-static int patch_syscall_table(int nr, syscall_fn_t fn)
+static void unmap_syscall_slot(syscall_fn_t *slot)
 {
-    if (ksu_syscall_table == NULL)
-        return -ENOENT;
-    if (nr < 0 || nr >= __NR_syscalls)
-        return -EINVAL;
-
-    pr_info("patch syscall %d, 0x%lx -> 0x%lx\n", nr, (unsigned long)READ_ONCE(ksu_syscall_table[nr]),
-            (unsigned long)fn);
-
-    if (ksu_patch_text(&ksu_syscall_table[nr], &fn, sizeof(fn), KSU_PATCH_TEXT_FLUSH_DCACHE)) {
-        pr_err("patch syscall %d failed\n", nr);
-        return -EIO;
-    }
-
-    return 0;
+    vunmap((void *)((unsigned long)slot & PAGE_MASK));
 }
 
-#ifdef CONFIG_COMPAT
-static int patch_compat_syscall_table(int nr, syscall_fn_t fn)
+#if KSU_CAN_UNLOAD
+static syscall_fn_t *map_syscall_slot(syscall_fn_t *slot, syscall_fn_t orig)
 {
-    if (ksu_compat_syscall_table == NULL)
-        return -ENOENT;
-    if (nr < 0 || nr >= __NR_compat_syscalls)
-        return -EINVAL;
+    phys_addr_t phys;
+    unsigned long pfn;
+    struct page *page;
+    void *base;
+    syscall_fn_t *writable;
+    int ret;
 
-    pr_info("patch syscall %d, 0x%lx -> 0x%lx\n", nr, (unsigned long)READ_ONCE(ksu_compat_syscall_table[nr]),
-            (unsigned long)fn);
+    phys = phys_from_virt((unsigned long)slot, &ret);
+    if (ret)
+        return NULL;
+    pfn = PHYS_PFN(phys);
+    if (!pfn_valid(pfn))
+        return NULL;
 
-    if (ksu_patch_text(&ksu_compat_syscall_table[nr], &fn, sizeof(fn), KSU_PATCH_TEXT_FLUSH_DCACHE)) {
-        pr_err("patch syscall %d failed\n", nr);
-        return -EIO;
+    page = pfn_to_page(pfn);
+    base = vmap(&page, 1, VM_MAP, PAGE_KERNEL);
+    if (!base)
+        return NULL;
+
+    writable = base + offset_in_page(phys);
+    if (copy_to_kernel_nofault(writable, &orig, sizeof(orig))) {
+        vunmap(base);
+        return NULL;
     }
 
-    return 0;
+    return writable;
 }
 #endif
 
-// Direct syscall table patching: overwrite syscall_table[nr] with fn,
-// save original to *old, and record for restoration at module exit.
+static int patch_syscall_slot(syscall_fn_t *slot, syscall_fn_t fn)
+{
+    if (ksu_patch_text(slot, &fn, sizeof(fn), KSU_PATCH_TEXT_FLUSH_DCACHE) || READ_ONCE(*slot) != fn)
+        return -EIO;
+
+    return 0;
+}
+
+// Caller holds hooked_entries_lock.
+static void hook_syscall_slot(syscall_fn_t *table, struct syscall_hook_entry *entries, int *count, int capacity,
+                              int nr, syscall_fn_t fn, syscall_fn_t *old)
+{
+    struct syscall_hook_entry *entry;
+    syscall_fn_t *slot = &table[nr];
+    bool new_entry;
+    int i;
+
+    for (i = 0; i < *count; i++) {
+        if (entries[i].nr == nr)
+            break;
+    }
+    if (i == capacity) {
+        pr_warn("cannot track syscall %d for restoration\n", nr);
+        return;
+    }
+
+    entry = &entries[i];
+    new_entry = i == *count;
+    if (new_entry) {
+        entry->nr = nr;
+        entry->orig = READ_ONCE(*slot);
+        entry->writable = NULL;
+#if KSU_CAN_UNLOAD
+        if (ksu_unloadable) {
+            // Module exit cannot veto rmmod. Acquire the restore mapping before
+            // any syscall entry can point at module code.
+            entry->writable = map_syscall_slot(slot, entry->orig);
+            if (!entry->writable) {
+                pr_err("cannot prepare syscall %d for unload-safe restoration\n", nr);
+                return;
+            }
+        }
+#endif
+        ++*count;
+    }
+
+    if (old)
+        WRITE_ONCE(*old, entry->orig);
+    if (READ_ONCE(*slot) != fn && patch_syscall_slot(slot, fn)) {
+        pr_err("patch syscall %d failed\n", nr);
+        if (new_entry && READ_ONCE(*slot) == entry->orig) {
+            if (entry->writable)
+                unmap_syscall_slot(entry->writable);
+            --*count;
+        }
+    }
+}
+
+// Caller holds hooked_entries_lock. Keep failed entries available for a later retry.
+static int restore_syscall_slot(syscall_fn_t *table, struct syscall_hook_entry *entries, int *count, int i)
+{
+    struct syscall_hook_entry *entry = &entries[i];
+    syscall_fn_t *slot = &table[entry->nr];
+
+    if (entry->writable) {
+        // The alias stays live until detachment. Restoring the aligned pointer
+        // requires no allocation, address lookup or text patching.
+        WRITE_ONCE(*entry->writable, entry->orig);
+        smp_mb();
+        unmap_syscall_slot(entry->writable);
+    } else if (READ_ONCE(*slot) != entry->orig && patch_syscall_slot(slot, entry->orig)) {
+        pr_err("restore syscall %d failed\n", entry->nr);
+        return -EIO;
+    }
+    *entry = entries[--*count];
+    return 0;
+}
+
+static void unhook_syscall_slot(syscall_fn_t *table, struct syscall_hook_entry *entries, int *count, int nr)
+{
+    int i;
+
+    for (i = 0; i < *count; i++) {
+        if (entries[i].nr == nr) {
+            restore_syscall_slot(table, entries, count, i);
+            break;
+        }
+    }
+}
+
 void ksu_syscall_table_hook(int nr, syscall_fn_t fn, syscall_fn_t *old)
 {
-    if (ksu_syscall_table == NULL)
+    if (!ksu_syscall_table || nr < 0 || nr >= __NR_syscalls)
         return;
-    if (nr < 0 || nr >= __NR_syscalls) {
-        pr_info("invalid nr: %d\n", nr);
-        return;
-    }
 
     mutex_lock(&hooked_entries_lock);
-
-    // Record for later restoration
-    int i;
-    bool found = false;
-    syscall_fn_t cur = READ_ONCE(ksu_syscall_table[nr]);
-    syscall_fn_t orig = cur;
-    for (i = 0; i < hooked_count; i++) {
-        if (hooked_entries[i].nr == nr) {
-            found = true;
-            orig = hooked_entries[i].orig;
-            break;
-        }
-    }
-    if (old)
-        *old = orig;
-
-    if (found && cur == fn) {
-        mutex_unlock(&hooked_entries_lock);
-        return;
-    }
-
-    if (!found) {
-        if (hooked_count < ARRAY_SIZE(hooked_entries)) {
-            hooked_entries[hooked_count].nr = nr;
-            hooked_entries[hooked_count].orig = orig;
-            hooked_count++;
-        } else {
-            pr_warn("hooked_entries full, cannot track syscall %d for restoration\n", nr);
-        }
-    }
-
-    patch_syscall_table(nr, fn);
-
+    hook_syscall_slot(ksu_syscall_table, hooked_entries, &hooked_count, ARRAY_SIZE(hooked_entries), nr, fn, old);
     mutex_unlock(&hooked_entries_lock);
 }
 
-#ifdef CONFIG_COMPAT
-// Direct syscall table patching: overwrite compat_syscall_table[nr] with fn,
-// save original to *old, and record for restoration at module exit.
-void ksu_compat_syscall_table_hook(int nr, syscall_fn_t fn, syscall_fn_t *old)
-{
-    if (ksu_compat_syscall_table == NULL)
-        return;
-    if (nr < 0 || nr >= __NR_compat_syscalls) {
-        pr_info("invalid nr: %d\n", nr);
-        return;
-    }
-
-    mutex_lock(&hooked_entries_lock);
-
-    // Record for later restoration
-    int i;
-    bool found = false;
-    syscall_fn_t cur = READ_ONCE(ksu_compat_syscall_table[nr]);
-    syscall_fn_t orig = cur;
-    for (i = 0; i < compat_hooked_count; i++) {
-        if (hooked_compat_entries[i].nr == nr) {
-            found = true;
-            orig = hooked_compat_entries[i].orig;
-            break;
-        }
-    }
-    if (old)
-        *old = orig;
-
-    if (found && cur == fn) {
-        mutex_unlock(&hooked_entries_lock);
-        return;
-    }
-
-    if (!found) {
-        if (compat_hooked_count < ARRAY_SIZE(hooked_compat_entries)) {
-            hooked_compat_entries[compat_hooked_count].nr = nr;
-            hooked_compat_entries[compat_hooked_count].orig = orig;
-            compat_hooked_count++;
-        } else {
-            pr_warn("hooked_compat_entries full, cannot track syscall %d for restoration\n", nr);
-        }
-    }
-
-    patch_compat_syscall_table(nr, fn);
-
-    mutex_unlock(&hooked_entries_lock);
-}
-#endif
-
-// Restore syscall_table[nr] to its original value and remove from tracking list.
 void ksu_syscall_table_unhook(int nr)
 {
-    int i;
-
-    if (ksu_syscall_table == NULL)
-        return;
-    if (nr < 0 || nr >= __NR_syscalls)
-        return;
-
     mutex_lock(&hooked_entries_lock);
-
-    for (i = 0; i < hooked_count; i++) {
-        if (hooked_entries[i].nr == nr) {
-            if (patch_syscall_table(nr, hooked_entries[i].orig)) {
-                mutex_unlock(&hooked_entries_lock);
-                return;
-            }
-            // Remove entry by swapping with last
-            hooked_entries[i] = hooked_entries[--hooked_count];
-            mutex_unlock(&hooked_entries_lock);
-            pr_info("unhooked syscall %d\n", nr);
-            return;
-        }
-    }
-
+    unhook_syscall_slot(ksu_syscall_table, hooked_entries, &hooked_count, nr);
     mutex_unlock(&hooked_entries_lock);
-    pr_warn("syscall %d not found in hooked entries\n", nr);
 }
 
 #ifdef CONFIG_COMPAT
-// Restore compat_syscall_table[nr] to its original value and remove from tracking list.
-void ksu_compat_syscall_table_unhook(int nr)
+void ksu_compat_syscall_table_hook(int nr, syscall_fn_t fn, syscall_fn_t *old)
 {
-    int i;
-    if (ksu_compat_syscall_table == NULL)
+    if (!ksu_compat_syscall_table || nr < 0 || nr >= __NR_compat_syscalls)
         return;
-    if (nr < 0 || nr >= __NR_compat_syscalls) {
-        pr_info("invalid nr: %d\n", nr);
-        return;
-    }
 
     mutex_lock(&hooked_entries_lock);
-
-    for (i = 0; i < compat_hooked_count; i++) {
-        if (hooked_compat_entries[i].nr == nr) {
-            if (patch_compat_syscall_table(nr, hooked_compat_entries[i].orig)) {
-                mutex_unlock(&hooked_entries_lock);
-                return;
-            }
-            // Remove entry by swapping with last
-            hooked_compat_entries[i] = hooked_compat_entries[--compat_hooked_count];
-            mutex_unlock(&hooked_entries_lock);
-            pr_info("unhooked syscall %d\n", nr);
-            return;
-        }
-    }
-
+    hook_syscall_slot(ksu_compat_syscall_table, hooked_compat_entries, &compat_hooked_count,
+                      ARRAY_SIZE(hooked_compat_entries), nr, fn, old);
     mutex_unlock(&hooked_entries_lock);
-    pr_warn("syscall %d not found in hooked entries\n", nr);
+}
+
+void ksu_compat_syscall_table_unhook(int nr)
+{
+    mutex_lock(&hooked_entries_lock);
+    unhook_syscall_slot(ksu_compat_syscall_table, hooked_compat_entries, &compat_hooked_count, nr);
+    mutex_unlock(&hooked_entries_lock);
 }
 #endif
 
@@ -475,9 +444,11 @@ void __init ksu_syscall_hook_init(void)
 #endif
     }
 
-    ksu_dispatcher_nr = ni_slot;
-    ksu_syscall_table_hook(ksu_dispatcher_nr, (syscall_fn_t)ksu_syscall_dispatcher, NULL);
-    pr_info("dispatcher installed at slot %d\n", ksu_dispatcher_nr);
+    ksu_syscall_table_hook(ni_slot, ksu_syscall_dispatcher, NULL);
+    if (READ_ONCE(ksu_syscall_table[ni_slot]) == ksu_syscall_dispatcher) {
+        ksu_dispatcher_nr = ni_slot;
+        pr_info("dispatcher installed at slot %d\n", ksu_dispatcher_nr);
+    }
 #ifdef CONFIG_COMPAT
 init_compat_dispatcher:
     memset(compat_syscall_hooks, 0, sizeof(compat_syscall_hooks));
@@ -494,9 +465,11 @@ init_compat_dispatcher:
         return;
     }
 
-    ksu_compat_dispatcher_nr = ni_slot;
-    ksu_compat_syscall_table_hook(ksu_compat_dispatcher_nr, (syscall_fn_t)ksu_syscall_dispatcher, NULL);
-    pr_info("compat dispatcher installed at slot %d\n", ksu_compat_dispatcher_nr);
+    ksu_compat_syscall_table_hook(ni_slot, ksu_syscall_dispatcher, NULL);
+    if (READ_ONCE(ksu_compat_syscall_table[ni_slot]) == ksu_syscall_dispatcher) {
+        ksu_compat_dispatcher_nr = ni_slot;
+        pr_info("compat dispatcher installed at slot %d\n", ksu_compat_dispatcher_nr);
+    }
 #endif
 }
 
@@ -507,21 +480,13 @@ int ksu_syscall_hook_quiesce(void)
 
     mutex_lock(&hooked_entries_lock);
     for (i = hooked_count - 1; i >= 0; i--) {
-        struct syscall_hook_entry *entry = &hooked_entries[i];
-
-        if (patch_syscall_table(entry->nr, entry->orig))
+        if (restore_syscall_slot(ksu_syscall_table, hooked_entries, &hooked_count, i))
             ret = -EIO;
-        else
-            *entry = hooked_entries[--hooked_count];
     }
 #ifdef CONFIG_COMPAT
     for (i = compat_hooked_count - 1; i >= 0; i--) {
-        struct syscall_hook_entry *entry = &hooked_compat_entries[i];
-
-        if (patch_compat_syscall_table(entry->nr, entry->orig))
+        if (restore_syscall_slot(ksu_compat_syscall_table, hooked_compat_entries, &compat_hooked_count, i))
             ret = -EIO;
-        else
-            *entry = hooked_compat_entries[--compat_hooked_count];
     }
 #endif
     mutex_unlock(&hooked_entries_lock);
@@ -531,12 +496,6 @@ int ksu_syscall_hook_quiesce(void)
 
 void __exit ksu_syscall_hook_exit(void)
 {
-    ksu_syscall_hook_quiesce();
-
-    // Now that the syscall table is restored, clear internal state.
-    // At this point the tracepoint is already unregistered and synchronized
-    // (done by ksu_syscall_hook_manager_exit before calling us), so no new
-    // dispatches will occur.
     memset(syscall_hooks, 0, sizeof(syscall_hooks));
     ksu_dispatcher_nr = -1;
 #ifdef CONFIG_COMPAT

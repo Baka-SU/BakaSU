@@ -1,3 +1,4 @@
+#include <linux/bitops.h>
 #include <linux/capability.h>
 #include <linux/cred.h>
 #include <linux/kallsyms.h>
@@ -29,6 +30,7 @@
 #include "compat/kernel_compat.h"
 #include "manager/manager_identity.h"
 #include "selinux/selinux.h"
+#include "infra/android_ns.h"
 #include "infra/file_wrapper.h"
 #ifdef CONFIG_KSU_TRACEPOINT_HOOK
 #include "hook/tp_marker.h"
@@ -136,34 +138,34 @@ static int do_get_info_legacy(void __user *arg)
 
 static int do_report_event(void __user *arg)
 {
-    static bool services_started = false;
+    static unsigned long boot_complete;
+#ifdef KSU_MAYBE_RUN_IN_NON_ANDROID
+    unsigned long *services_started = ksu_current_android_services_state();
+#else
+    static unsigned long native_services_started;
+    unsigned long *services_started = &native_services_started;
+#endif
     struct ksu_report_event_cmd cmd;
+
+    if (!services_started)
+        return -EPERM;
 
     if (copy_from_user(&cmd, arg, sizeof(cmd))) {
         return -EFAULT;
     }
 
     switch (cmd.event) {
-    case EVENT_POST_FS_DATA: {
-        static bool post_fs_data_lock = false;
-
+    case EVENT_POST_FS_DATA:
         // Reset for emulated soft reboot
-        services_started = false;
-        if (!post_fs_data_lock) {
-            post_fs_data_lock = true;
-            if (ksu_late_loaded) {
-                pr_info("post-fs-data skipped (late load)\n");
-            } else {
-                pr_info("post-fs-data triggered\n");
-                on_post_fs_data();
-            }
+        clear_bit(0, services_started);
+        if (ksu_late_loaded) {
+            pr_info("post-fs-data skipped (late load)\n");
+        } else {
+            on_post_fs_data();
         }
         break;
-    }
     case EVENT_BOOT_COMPLETED: {
-        static bool boot_complete_lock = false;
-        if (!boot_complete_lock) {
-            boot_complete_lock = true;
+        if (!test_and_set_bit(0, &boot_complete)) {
             if (ksu_late_loaded) {
                 pr_info("boot_complete skipped (late load)\n");
             } else {
@@ -182,11 +184,10 @@ static int do_report_event(void __user *arg)
         break;
     }
     case EVENT_SERVICES: {
-        if (services_started) {
+        if (test_and_set_bit(0, services_started)) {
             pr_info("services already started, skipping\n");
             return 0;
         }
-        services_started = true;
         pr_info("services triggered\n");
         return 1;
     }
@@ -1397,6 +1398,9 @@ static const struct ksu_ioctl_cmd_map ksu_ioctl_handlers[] = {
 long ksu_supercall_handle_ioctl(const struct file *filp, unsigned int cmd, void __user *argp)
 {
     int i;
+
+    if (!ksu_is_current_android_ns())
+        return -EPERM;
 
 #ifdef CONFIG_KSU_DEBUG
     pr_info("ksu ioctl: cmd=0x%x from uid=%d\n", cmd, ksu_get_uid_t(current_uid()));

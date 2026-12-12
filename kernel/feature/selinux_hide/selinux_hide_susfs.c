@@ -92,19 +92,20 @@ static int ksu_selinux_hide_hook(void)
     return 0;
 }
 
-static void ksu_selinux_hide_unhook(void)
+static int ksu_selinux_hide_unhook(void)
 {
     int ret;
 
     if (!access_write)
-        return;
+        return 0;
 
     ret = ksu_patch_text(access_write, &orig_access_write, sizeof(orig_access_write), KSU_PATCH_TEXT_FLUSH_DCACHE);
     if (ret) {
         pr_err("selinux_hide: exit: patch_text access_write err: %d\n", ret);
-        return;
+        return ret;
     }
     access_write = NULL;
+    return 0;
 }
 
 static bool ksu_selinux_hide_backup_in_use(void)

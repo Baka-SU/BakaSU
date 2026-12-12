@@ -15,6 +15,7 @@
 #endif // #ifdef CONFIG_KSU_SUSFS
 
 #include "compat/kernel_compat.h"
+#include "infra/android_ns.h"
 #include "uapi/supercall.h"
 #include "supercall/internal.h"
 #include "arch.h"
@@ -112,6 +113,9 @@ int ksu_handle_sys_reboot(int magic1, int magic2, unsigned int cmd, void __user 
 {
     if (magic1 != KSU_INSTALL_MAGIC1)
         return -EINVAL;
+
+    if (!ksu_is_current_android_ns())
+        return -EPERM;
 
 #ifdef CONFIG_KSU_DEBUG
     pr_info("sys_reboot: intercepted call! magic: 0x%x id: %d\n", magic1, magic2);

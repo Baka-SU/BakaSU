@@ -5,6 +5,7 @@
 
 #include "compat/kernel_compat.h"
 #include "core/unload.h"
+#include "klog.h"
 
 #if KSU_CAN_UNLOAD
 #include <linux/srcu.h>
@@ -37,6 +38,11 @@ void __init ksu_unload_init(void)
 #if KSU_CAN_UNLOAD
     if (!unloadable)
         return;
+
+#if defined(CONFIG_KSU_TRACEPOINT_HOOK) && !KSU_HAS_MUSTTAIL
+    pr_warn("unload disabled: compiler cannot guarantee the read hook tail call\n");
+    return;
+#endif
 
     ksu_static_call_update(ksu_synchronize_rcu_tasks, ksu_resolve_symbol_for_functable_hook("synchronize_rcu_tasks"));
     if (!ksu_static_call_ready(ksu_synchronize_rcu_tasks))

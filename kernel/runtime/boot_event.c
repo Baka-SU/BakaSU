@@ -1,6 +1,7 @@
 #include "feature/selinux_hide/selinux_hide.h"
 #include <linux/err.h>
 #include <linux/fs.h>
+#include <linux/mutex.h>
 #include <linux/namei.h>
 #include <linux/printk.h>
 #include <linux/version.h>
@@ -18,10 +19,13 @@ bool ksu_boot_completed __read_mostly = false;
 
 void on_post_fs_data(void)
 {
+    static DEFINE_MUTEX(lock);
     static bool done = false;
+
+    mutex_lock(&lock);
     if (done) {
         pr_info("on_post_fs_data already done\n");
-        return;
+        goto out_unlock;
     }
     done = true;
     pr_info("on_post_fs_data!\n");
@@ -38,6 +42,9 @@ void on_post_fs_data(void)
     // scan manager
     pr_info("post-fs-data triggered, scanning manager...");
     track_throne(0);
+
+out_unlock:
+    mutex_unlock(&lock);
 }
 
 #if defined(CONFIG_EXT4_FS) && (LINUX_VERSION_CODE >= KERNEL_VERSION(4, 4, 0) || defined(KSU_HAS_MODERN_EXT4))
