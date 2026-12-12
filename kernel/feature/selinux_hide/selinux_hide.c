@@ -171,7 +171,7 @@ void ksu_selinux_hide_handle_post_fs_data()
 #else
     fake_status_initialize_key = true;
 #endif
-    if (!fake_status) {
+    if (!fake_status && ksu_selinux_initialized()) {
         pr_err("selinux_hide: fake status is not initialized after post-fs-data!\n");
     }
 }
@@ -269,6 +269,10 @@ void __exit ksu_selinux_hide_exit()
 // for susfs xN
 __maybe_static void initialize_fake_status()
 {
+    // Older kernels allocate selinux_state.ss only when SELinux starts.
+    if (!ksu_selinux_initialized())
+        return;
+
     // https://github.com/torvalds/linux/commit/4b36cb773a8153417a080f8025d522322f915aea
 #if LINUX_VERSION_CODE > KERNEL_VERSION(5, 7, 0) || defined(KSU_COMPAT_SELINUX_STATUS_VAR_IN_SELINUX_STATE)
     ksu_selinux_status_lock = &selinux_state.status_lock;

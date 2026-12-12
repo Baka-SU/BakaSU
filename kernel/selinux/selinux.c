@@ -5,7 +5,9 @@
 #ifdef KSU_MAYBE_RUN_IN_NON_ANDROID
 #include <linux/irqflags.h>
 #include <linux/mm.h>
+#include <linux/pid.h>
 #include <linux/preempt.h>
+#include "infra/android_ns.h"
 #endif
 #include "selinux_defs.h"
 #include "klog.h" // IWYU pragma: keep
@@ -20,15 +22,25 @@
  * A value of 0 means "no cached SID is available" for that context.
  * This covers both the initial "not yet cached" state and any case
  * where resolving the SID (e.g. via security_secctx_to_secid) failed.
- * In all such cases we intentionally fall back to the slower
- * string-based comparison path; this degrades performance only and
- * does not cause a functional failure.
+ * With a loaded policy we can still compare context strings on a cache miss.
  */
 static u32 cached_su_sid __read_mostly = 0;
 static u32 cached_zygote_sid __read_mostly = 0;
 static u32 cached_init_sid __read_mostly = 0;
 static u32 cached_adbd_sid __read_mostly = 0;
 u32 ksu_file_sid __read_mostly = 0;
+
+#ifdef KSU_MAYBE_RUN_IN_NON_ANDROID
+// An empty cache is normal during first-stage init, including on Android hosts.
+// Wait for Android's second stage before using the no-policy fallbacks.
+static bool android_without_policy __read_mostly;
+
+static bool use_android_fallback(const struct task_struct *task)
+{
+    return READ_ONCE(android_without_policy) && !ksu_selinux_initialized() &&
+           ksu_is_task_android_ns((struct task_struct *)task);
+}
+#endif
 
 #ifdef CONFIG_KSU_SUSFS
 // only susfs need that
@@ -39,11 +51,20 @@ static int transive_to_domain(const char *domain, struct cred *cred, bool clear_
 {
     u32 sid;
     int error;
+
 #if LINUX_VERSION_CODE < KERNEL_VERSION(6, 18, 0)
     struct task_security_struct *tsec;
 #else
     struct cred_security_struct *tsec;
 #endif
+    if (!ksu_selinux_initialized()) {
+#ifdef KSU_MAYBE_RUN_IN_NON_ANDROID
+        if (use_android_fallback(current))
+            return 0;
+#endif
+        return -EOPNOTSUPP;
+    }
+
     tsec = selinux_cred(cred);
     if (!tsec) {
         pr_err("tsec == NULL!\n");
@@ -121,7 +142,7 @@ u32 susfs_ksu_sid = 0;
 
 /*
  * Initialize cached SID values for frequently checked SELinux contexts.
- * Called once after SELinux policy is loaded (post-fs-data).
+ * Called at Android second stage or during late module loading.
  * This eliminates expensive string comparisons in hot paths.
  */
 void cache_sid(void)
@@ -129,6 +150,18 @@ void cache_sid(void)
     u32 su_sid = 0;
     u32 adbd_sid = 0;
     int err;
+
+    // Before policy load, unrelated context strings can all resolve to the
+    // kernel initial SID. Never cache those as Android process identities.
+    if (!ksu_selinux_initialized()) {
+#ifdef KSU_MAYBE_RUN_IN_NON_ANDROID
+        if (task_pid_vnr(current) == 1 && ksu_is_current_android_ns()) {
+            WRITE_ONCE(android_without_policy, true);
+            pr_info("Android second stage without SELinux policy, using process fallbacks\n");
+        }
+#endif
+        return;
+    }
 
     err = security_secctx_to_secid(KERNEL_SU_CONTEXT, strlen(KERNEL_SU_CONTEXT), &su_sid);
     if (err) {
@@ -227,7 +260,7 @@ static inline bool is_sid_match_tsec(const struct cred_security_struct *tsec, u3
  */
 static inline bool is_sid_match(const struct cred *cred, u32 cached_sid, const char *fallback_context)
 {
-    if (!cred) {
+    if (!cred || (!cached_sid && !ksu_selinux_initialized())) {
         return false;
     }
 #if LINUX_VERSION_CODE < KERNEL_VERSION(6, 18, 0)
@@ -260,21 +293,18 @@ bool ksu_is_trusted_shell_cred(const struct cred *cred)
            (adbd_sid && is_sid_match(cred, adbd_sid, ADBD_CONTEXT));
 }
 
-bool is_task_ksu_domain(const struct cred *cred)
+bool is_task_ksu_domain(const struct task_struct *task, const struct cred *cred)
 {
 #ifdef KSU_MAYBE_RUN_IN_NON_ANDROID
-    if (cached_su_sid == 0) {
-        pr_warn_once("cached_su_sid is not initialized\n");
-        // We can not efficiently check the domain, so we directly return true
-        return true;
-    }
+    if (!cached_su_sid && use_android_fallback(task))
+        return cred && ksu_get_uid_t(cred->uid) == 0;
 #endif
     return is_sid_match(cred, cached_su_sid, KERNEL_SU_CONTEXT);
 }
 
 bool is_ksu_domain(void)
 {
-    return is_task_ksu_domain(current_cred());
+    return is_task_ksu_domain(current, current_cred());
 }
 
 #ifdef KSU_MAYBE_RUN_IN_NON_ANDROID
@@ -301,7 +331,7 @@ static bool is_task_cmdline_zygote(const struct task_struct *t)
 bool is_task_zygote(const struct task_struct *t, const struct cred *cred)
 {
 #ifdef KSU_MAYBE_RUN_IN_NON_ANDROID
-    if (cached_zygote_sid == 0) {
+    if (!cached_zygote_sid && use_android_fallback(t)) {
         pr_warn_once("cached_zygote_sid is not initialized, fallback to cmdline comparison\n");
         return is_task_cmdline_zygote(t);
     }
@@ -318,7 +348,7 @@ bool is_zygote(const struct cred *cred)
 bool is_zygote_next(const struct cred *cred)
 {
 #ifdef KSU_MAYBE_RUN_IN_NON_ANDROID
-    if (cached_zygote_next_sid == 0) {
+    if (!cached_zygote_next_sid && use_android_fallback(current)) {
         pr_warn_once("cached_zygote_next_sid is not initialized, fallback to comm comparison\n");
         return strncmp(current->comm, "zygote_next", 11) == 0;
     }
@@ -330,7 +360,7 @@ bool is_zygote_next(const struct cred *cred)
 bool is_init(const struct cred *cred)
 {
 #ifdef KSU_MAYBE_RUN_IN_NON_ANDROID
-    if (cached_init_sid == 0) {
+    if (!cached_init_sid && use_android_fallback(current)) {
         pr_warn_once("cached_init_sid is not initialized, fallback to comm comparison\n");
         return strcmp(current->comm, "init") == 0;
     }
@@ -341,7 +371,7 @@ bool is_init(const struct cred *cred)
 bool is_task_adbd(const struct task_struct *t, const struct cred *cred)
 {
 #ifdef KSU_MAYBE_RUN_IN_NON_ANDROID
-    if (cached_adbd_sid == 0) {
+    if (!cached_adbd_sid && use_android_fallback(t)) {
         pr_warn_once("cached_adbd_sid is not initialized, fallback to comm comparison\n");
         return t && strcmp(t->comm, "adbd") == 0;
     }
@@ -362,7 +392,7 @@ u32 susfs_get_sid_from_name(const char *secctx_name)
     u32 out_sid = 0;
     int err;
 
-    if (!secctx_name) {
+    if (!secctx_name || !ksu_selinux_initialized()) {
         pr_err("secctx_name is NULL\n");
         return 0;
     }
@@ -405,18 +435,8 @@ void escape_to_root_for_adb_root(void)
 
     if (transive_to_domain(KERNEL_SU_CONTEXT, cred, true)) {
         pr_err("transive domain failed.\n");
-#ifdef KSU_MAYBE_RUN_IN_NON_ANDROID
-        if (ksu_selinux_initialized()) {
-            pr_err("SELinux is initialized, but transive domain failed, aborting creds.\n");
-            abort_creds(cred);
-            return;
-        } else {
-            pr_warn("SELinux is not initialized, proceeding with creds anyway.\n");
-        }
-#else
         abort_creds(cred);
         return;
-#endif
     }
     commit_creds(cred);
 }

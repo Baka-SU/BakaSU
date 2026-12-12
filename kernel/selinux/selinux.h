@@ -31,7 +31,7 @@ bool ksu_is_trusted_shell_cred(const struct cred *cred);
 
 struct task_struct;
 
-bool is_task_ksu_domain(const struct cred *cred);
+bool is_task_ksu_domain(const struct task_struct *task, const struct cred *cred);
 
 bool is_ksu_domain(void);
 

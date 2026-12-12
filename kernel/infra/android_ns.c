@@ -217,12 +217,14 @@ void ksu_try_mark_android_ns(const char *path, struct user_arg_ptr *argv, struct
     mutex_unlock(&android_pid_ns_lock);
 
 #if LINUX_VERSION_CODE >= KERNEL_VERSION(3, 19, 0)
-    pr_info("android started! pid_ns inum=%u\n", ns->ns.inum);
+    pr_info("Android %s started, pid_ns inum=%u\n", ns->level ? "container" : "host", ns->ns.inum);
 #else
-    pr_info("android started! pid_ns inum=%u\n", ns->proc_inum);
+    pr_info("Android %s started, pid_ns inum=%u\n", ns->level ? "container" : "host", ns->proc_inum);
 #endif
     ksu_start_init_rc_hook();
-    disable_seccomp();
+    // Only a container init can inherit a filter from a container runtime.
+    if (ns->level)
+        disable_seccomp();
     return;
 
 out_unlock:

@@ -685,6 +685,9 @@ int handle_sepolicy(void __user *user_data, u64 data_len)
     if (data_len > KSU_SEPOLICY_MAX_BATCH_SIZE)
         return -E2BIG;
 
+    if (!ksu_selinux_initialized())
+        return -EOPNOTSUPP;
+
     payload = vmalloc((size_t)data_len);
     if (!payload)
         return -ENOMEM;
@@ -696,12 +699,6 @@ int handle_sepolicy(void __user *user_data, u64 data_len)
 
     if (!getenforce()) {
         pr_info("SELinux permissive or disabled when handle policy!\n");
-    }
-
-    if (!ksu_selinux_initialized()) {
-        pr_warn("SELinux not initialized when handle policy, skipping rules apply!\n");
-        ret = -EOPNOTSUPP;
-        goto out_free;
     }
 
 #if LINUX_VERSION_CODE >= KERNEL_VERSION(5, 10, 0) || defined(KSU_COMPAT_HAS_POLICY_MUTEX)
@@ -732,6 +729,10 @@ retry:
     struct policydb *oldpolicydb, *newpolicydb, *tmpdb;
 
     oldpolicydb = kcalloc(2, sizeof(*oldpolicydb), GFP_KERNEL);
+    if (!oldpolicydb) {
+        ret = -ENOMEM;
+        goto out_free;
+    }
     newpolicydb = oldpolicydb + 1;
     db = newpolicydb;
 
@@ -748,7 +749,7 @@ retry:
     if (len < 0) {
         kfree(oldpolicydb);
         ret = len;
-        goto out_free;
+        goto out_unlock;
     }
 #endif
 
@@ -864,12 +865,11 @@ out_unlock:
 
     /* Free buffer */
     kfree(oldpolicydb);
+out_unlock:
+    ksu_unlock_sel_mutex_legacy();
 #endif
 out_free:
     vfree(payload);
-#if LINUX_VERSION_CODE < KERNEL_VERSION(5, 10, 0) && !defined(KSU_COMPAT_HAS_POLICY_MUTEX)
-    ksu_unlock_sel_mutex_legacy();
-#endif
 
     return ret;
 
@@ -877,7 +877,7 @@ out_free:
 out_drop_new_policy:
     ksu_destroy_policydb(newpolicydb);
     kfree(oldpolicydb);
-    goto out_free;
+    goto out_unlock;
 #endif
 }
 
