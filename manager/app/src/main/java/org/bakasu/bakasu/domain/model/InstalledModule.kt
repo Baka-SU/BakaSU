@@ -21,6 +21,7 @@ data class InstalledModule(
     val webUiIconPath: String?,
     val dirId: String,
     val moduleUpdate: ModuleUpdateMetadata?,
+    val actionsUpdateError: String? = null,
 )
 
 data class InstalledModulesState(

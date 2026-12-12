@@ -143,6 +143,12 @@ android {
 
         val isPrBuild = rootProject.extra["isPrBuild"] as Boolean
         buildConfigField("boolean", "IS_PR_BUILD", isPrBuild.toString())
+        val githubActionsClientId = (findProperty("BAKASU_GITHUB_CLIENT_ID") as? String)?.trim() ?: "Iv23liCxteNylxmofflm"
+        buildConfigField(
+            "String",
+            "GITHUB_ACTIONS_CLIENT_ID",
+            "\"${githubActionsClientId.replace("\\", "\\\\").replace("\"", "\\\"")}\"",
+        )
         resValue("string", "app_name", managerName)
 
         externalNativeBuild {
@@ -200,6 +206,10 @@ aboutLibraries {
 }
 
 dependencies {
+    testImplementation(libs.junit)
+    testImplementation(libs.json)
+    testImplementation(libs.okhttp.mockwebserver)
+
     lintChecks(project(":lint-rules"))
     baselineProfile(project(":baselineprofile"))
 
@@ -254,6 +264,7 @@ dependencies {
     implementation(libs.dev.rikka.rikkax.parcelablelist)
 
     implementation(libs.io.coil.kt.coil.compose)
+    implementation(libs.okhttp.core)
     implementation(libs.ucrop)
 
     implementation(libs.kotlinx.coroutines.core)

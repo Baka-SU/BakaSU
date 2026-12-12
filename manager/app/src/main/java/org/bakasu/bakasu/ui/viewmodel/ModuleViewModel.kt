@@ -1,5 +1,6 @@
 package org.bakasu.bakasu.ui.viewmodel
 
+import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import java.text.Collator
@@ -15,6 +16,8 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import org.bakasu.bakasu.data.module.ModulePreferencesRepository
+import org.bakasu.bakasu.data.module.actions.ActionsUpdates
+import org.bakasu.bakasu.domain.model.ActionsArtifact
 import org.bakasu.bakasu.domain.model.InstalledModule
 import org.bakasu.bakasu.domain.model.MetaModuleStatus
 import org.bakasu.bakasu.domain.model.ModuleUpdateVerification
@@ -96,6 +99,7 @@ class ModuleViewModel(
     private val isSoftRebootPreferred: IsSoftRebootPreferredUseCase,
     private val resolveModuleUpdate: ResolveModuleUpdateUseCase,
     private val getModuleUpdateChangelog: GetModuleUpdateChangelogUseCase,
+    private val actionsUpdates: ActionsUpdates,
 ) : ViewModel() {
     private val controls = MutableStateFlow(ModuleControls())
     private val mutableEvents = MutableSharedFlow<ModuleUiEvent>(extraBufferCapacity = 1)
@@ -126,6 +130,10 @@ class ModuleViewModel(
         )
     }.stateIn(viewModelScope, SharingStarted.Eagerly, ModuleUiState())
     val uiState: StateFlow<ModuleUiState> = state
+    suspend fun actionsSource(id: String): Result<org.bakasu.bakasu.domain.model.ActionsSource> = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { runCatching { actionsUpdates.source(id) } }
+    suspend fun prepareActions(module: InstalledModule, artifact: ActionsArtifact) = actionsUpdates.prepare(module, artifact)
+    fun releasePreparedActions(uri: Uri) = actionsUpdates.releasePrepared(uri)
+    suspend fun selectActionsBuild(module: InstalledModule, selection: ActionsUpdates.BuildSelection) = actionsUpdates.selectBuild(module, selection)
 
     suspend fun resolveUpdate(module: InstalledModule): ModuleUpdateVerification {
         val update = module.moduleUpdate ?: return ModuleUpdateVerification.Rejected
