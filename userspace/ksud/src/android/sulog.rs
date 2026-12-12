@@ -91,11 +91,6 @@ enum ReadState {
     Closed,
 }
 
-enum SessionExitReason {
-    FdClosed,
-    EpollHangup,
-}
-
 struct SulogdLockGuard {
     _lock_file: File,
 }
@@ -651,7 +646,7 @@ pub fn open_sulog_fd() -> Result<OwnedFd> {
 
     if unsafe { libc::fcntl(fd.as_raw_fd(), libc::F_SETFL, flags | libc::O_NONBLOCK) } < 0 {
         bail!(
-            "open_sulog_fd: set cloexec flags: {}",
+            "open_sulog_fd: set nonblocking flag: {}",
             io::Error::last_os_error()
         )
     }
@@ -675,8 +670,7 @@ fn write_session_marker(
     write_log_line(writer, &line).context("failed to write sulogd session marker")
 }
 
-fn run_sulog_session(restart_count: u64) -> Result<SessionExitReason> {
-    let sulog_fd = open_sulog_fd().context("failed to open sulog fd")?;
+fn run_sulog_session(sulog_fd: OwnedFd, restart_count: u64) -> Result<()> {
     let mut writer = DailyLogWriter::open()?;
     let boot_id = read_boot_id()?;
 
@@ -734,8 +728,7 @@ fn run_sulog_session(restart_count: u64) -> Result<SessionExitReason> {
                 match handle_readable(sulog_fd.as_raw_fd(), &mut writer)? {
                     ReadState::Drained => {}
                     ReadState::Closed => {
-                        log::warn!("sulog fd closed");
-                        return Ok(SessionExitReason::FdClosed);
+                        return Ok(());
                     }
                 }
             }
@@ -746,8 +739,7 @@ fn run_sulog_session(restart_count: u64) -> Result<SessionExitReason> {
                 match handle_readable(sulog_fd.as_raw_fd(), &mut writer)? {
                     ReadState::Drained | ReadState::Closed => {}
                 }
-                log::warn!("sulog epoll hangup");
-                return Ok(SessionExitReason::EpollHangup);
+                return Ok(());
             }
         }
     }
@@ -761,26 +753,26 @@ pub fn run_sulogd() -> Result<()> {
 
     let mut restart_count = 0u64;
     loop {
-        match run_sulog_session(restart_count) {
-            Ok(SessionExitReason::FdClosed) => {
-                log::warn!(
-                    "restarting sulogd session after fd close in {}s",
-                    SULOGD_RESTART_DELAY.as_secs()
-                );
+        let result = match open_sulog_fd() {
+            Ok(fd) => run_sulog_session(fd, restart_count),
+            Err(err)
+                if err.downcast_ref::<io::Error>().is_some_and(|err| {
+                    matches!(err.kind(), ErrorKind::NotFound | ErrorKind::Unsupported)
+                }) =>
+            {
+                log::info!("sulog producer unavailable, exiting: {err:#}");
+                return Ok(());
             }
-            Ok(SessionExitReason::EpollHangup) => {
-                log::warn!(
-                    "restarting sulogd session after hangup in {}s",
-                    SULOGD_RESTART_DELAY.as_secs()
-                );
-            }
-            Err(err) => {
-                log::warn!(
-                    "sulogd session failed: {err:#}; restarting in {}s",
-                    SULOGD_RESTART_DELAY.as_secs()
-                );
-            }
-        }
+            Err(err) => Err(err).context("failed to open sulog fd"),
+        };
+        let Err(err) = result else {
+            log::info!("sulog producer closed, exiting");
+            return Ok(());
+        };
+        log::warn!(
+            "sulogd session failed: {err:#}; restarting in {}s",
+            SULOGD_RESTART_DELAY.as_secs()
+        );
 
         restart_count = restart_count.saturating_add(1);
         thread::sleep(SULOGD_RESTART_DELAY);

@@ -118,14 +118,13 @@ static long __nocfi ksu_hook_execve_common(int orig_nr, const struct pt_regs *re
     const char __user *const __user *argv_user = execveat ?
                                                      (const char __user *const __user *)PT_REGS_USER_PTR(regs, 3) :
                                                      (const char __user *const __user *)PT_REGS_USER_PTR(regs, 2);
+    const char __user *const __user *envp_user =
+        execveat ? ksu_task_user_ptr(PT_REGS_SYSCALL_PARM4(regs)) : PT_REGS_USER_PTR(regs, 3);
     struct ksu_sulog_pending_event *pending_root_execve = NULL;
     long ret;
 
 #ifdef KSU_MAYBE_RUN_IN_NON_ANDROID
     if (unlikely(task_pid_vnr(current) == 1) && (!execveat || !(PT_REGS_NATIVE_PARM5(regs) & AT_EMPTY_PATH))) {
-        const char __user *const __user *envp_user =
-            execveat ? (const char __user *const __user *)ksu_task_user_ptr(PT_REGS_SYSCALL_PARM4(regs)) :
-                       (const char __user *const __user *)PT_REGS_USER_PTR(regs, 3);
         ksu_try_mark_android_ns_user(filename_user, argv_user, envp_user);
     }
 
@@ -135,13 +134,8 @@ static long __nocfi ksu_hook_execve_common(int orig_nr, const struct pt_regs *re
     }
 #endif
 
-    if (static_branch_unlikely(&ksud_execve_key)) {
-        if (execveat) {
-            ksu_execveat_hook_ksud(regs);
-        } else {
-            ksu_execve_hook_ksud(regs);
-        }
-    }
+    if (static_branch_unlikely(&ksud_execve_key))
+        ksu_execve_hook_ksud(filename, argv_user, envp_user);
 
     if (unlikely(task_pid_vnr(current) == 1) && (!execveat || !(PT_REGS_NATIVE_PARM5(regs) & AT_EMPTY_PATH)) &&
         ksu_preinit_handle_execve_tracepoint(filename_user, argv_user, orig_nr, (struct pt_regs *)regs, &ret))

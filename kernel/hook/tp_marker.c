@@ -105,7 +105,7 @@ void ksu_mark_running_process(void)
     ksu_tp_marker_lock(&flags);
     read_lock(&tasklist_lock);
     for_each_process_thread (p, t) {
-        bool is_init = task_pid_vnr(t) == 1;
+        bool is_init = is_child_reaper(task_pid(t));
         if (!is_init && !t->mm) {
             // skip kernel threads, but always allow pid 1
             continue;

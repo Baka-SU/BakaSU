@@ -1,80 +1,135 @@
-#include <linux/anon_inodes.h>
-#include <linux/err.h>
+#include <linux/cred.h>
 #include <linux/fdtable.h>
 #include <linux/file.h>
 #include <linux/fs.h>
+#include <linux/jiffies.h>
+#include <linux/limits.h>
 #include <linux/mutex.h>
+#include <linux/pipe_fs_i.h>
 #include <linux/poll.h>
-#include <linux/export.h>
+#include <linux/version.h>
+#include <linux/workqueue.h>
 
+#include "compat/kernel_compat.h"
 #include "infra/event_queue.h"
-#include "klog.h" // IWYU pragma: keep
+#include "infra/symbol_resolver.h"
+#include "klog.h"
 #include "sulog/event.h"
 #include "sulog/fd.h"
 
+#define SULOG_FLUSH_BATCH 64
+#define SULOG_FLUSH_RETRY_MS 50
+
 static DEFINE_MUTEX(ksu_sulog_fd_lock);
-static bool ksu_sulog_fd_active;
+static struct file *sulog_writer;
+#ifdef MODULE
+static typeof(&create_pipe_files) sulog_create_pipe_files;
+#endif
 
-static ssize_t ksu_sulog_read(struct file *file, char __user *buf, size_t count, loff_t *ppos)
+static void ksu_sulog_flush(struct work_struct *work);
+static DECLARE_DELAYED_WORK(sulog_flush_work, ksu_sulog_flush);
+
+static int ksu_sulog_write_record(void *ctx, const void *record, size_t size)
 {
-    return ksu_event_queue_read(ksu_sulog_get_queue(), buf, count, file->f_flags);
+    struct file *file = ctx;
+    loff_t pos = 0;
+    ssize_t written;
+
+    if (WARN_ON_ONCE(size > PIPE_BUF))
+        return -EMSGSIZE;
+
+    written = ksu_kernel_write_compat(file, record, size, &pos);
+    if (written < 0)
+        return written;
+    return written == size ? 0 : -EIO;
 }
 
-// typedef unsigned __bitwise __poll_t;
-static unsigned __bitwise ksu_sulog_poll(struct file *file, poll_table *wait)
+void ksu_sulog_schedule_flush(void)
 {
-    return ksu_event_queue_poll(ksu_sulog_get_queue(), file, wait);
+    if (READ_ONCE(sulog_writer))
+        schedule_delayed_work(&sulog_flush_work, 0);
 }
 
-static int ksu_sulog_release(struct inode *inode, struct file *file)
+static void ksu_sulog_flush(struct work_struct *work)
 {
+    const struct cred *old_cred;
+    struct file *writer;
+    int ret = 0;
+    int i;
+
     mutex_lock(&ksu_sulog_fd_lock);
-    WRITE_ONCE(ksu_sulog_fd_active, false);
-    mutex_unlock(&ksu_sulog_fd_lock);
-
-    pr_info("sulog: fd released\n");
-    return 0;
-}
-
-static const struct file_operations ksu_sulog_fops = {
-    .owner = THIS_MODULE,
-    .read = ksu_sulog_read,
-    .poll = ksu_sulog_poll,
-    .release = ksu_sulog_release,
-    .llseek = noop_llseek,
-};
-
-int ksu_install_sulog_fd(void)
-{
-    struct file *filp;
-    int fd;
-
-    mutex_lock(&ksu_sulog_fd_lock);
-
-    if (ksu_sulog_fd_active) {
-        fd = -EBUSY;
+    writer = sulog_writer;
+    if (!writer)
         goto out_unlock;
+
+    old_cred = override_creds(writer->f_cred);
+    for (i = 0; i < SULOG_FLUSH_BATCH; i++) {
+        ret = ksu_event_queue_write_one(ksu_sulog_get_queue(), ksu_sulog_write_record, writer);
+        if (ret <= 0)
+            break;
+    }
+    revert_creds(old_cred);
+
+    if (ret == -EAGAIN || ret == -ENOMEM) {
+        // The pipe has no callback into KernelSU when space becomes available.
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(4, 0, 0)
+        mod_delayed_work(system_wq, &sulog_flush_work, msecs_to_jiffies(SULOG_FLUSH_RETRY_MS));
+#else
+        schedule_delayed_work(&sulog_flush_work, msecs_to_jiffies(SULOG_FLUSH_RETRY_MS));
+#endif
+    } else if (ret < 0) {
+        if (ret != -EPIPE)
+            pr_warn_ratelimited("sulog: pipe write failed: %d\n", ret);
+        WRITE_ONCE(sulog_writer, NULL);
+        fput(writer);
+    } else if (ret > 0) {
+        ksu_sulog_schedule_flush();
     }
 
-    if (READ_ONCE(ksu_sulog_get_queue()->closed)) {
-        fd = -EPIPE;
-        goto out_unlock;
+out_unlock:
+    mutex_unlock(&ksu_sulog_fd_lock);
+}
+
+int __nocfi ksu_install_sulog_fd(void)
+{
+    struct file *pipe[2];
+    int fd, ret;
+
+#ifdef MODULE
+    if (!sulog_create_pipe_files)
+        return -EOPNOTSUPP;
+#endif
+
+    mutex_lock(&ksu_sulog_fd_lock);
+    if (sulog_writer) {
+        if (!(sulog_writer->f_op->poll(sulog_writer, NULL) & POLLERR)) {
+            fd = -EBUSY;
+            goto out_unlock;
+        }
+        fput(sulog_writer);
+        WRITE_ONCE(sulog_writer, NULL);
     }
 
     fd = get_unused_fd_flags(O_CLOEXEC);
     if (fd < 0)
         goto out_unlock;
 
-    filp = anon_inode_getfile("[ksu_sulog]", &ksu_sulog_fops, NULL, O_RDONLY | O_CLOEXEC);
-    if (IS_ERR(filp)) {
+    // Packet mode preserves one complete record per read. The reader uses
+    // the kernel pipe operations, so holding it cannot pin this module.
+#ifdef MODULE
+    ret = sulog_create_pipe_files(pipe, O_DIRECT | O_NONBLOCK);
+#else
+    ret = create_pipe_files(pipe, O_DIRECT | O_NONBLOCK);
+#endif
+    if (ret) {
         put_unused_fd(fd);
-        fd = PTR_ERR(filp);
+        fd = ret;
         goto out_unlock;
     }
 
-    WRITE_ONCE(ksu_sulog_fd_active, true);
-    fd_install(fd, filp);
-    pr_info("sulog: fd installed %d for pid %d\n", fd, current->pid);
+    fd_install(fd, pipe[0]);
+    WRITE_ONCE(sulog_writer, pipe[1]);
+    ksu_sulog_schedule_flush();
 
 out_unlock:
     mutex_unlock(&ksu_sulog_fd_lock);
@@ -83,16 +138,23 @@ out_unlock:
 
 void __init ksu_sulog_fd_init(void)
 {
-    mutex_lock(&ksu_sulog_fd_lock);
-    ksu_sulog_fd_active = false;
-    mutex_unlock(&ksu_sulog_fd_lock);
+#ifdef MODULE
+    sulog_create_pipe_files = ksu_resolve_symbol_for_functable_hook("create_pipe_files");
+    if (!sulog_create_pipe_files)
+        pr_warn("sulog: pipe creation unavailable\n");
+#endif
 }
 
 void __exit ksu_sulog_fd_exit(void)
 {
+    struct file *writer;
+
     mutex_lock(&ksu_sulog_fd_lock);
-    ksu_sulog_fd_active = false;
+    writer = sulog_writer;
+    WRITE_ONCE(sulog_writer, NULL);
     mutex_unlock(&ksu_sulog_fd_lock);
 
-    ksu_event_queue_close(ksu_sulog_get_queue());
+    cancel_delayed_work_sync(&sulog_flush_work);
+    if (writer)
+        fput(writer);
 }

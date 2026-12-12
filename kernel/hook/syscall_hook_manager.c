@@ -1,4 +1,5 @@
 #include "linux/printk.h"
+#include <linux/delay.h>
 #include <linux/kprobes.h>
 #include <linux/tracepoint.h>
 #include <asm/syscall.h>
@@ -14,6 +15,7 @@
 
 #include "compat/kernel_compat.h"
 #include "compat/syscall_no.h"
+#include "core/unload.h"
 
 #include "arch.h"
 #include "infra/symbol_resolver.h"
@@ -316,8 +318,22 @@ int ksu_syscall_hook_manager_quiesce(void)
 
 void __exit ksu_syscall_hook_manager_exit(void)
 {
+    int ret;
+
     pr_info("hook_manager: ksu_hook_manager_exit called\n");
-    ksu_syscall_hook_manager_quiesce();
+
+    // Module exit cannot veto unload. Keep module text and hook state
+    // alive until every entry point has been detached.
+    while ((ret = ksu_syscall_hook_manager_quiesce())) {
+        pr_err_ratelimited("hook_manager: tracepoint detach failed (%d), retrying unload\n", ret);
+        msleep(1000);
+    }
+    while ((ret = ksu_syscall_hook_quiesce())) {
+        pr_err_ratelimited("hook_manager: syscall hook restoration failed (%d), retrying unload\n", ret);
+        msleep(1000);
+    }
+
+    ksu_unload_drain_callbacks();
 
     ksu_unregister_syscall_hook(__NR_setresuid);
     ksu_unregister_syscall_hook(__NR_execve);

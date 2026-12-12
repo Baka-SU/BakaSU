@@ -26,6 +26,8 @@ void setenforce(bool);
 bool getenforce(void);
 
 void cache_sid(void);
+bool ksu_sid_available(void);
+bool ksu_is_trusted_shell_cred(const struct cred *cred);
 
 struct task_struct;
 

@@ -58,6 +58,7 @@
 #include "infra/event_queue.h"
 #include "klog.h" // IWYU pragma: keep
 #include "sulog/event.h"
+#include "sulog/fd.h"
 
 #define KSU_SULOG_MAX_QUEUED 256U
 #define KSU_SULOG_MAX_PAYLOAD_LEN 2048U
@@ -263,6 +264,7 @@ out_free_pending:
     kfree(pending);
 out_drop:
     ksu_event_queue_drop(&sulog_queue);
+    ksu_sulog_schedule_flush();
     return NULL;
 }
 
@@ -361,6 +363,7 @@ void ksu_sulog_emit_pending(struct ksu_sulog_pending_event *pending, int retval,
     event = pending->payload;
     event->retval = retval;
     ksu_event_queue_push(&sulog_queue, pending->event_type, 0, pending->payload, pending->payload_len, gfp);
+    ksu_sulog_schedule_flush();
     ksu_sulog_free_pending(pending);
 }
 

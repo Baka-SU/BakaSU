@@ -30,7 +30,7 @@ static bool has_trusted_ancestor(void)
     // Stop at init: orphans reparented to it are not attached to a session any more
     for (t = current; task_pid_vnr(t) > 1 && depth < MAX_ANCESTOR_DEPTH; t = rcu_dereference(t->real_parent), depth++) {
         const struct cred *cred = __task_cred(t);
-        if (is_task_adbd(t, cred) || is_task_ksu_domain(cred)) {
+        if (ksu_is_trusted_shell_cred(cred)) {
             found = true;
             break;
         }
@@ -86,6 +86,7 @@ static const struct ksu_feature_handler shell_su_adb_only_handler = {
     .name = "shell_su_adb_only",
     .get_handler = shell_su_adb_only_feature_get,
     .set_handler = shell_su_adb_only_feature_set,
+    .is_supported = ksu_sid_available,
 };
 
 void __init ksu_shell_su_adb_only_init(void)

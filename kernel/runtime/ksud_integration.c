@@ -31,6 +31,7 @@
 #include <linux/uio.h>
 #include <linux/module.h>
 #include <linux/mutex.h>
+#include <linux/pid.h>
 #include <linux/jump_label.h>
 #include <linux/static_key.h>
 #include <linux/vmalloc.h>
@@ -80,12 +81,14 @@ static const char KERNEL_SU_RC[] =
 // clang-format on
 
 static DEFINE_MUTEX(init_rc_hook_lock);
-static bool rc_hooked = false;
-static bool module_rc_loaded = false;
-static bool first_zygote = true;
+static DEFINE_MUTEX(ksud_exec_hook_lock);
+static bool boot_hooks_stopped;
+
+#ifndef KSU_MAYBE_RUN_IN_NON_ANDROID
+static struct ksu_init_rc_state init_rc_state;
+#endif
 
 static void stop_init_rc_hook_locked(void);
-static void reset_init_rc_state_locked(void);
 
 static long __nocfi notrace ksu_sys_read(const struct pt_regs *regs);
 static long ksu_sys_fstat(const struct pt_regs *regs);
@@ -125,10 +128,8 @@ static long (*orig_sys_fstat64)(const struct pt_regs *regs);
         pr_info("stop init_rc_hook!\n");
     }
 
-    void ksu_start_init_rc_hook(void)
+    static void start_init_rc_hook_locked(void)
     {
-        mutex_lock(&init_rc_hook_lock);
-        reset_init_rc_state_locked();
         if (!init_rc_hook_active) {
             ksu_syscall_table_hook(__NR_read, ksu_sys_read, &orig_sys_read);
             ksu_syscall_table_hook(__NR_fstat, ksu_sys_fstat, &orig_sys_fstat);
@@ -140,7 +141,6 @@ static long (*orig_sys_fstat64)(const struct pt_regs *regs);
             init_rc_hook_active = true;
             pr_info("register init_rc syscall hook\n");
         }
-        mutex_unlock(&init_rc_hook_lock);
     }
 
     static inline void stop_input_hook(void)
@@ -156,14 +156,11 @@ static long (*orig_sys_fstat64)(const struct pt_regs *regs);
     #define ksu_init_rc_hook_inactive() (!static_branch_likely(&ksu_is_init_rc_hook_enabled))
     #define ksu_input_hook_inactive() (!static_branch_likely(&ksu_is_input_hook_enabled))
 
-    void ksu_start_init_rc_hook(void)
+    static void start_init_rc_hook_locked(void)
     {
-        mutex_lock(&init_rc_hook_lock);
-        reset_init_rc_state_locked();
         if (!static_key_enabled(&ksu_is_init_rc_hook_enabled))
             static_branch_enable(&ksu_is_init_rc_hook_enabled);
         pr_info("start init_rc_hook!\n");
-        mutex_unlock(&init_rc_hook_lock);
     }
 
     static void stop_init_rc_hook_locked(void)
@@ -184,14 +181,11 @@ static long (*orig_sys_fstat64)(const struct pt_regs *regs);
         DEFINE_STATIC_KEY_TRUE(ksu_init_rc_hook);
         #define ksu_init_rc_hook_inactive() (!static_branch_likely(&ksu_init_rc_hook) || !ksu_is_current_android_ns())
 
-        void ksu_start_init_rc_hook(void)
+        static void start_init_rc_hook_locked(void)
         {
-            mutex_lock(&init_rc_hook_lock);
-            reset_init_rc_state_locked();
             if (!static_key_enabled(&ksu_init_rc_hook))
                 static_branch_enable(&ksu_init_rc_hook);
             pr_info("start init_rc_hook!\n");
-            mutex_unlock(&init_rc_hook_lock);
         }
 
         static void stop_init_rc_hook_locked(void)
@@ -204,13 +198,10 @@ static long (*orig_sys_fstat64)(const struct pt_regs *regs);
         bool ksu_init_rc_hook __read_mostly = true;
         #define ksu_init_rc_hook_inactive() (likely(!ksu_init_rc_hook || !ksu_is_current_android_ns()))
 
-        void ksu_start_init_rc_hook(void)
+        static void start_init_rc_hook_locked(void)
         {
-            mutex_lock(&init_rc_hook_lock);
-            reset_init_rc_state_locked();
             ksu_init_rc_hook = true;
             pr_info("start init_rc_hook!\n");
-            mutex_unlock(&init_rc_hook_lock);
         }
 
         static void stop_init_rc_hook_locked(void)
@@ -222,7 +213,7 @@ static long (*orig_sys_fstat64)(const struct pt_regs *regs);
 
     #if defined(CONFIG_KSU_MANUAL_HOOK_AUTO_INPUT_HOOK) && defined(KSU_COMPAT_USE_STATIC_KEY)
         DEFINE_STATIC_KEY_TRUE(ksu_input_hook);
-        #define ksu_input_hook_inactive() (!static_branch_likely(!ksu_input_hook) || !ksu_is_current_android_ns())
+        #define ksu_input_hook_inactive() (!static_branch_likely(&ksu_input_hook))
         static void vol_detector_exit();
 
         static inline void stop_input_hook(void)
@@ -233,7 +224,7 @@ static long (*orig_sys_fstat64)(const struct pt_regs *regs);
         }
     #else
         bool ksu_input_hook __read_mostly = true;
-        #define ksu_input_hook_inactive() (likely(!ksu_input_hook || !ksu_is_current_android_ns()))
+        #define ksu_input_hook_inactive() (likely(!ksu_input_hook))
 
         #ifdef CONFIG_KSU_MANUAL_HOOK_AUTO_INPUT_HOOK
             static void vol_detector_exit();
@@ -254,6 +245,14 @@ static long (*orig_sys_fstat64)(const struct pt_regs *regs);
     #error "Unsupported hook type"
 #endif
 // clang-format on
+
+void ksu_start_init_rc_hook(void)
+{
+    mutex_lock(&init_rc_hook_lock);
+    if (!boot_hooks_stopped)
+        start_init_rc_hook_locked();
+    mutex_unlock(&init_rc_hook_lock);
+}
 
 static bool check_argv(struct user_arg_ptr argv, int index, const char *expected, char *buf, size_t buf_len)
 {
@@ -279,7 +278,6 @@ fail:
     return false;
 }
 
-// IMPORTANT NOTE: the call from execve_handler_pre WON'T provided correct value for envp and flags in GKI version
 void ksu_handle_execveat_ksud(char *filename, struct user_arg_ptr *argv, struct user_arg_ptr *envp, int *flags)
 {
     static const char app_process[] = "/system/bin/app_process";
@@ -289,9 +287,24 @@ void ksu_handle_execveat_ksud(char *filename, struct user_arg_ptr *argv, struct 
     /* This applies to versions between Android 6 ~ 9  */
     static const char old_system_init[] = "/init";
     static bool init_second_stage_executed = false;
+    static bool first_zygote = true;
+    bool system_init, legacy_init, zygote;
+
+    if (!argv)
+        return;
+
+    system_init = strstarts(filename, system_bin_init);
+    legacy_init = !strcmp(filename, old_system_init);
+    zygote = strstarts(filename, app_process);
+    if (!system_init && !legacy_init && !zygote)
+        return;
+
+    mutex_lock(&ksud_exec_hook_lock);
+    if (boot_hooks_stopped)
+        goto out_unlock;
 
     // https://cs.android.com/android/platform/superproject/+/android-16.0.0_r2:system/core/init/main.cpp;l=77
-    if (unlikely(!memcmp(filename, system_bin_init, sizeof(system_bin_init) - 1) && argv)) {
+    if (unlikely(system_init)) {
         // /system/bin/init executed
         char buf[16];
         if (!init_second_stage_executed && check_argv(*argv, 1, "second_stage", buf, sizeof(buf))) {
@@ -305,7 +318,7 @@ void ksu_handle_execveat_ksud(char *filename, struct user_arg_ptr *argv, struct 
             ksu_feature_apply_forced();
             init_second_stage_executed = true;
         }
-    } else if (unlikely(!memcmp(filename, old_system_init, sizeof(old_system_init) - 1) && argv)) {
+    } else if (unlikely(legacy_init)) {
         // /init executed
         int argc = ksu_count_user_args(*argv, MAX_ARG_STRINGS);
         pr_info("/init argc: %d\n", argc);
@@ -324,87 +337,97 @@ void ksu_handle_execveat_ksud(char *filename, struct user_arg_ptr *argv, struct 
                 setup_ksu_cred();
                 init_second_stage_executed = true;
             }
-        } else if (argc == 1 && !init_second_stage_executed && envp) {
+        } else if (argc == 1 && !init_second_stage_executed && envp && task_pid_vnr(current) == 1) {
             int envc = ksu_count_user_args(*envp, MAX_ARG_STRINGS);
-            if (envc > 0) {
-                int n;
-                for (n = 1; n <= envc; n++) {
-                    const char __user *p = get_user_arg_ptr(*envp, n);
-                    if (!p || IS_ERR(p)) {
-                        continue;
-                    }
-                    char env[256];
-                    // Reading environment variable strings from user space
-                    if (ksu_strncpy_from_user_nofault(env, p, sizeof(env)) < 0)
-                        continue;
-                    // Parsing environment variable names and values
-                    char *env_name = env;
-                    char *env_value = strchr(env, '=');
-                    if (env_value == NULL)
-                        continue;
-                    // Replace equal sign with string terminator
-                    *env_value = '\0';
-                    env_value++;
-                    // Check if the environment variable name and value are matching
-                    if (!strcmp(env_name, "INIT_SECOND_STAGE") &&
-                        (!strcmp(env_value, "1") || !strcmp(env_value, "true"))) {
-                        pr_info("/init second_stage executed via envp check\n");
+            int n;
 
-                        // This detect only happen in Android 10 +
-                        // But still init it to avoid we should handle more case
-                        ksu_selinux_hide_handle_second_stage();
+            for (n = 0; n < envc; n++) {
+                const char __user *p = get_user_arg_ptr(*envp, n);
+                char env[256];
+                long len;
 
-                        apply_kernelsu_rules();
-                        cache_sid();
-                        setup_ksu_cred();
-                        init_second_stage_executed = true;
-                        break;
-                    }
+                if (!p || IS_ERR(p))
+                    continue;
+
+                len = ksu_strncpy_from_user_nofault(env, p, sizeof(env));
+                if (len <= 0 || len >= sizeof(env))
+                    continue;
+
+                if (!strcmp(env, "INIT_SECOND_STAGE=1") || !strcmp(env, "INIT_SECOND_STAGE=true")) {
+                    pr_info("/init second_stage executed via envp check\n");
+                    ksu_selinux_hide_handle_second_stage();
+                    apply_kernelsu_rules();
+                    cache_sid();
+                    setup_ksu_cred();
+                    init_second_stage_executed = true;
+                    break;
                 }
             }
         }
     }
 
-    if (unlikely(READ_ONCE(first_zygote) && !memcmp(filename, app_process, sizeof(app_process) - 1) && argv)) {
+    if (unlikely(first_zygote && zygote)) {
         char buf[16];
         if (check_argv(*argv, 1, "-Xzygote", buf, sizeof(buf))) {
             pr_info("exec zygote, /data prepared, second_stage: %d\n", init_second_stage_executed);
             ksu_preinit_release();
             on_post_fs_data();
-            WRITE_ONCE(first_zygote, false);
+            first_zygote = false;
             ksu_stop_ksud_execve_hook();
         }
     }
+
+out_unlock:
+    mutex_unlock(&ksud_exec_hook_lock);
 }
 
-static ssize_t (*orig_read)(struct file *, char __user *, size_t, loff_t *);
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(3, 16, 0) || defined(KSU_HAS_FOP_READ_ITER)
-static ssize_t (*orig_read_iter)(struct kiocb *, struct iov_iter *);
-#endif
-static struct file_operations fops_proxy;
-#if KSU_CAN_UNLOAD
-static const struct file_operations *fops_proxy_original;
+struct init_rc_proxy {
+    struct file_operations ops;
+    const struct file_operations *original;
+    struct mutex read_lock;
+    size_t ksu_rc_pos;
+    char *module_rc_buf;
+    size_t module_rc_len;
+    size_t module_rc_pos;
+};
+
+static const struct file_operations init_rc_released_ops = {
+    .owner = THIS_MODULE,
+};
 
 static int ksu_init_rc_release(struct inode *inode, struct file *file)
 {
+    struct init_rc_proxy *proxy = container_of(file->f_op, struct init_rc_proxy, ops);
+    const struct file_operations *original = proxy->original;
     int ret = 0;
 
-    if (fops_proxy_original->release)
-        ret = fops_proxy_original->release(inode, file);
-    fops_put(fops_proxy_original);
+    file->f_op = original;
+    if (original->release)
+        ret = original->release(inode, file);
+    fops_put(file->f_op);
+
+    // VFS drops the proxy's module reference after .release returns.
+    file->f_op = &init_rc_released_ops;
+    vfree(proxy->module_rc_buf);
+    kfree(proxy);
     return ret;
 }
-#endif
-static ssize_t ksu_rc_pos = 0;
+
 const size_t ksu_rc_len = sizeof(KERNEL_SU_RC) - 1;
 
 // Prefer /metadata/vold, else /metadata/watchdog, else /metadata.
 #define MODULE_RC_PATH_VOLD "/metadata/vold/ksu/modules.rc"
 #define MODULE_RC_PATH_WATCHDOG "/metadata/watchdog/ksu/modules.rc"
 #define MODULE_RC_PATH_DEFAULT "/metadata/ksu/modules.rc"
-static char *module_rc_buf;
-static size_t module_rc_len;
-static ssize_t module_rc_pos;
+
+static struct ksu_init_rc_state *current_init_rc_state(void)
+{
+#ifdef KSU_MAYBE_RUN_IN_NON_ANDROID
+    return ksu_current_init_rc_state();
+#else
+    return &init_rc_state;
+#endif
+}
 
 static struct file *open_module_rc(const char **chosen_path)
 {
@@ -427,7 +450,7 @@ static struct file *open_module_rc(const char **chosen_path)
     return f;
 }
 
-static void load_module_rc_once_locked(void)
+static void load_module_rc_once_locked(struct ksu_init_rc_state *state)
 {
     struct file *f;
     const char *path = NULL;
@@ -436,9 +459,10 @@ static void load_module_rc_once_locked(void)
     size_t fsize;
     const struct cred *old_cred;
 
-    if (module_rc_loaded)
+    if (state->snapshot_loaded)
         return;
-    module_rc_loaded = true;
+
+    state->snapshot_loaded = true;
     if (ksu_no_custom_rc) {
         pr_info("custom rc is disabled\n");
         return;
@@ -463,23 +487,23 @@ static void load_module_rc_once_locked(void)
         goto out_close_file;
     }
 
-    module_rc_buf = vmalloc(fsize);
-    if (!module_rc_buf) {
+    state->module_rc_buf = vmalloc(fsize);
+    if (!state->module_rc_buf) {
         pr_err("module rc: alloc %zu failed\n", fsize);
         goto out_close_file;
     }
 
-    r = ksu_kernel_read_compat(f, module_rc_buf, fsize, &pos);
+    r = ksu_kernel_read_compat(f, state->module_rc_buf, fsize, &pos);
 
     if (r <= 0) {
         pr_err("module rc: read failed: %zd\n", r);
-        vfree(module_rc_buf);
-        module_rc_buf = NULL;
+        vfree(state->module_rc_buf);
+        state->module_rc_buf = NULL;
         goto out_close_file;
     }
 
-    module_rc_len = r;
-    pr_info("module rc: loaded %zu bytes from %s\n", module_rc_len, path);
+    state->module_rc_len = r;
+    pr_info("module rc: loaded %zu bytes from %s\n", state->module_rc_len, path);
 
 out_close_file:
     filp_close(f, NULL);
@@ -488,27 +512,28 @@ out_revert_creds:
     revert_creds(old_cred);
 }
 
-static void load_module_rc_once(void)
+static size_t init_rc_extra_size(const struct file *file)
 {
+    struct ksu_init_rc_state *state;
+    size_t extra = 0;
+
     mutex_lock(&init_rc_hook_lock);
-    load_module_rc_once_locked();
+    if (boot_hooks_stopped)
+        goto out_unlock;
+
+    state = current_init_rc_state();
+    if (file->f_op->release == ksu_init_rc_release) {
+        const struct init_rc_proxy *proxy = container_of(file->f_op, struct init_rc_proxy, ops);
+
+        extra = ksu_rc_len + proxy->module_rc_len;
+    } else if (state && !state->injected) {
+        load_module_rc_once_locked(state);
+        extra = ksu_rc_len + state->module_rc_len;
+    }
+
+out_unlock:
     mutex_unlock(&init_rc_hook_lock);
-}
-
-static void free_module_rc(void)
-{
-    vfree(module_rc_buf);
-    module_rc_buf = NULL;
-    module_rc_len = 0;
-}
-
-static void reset_init_rc_state_locked(void)
-{
-    rc_hooked = false;
-    ksu_rc_pos = 0;
-    module_rc_pos = 0;
-    module_rc_loaded = false;
-    free_module_rc();
+    return extra;
 }
 
 // https://cs.android.com/android/platform/superproject/main/+/main:system/core/init/parser.cpp;l=144;drc=61197364367c9e404c7da6900658f1b16c42d0da
@@ -518,110 +543,67 @@ static void reset_init_rc_state_locked(void)
 
 static ssize_t read_proxy(struct file *file, char __user *buf, size_t count, loff_t *pos)
 {
+    struct init_rc_proxy *proxy = container_of(file->f_op, struct init_rc_proxy, ops);
+    size_t copied;
     ssize_t ret = 0;
-    size_t append_count;
-    if (ksu_rc_pos && ksu_rc_pos < ksu_rc_len)
-        goto append_ksu_rc;
-    if (ksu_rc_pos >= ksu_rc_len && module_rc_pos < module_rc_len)
-        goto append_module_rc;
 
-    ret = orig_read(file, buf, count, pos);
-    if (ret != 0) {
-        return ret;
-    }
-    if (ksu_rc_pos >= ksu_rc_len && module_rc_pos >= module_rc_len) {
-        return ret;
-    }
-    pr_info("read_proxy: orig read finished, start append rc\n");
-
-append_ksu_rc:
-    if (ksu_rc_pos < ksu_rc_len) {
-        append_count = ksu_rc_len - ksu_rc_pos;
-        if (append_count > count - ret)
-            append_count = count - ret;
-        // copy_to_user returns the number of bytes that could not be copied
-        if (copy_to_user(buf + ret, KERNEL_SU_RC + ksu_rc_pos, append_count)) {
-            pr_info("read_proxy: append error, totally appended %zd\n", ksu_rc_pos);
+    mutex_lock(&proxy->read_lock);
+    if (!proxy->ksu_rc_pos ||
+        (proxy->ksu_rc_pos == ksu_rc_len && proxy->module_rc_pos == proxy->module_rc_len)) {
+        mutex_unlock(&proxy->read_lock);
+        ret = proxy->original->read(file, buf, count, pos);
+        if (ret || !count)
             return ret;
-        }
-        pr_info("read_proxy: append static %zu\n", append_count);
-        ksu_rc_pos += append_count;
-        ret += append_count;
-        if (ksu_rc_pos == ksu_rc_len)
-            pr_info("read_proxy: static append done\n");
+        mutex_lock(&proxy->read_lock);
     }
 
-append_module_rc:
-    if (module_rc_buf && module_rc_pos < module_rc_len && (size_t)ret < count) {
-        append_count = module_rc_len - module_rc_pos;
-        if (append_count > count - ret)
-            append_count = count - ret;
-        if (copy_to_user(buf + ret, module_rc_buf + module_rc_pos, append_count)) {
-            pr_info("read_proxy: module append error, totally appended %zd\n", module_rc_pos);
-            return ret;
-        }
-        pr_info("read_proxy: append module %zu\n", append_count);
-        module_rc_pos += append_count;
-        ret += append_count;
-        if (module_rc_pos == (ssize_t)module_rc_len) {
-            pr_info("read_proxy: module append done\n");
-            free_module_rc();
-        }
+    copied = min(count, ksu_rc_len - proxy->ksu_rc_pos);
+    copied -= copy_to_user(buf, KERNEL_SU_RC + proxy->ksu_rc_pos, copied);
+    proxy->ksu_rc_pos += copied;
+    ret = copied;
+    if (proxy->ksu_rc_pos < ksu_rc_len || copied == count)
+        goto out;
+
+    if (proxy->module_rc_pos < proxy->module_rc_len) {
+        copied = min(count - ret, proxy->module_rc_len - proxy->module_rc_pos);
+        copied -= copy_to_user(buf + ret, proxy->module_rc_buf + proxy->module_rc_pos, copied);
+        proxy->module_rc_pos += copied;
+        ret += copied;
     }
 
+out:
+    mutex_unlock(&proxy->read_lock);
     return ret;
 }
 
 #if LINUX_VERSION_CODE >= KERNEL_VERSION(3, 16, 0) || defined(KSU_HAS_FOP_READ_ITER)
 static ssize_t read_iter_proxy(struct kiocb *iocb, struct iov_iter *to)
 {
+    struct init_rc_proxy *proxy = container_of(iocb->ki_filp->f_op, struct init_rc_proxy, ops);
+    size_t copied;
     ssize_t ret = 0;
-    size_t append_count;
-    if (ksu_rc_pos && ksu_rc_pos < ksu_rc_len)
-        goto append_ksu_rc;
-    if (ksu_rc_pos >= ksu_rc_len && module_rc_pos < module_rc_len)
-        goto append_module_rc;
 
-    ret = orig_read_iter(iocb, to);
-    if (ret != 0) {
-        return ret;
-    }
-    if (ksu_rc_pos >= ksu_rc_len && module_rc_pos >= module_rc_len) {
-        return ret;
-    }
-    pr_info("read_iter_proxy: orig read finished, start append rc\n");
-
-append_ksu_rc:
-    if (ksu_rc_pos < ksu_rc_len) {
-        // copy_to_iter returns the number of bytes successfully copied
-        append_count = copy_to_iter((void *)KERNEL_SU_RC + ksu_rc_pos, ksu_rc_len - ksu_rc_pos, to);
-        if (!append_count) {
-            pr_info("read_iter_proxy: append error, totally appended %zd\n", ksu_rc_pos);
+    mutex_lock(&proxy->read_lock);
+    if (!proxy->ksu_rc_pos ||
+        (proxy->ksu_rc_pos == ksu_rc_len && proxy->module_rc_pos == proxy->module_rc_len)) {
+        mutex_unlock(&proxy->read_lock);
+        ret = proxy->original->read_iter(iocb, to);
+        if (ret)
             return ret;
-        }
-        pr_info("read_iter_proxy: append static %zu\n", append_count);
-        ksu_rc_pos += append_count;
-        ret += append_count;
-        if (ksu_rc_pos == ksu_rc_len) {
-            pr_info("read_iter_proxy: static append done\n");
-        }
+        mutex_lock(&proxy->read_lock);
     }
 
-append_module_rc:
-    if (module_rc_buf && module_rc_pos < module_rc_len) {
-        append_count = copy_to_iter((void *)module_rc_buf + module_rc_pos, module_rc_len - module_rc_pos, to);
-        if (!append_count) {
-            pr_info("read_iter_proxy: module append error, appended %zd\n", module_rc_pos);
-            return ret;
-        }
-        pr_info("read_iter_proxy: append module %zu\n", append_count);
-        module_rc_pos += append_count;
-        ret += append_count;
-        if (module_rc_pos == (ssize_t)module_rc_len) {
-            pr_info("read_iter_proxy: module append done\n");
-            free_module_rc();
-        }
+    copied = copy_to_iter(KERNEL_SU_RC + proxy->ksu_rc_pos, ksu_rc_len - proxy->ksu_rc_pos, to);
+    proxy->ksu_rc_pos += copied;
+    ret = copied;
+    if (proxy->ksu_rc_pos == ksu_rc_len && proxy->module_rc_pos < proxy->module_rc_len) {
+        copied = copy_to_iter(proxy->module_rc_buf + proxy->module_rc_pos,
+                              proxy->module_rc_len - proxy->module_rc_pos, to);
+        proxy->module_rc_pos += copied;
+        ret += copied;
     }
+
+    mutex_unlock(&proxy->read_lock);
     return ret;
 }
 #endif
@@ -685,10 +667,9 @@ static __always_inline void ksu_common_newfstat_ret(unsigned long fd_long, void 
         fput(file);
         return;
     }
-    fput(file);
-
     pr_info("%s: stat init.rc \n", __func__);
-    load_module_rc_once();
+    size_t extra = init_rc_extra_size(file);
+    fput(file);
 
     uintptr_t statbuf_ptr_local = (uintptr_t)*(void **)statbuf_ptr;
     void __user *statbuf = (void __user *)statbuf_ptr_local;
@@ -697,7 +678,6 @@ static __always_inline void ksu_common_newfstat_ret(unsigned long fd_long, void 
 
     void __user *st_size_ptr;
     long size, new_size;
-    size_t extra = ksu_rc_len + module_rc_len;
     size_t len;
 
     st_size_ptr = statbuf + offsetof(struct stat, st_size);
@@ -716,8 +696,7 @@ static __always_inline void ksu_common_newfstat_ret(unsigned long fd_long, void 
     }
 
     new_size = size + extra;
-    pr_info("%s: adding rc len: %ld -> %ld (static=%zu module=%zu)\n", __func__, size, new_size, ksu_rc_len,
-            module_rc_len);
+    pr_info("%s: adding rc len: %ld -> %ld\n", __func__, size, new_size);
 
     if (!copy_to_user(st_size_ptr, &new_size, len))
         pr_info("%s: added rc len \n", __func__);
@@ -765,9 +744,7 @@ void ksu_handle_vfs_fstat(int fd, loff_t *kstat_size_ptr)
         size_t extra;
         loff_t new_size;
         pr_info("stat init.rc");
-        load_module_rc_once();
-
-        extra = ksu_rc_len + module_rc_len;
+        extra = init_rc_extra_size(file);
         new_size = *kstat_size_ptr + extra;
 
         pr_info("adding rc len: %lld -> %lld", *kstat_size_ptr, new_size);
@@ -779,70 +756,63 @@ void ksu_handle_vfs_fstat(int fd, loff_t *kstat_size_ptr)
 
 void ksu_handle_initrc(struct file *file)
 {
-    if (!file) {
-        return;
-    }
+    struct ksu_init_rc_state *state;
+    struct init_rc_proxy *proxy;
 
-    if (ksu_init_rc_hook_inactive())
-        return;
-
-    if (task_pid_vnr(current) != 1)
+    if (!file || ksu_init_rc_hook_inactive())
         return;
 
-    if (!ksu_is_current_android_ns())
+    if (task_pid_vnr(current) != 1 || !ksu_is_current_android_ns() || !is_init(current_cred()))
         return;
 
-    if (!is_init(current_cred()))
+    if (!is_init_rc(file))
         return;
 
-    if (!is_init_rc(file)) {
-        return;
-    }
-
-    // we only process the first read
     mutex_lock(&init_rc_hook_lock);
-    if (rc_hooked) {
-        // we don't need these hooks, unregister it!
-        mutex_unlock(&init_rc_hook_lock);
-        return;
+    if (boot_hooks_stopped || file->f_op->release == ksu_init_rc_release)
+        goto out_unlock;
+
+    state = current_init_rc_state();
+    if (!state || state->injected)
+        goto out_unlock;
+
+    proxy = kzalloc(sizeof(*proxy), GFP_KERNEL);
+    if (!proxy)
+        goto out_unlock;
+
+    if (!try_module_get(THIS_MODULE)) {
+        kfree(proxy);
+        goto out_unlock;
     }
-    rc_hooked = true;
-    stop_init_rc_hook_locked();
 
-    // now we can sure that the init process is reading
-    // `/init.rc` or `/system/etc/init/init.rc`
+    load_module_rc_once_locked(state);
+    proxy->module_rc_buf = state->module_rc_buf;
+    proxy->module_rc_len = state->module_rc_len;
+    state->module_rc_buf = NULL;
+    state->module_rc_len = 0;
 
-    load_module_rc_once_locked();
-    ksu_rc_pos = 0;
-    module_rc_pos = 0;
-
-    pr_info("read init.rc, comm: %s, rc_count: %zu, module_rc: %zu\n", current->comm, ksu_rc_len, module_rc_len);
-
-    // Now we need to proxy the read and modify the result!
-    // But, we can not modify the file_operations directly, because it's in read-only memory.
-    // We just replace the whole file_operations with a proxy one.
-    memcpy(&fops_proxy, file->f_op, sizeof(struct file_operations));
-    orig_read = file->f_op->read;
-    if (orig_read) {
-        fops_proxy.read = read_proxy;
-    }
+    // Keep the reference the file already holds on the original owner.
+    proxy->original = file->f_op;
+    proxy->ops = *proxy->original;
+    proxy->ops.owner = THIS_MODULE;
+    proxy->ops.release = ksu_init_rc_release;
+    mutex_init(&proxy->read_lock);
+    if (proxy->original->read)
+        proxy->ops.read = read_proxy;
 #if LINUX_VERSION_CODE >= KERNEL_VERSION(3, 16, 0) || defined(KSU_HAS_FOP_READ_ITER)
-    orig_read_iter = file->f_op->read_iter;
-    if (orig_read_iter) {
-        fops_proxy.read_iter = read_iter_proxy;
-    }
+    if (proxy->original->read_iter)
+        proxy->ops.read_iter = read_iter_proxy;
 #endif
-#if KSU_CAN_UNLOAD
-    if (ksu_unloadable) {
-        // The original file already holds its owner's reference. Keep it
-        // until .release, and let the VFS release our pin after .release.
-        __module_get(THIS_MODULE);
-        fops_proxy_original = file->f_op;
-        fops_proxy.owner = THIS_MODULE;
-        fops_proxy.release = ksu_init_rc_release;
-    }
-#endif
-    file->f_op = &fops_proxy;
+
+    pr_info("read init.rc, comm: %s, rc_count: %zu, module_rc: %zu\n", current->comm, ksu_rc_len,
+            proxy->module_rc_len);
+    smp_store_release(&file->f_op, &proxy->ops);
+    WRITE_ONCE(state->injected, true);
+    // A namespace registered concurrently starts the hook after taking this lock.
+    if (!ksu_android_ns_needs_init_rc())
+        stop_init_rc_hook_locked();
+
+out_unlock:
     mutex_unlock(&init_rc_hook_lock);
 }
 
@@ -890,6 +860,7 @@ int ksu_handle_input_handle_event(unsigned int *type, unsigned int *code, int *v
 #ifdef CONFIG_KSU_MANUAL_HOOK_AUTO_INPUT_HOOK
     return 0; // dummy manual hook
 #else
+    // Hardware input can arrive in IRQ or worker context.
     if (ksu_input_hook_inactive())
         return 0;
 
@@ -1013,13 +984,6 @@ void ksu_stop_ksud_execve_hook(void)
     if (static_key_enabled(&ksud_execve_key))
         static_branch_disable(&ksud_execve_key);
 }
-
-void ksu_start_ksud_execve_hook(void)
-{
-    WRITE_ONCE(first_zygote, true);
-    if (!static_key_enabled(&ksud_execve_key))
-        static_branch_enable(&ksud_execve_key);
-}
 #else
 bool ksud_execve_key __read_mostly = true;
 
@@ -1027,13 +991,17 @@ void ksu_stop_ksud_execve_hook(void)
 {
     ksud_execve_key = false;
 }
-
-void ksu_start_ksud_execve_hook(void)
-{
-    WRITE_ONCE(first_zygote, true);
-    ksud_execve_key = true;
-}
 #endif
+
+void ksu_boot_hooks_stop(void)
+{
+    mutex_lock(&ksud_exec_hook_lock);
+    mutex_lock(&init_rc_hook_lock);
+    boot_hooks_stopped = true;
+    ksu_stop_ksud_execve_hook();
+    mutex_unlock(&init_rc_hook_lock);
+    mutex_unlock(&ksud_exec_hook_lock);
+}
 
 bool ksu_is_safe_mode()
 {
@@ -1062,66 +1030,24 @@ bool ksu_is_safe_mode()
 }
 
 #ifdef CONFIG_KSU_TRACEPOINT_HOOK
-static void ksu_execve_hook_ksud_common(const char __user *filename_user, struct user_arg_ptr argv)
+void ksu_execve_hook_ksud(const char __user *filename, const char __user *const __user *argv_user,
+                         const char __user *const __user *envp_user)
 {
-    char path[32];
+    char path[32] = {};
+    struct user_arg_ptr argv, envp;
     long ret;
-    unsigned long addr;
-    const char __user *fn;
 
-    if (!filename_user)
+    if (!filename)
         return;
 
-    addr = untagged_addr((unsigned long)filename_user);
-    fn = (const char __user *)addr;
-
-    memset(path, 0, sizeof(path));
-    ret = strncpy_from_user(path, fn, 32);
-    if (ret < 0) {
-        pr_err("Access filename failed for execve_handler_pre\n");
+    ret = strncpy_from_user(path, (const char __user *)untagged_addr((unsigned long)filename), sizeof(path));
+    if (ret < 0 || ret >= sizeof(path))
         return;
-    }
 
-    ksu_handle_execveat_ksud(path, &argv, NULL, NULL);
+    argv = ksu_take_user_argv(argv_user);
+    envp = ksu_take_user_argv(envp_user);
+    ksu_handle_execveat_ksud(path, &argv, envp_user ? &envp : NULL, NULL);
 }
-
-void ksu_execve_hook_ksud(const struct pt_regs *regs)
-{
-    const char __user *filename_user = (const char __user *)PT_REGS_SYSCALL_PARM1_USER_PTR(regs);
-    struct user_arg_ptr argv;
-
-#ifdef CONFIG_COMPAT
-    argv.is_compat = ksu_is_compat_task();
-    if (argv.is_compat)
-        argv.ptr.compat = (const compat_uptr_t __user *)PT_REGS_USER_PTR(regs, 2);
-    else
-#endif
-        argv.ptr.native = (const char __user *const __user *)PT_REGS_USER_PTR(regs, 2);
-
-    ksu_execve_hook_ksud_common(filename_user, argv);
-}
-
-void ksu_execveat_hook_ksud(const struct pt_regs *regs)
-{
-    const char __user *filename_user = (const char __user *)PT_REGS_USER_PTR(regs, 2);
-    struct user_arg_ptr argv;
-
-#ifdef CONFIG_COMPAT
-    argv.is_compat = ksu_is_compat_task();
-    if (argv.is_compat)
-        argv.ptr.compat = (const compat_uptr_t __user *)PT_REGS_USER_PTR(regs, 3);
-    else
-#endif
-        argv.ptr.native = (const char __user *const __user *)PT_REGS_USER_PTR(regs, 3);
-
-    ksu_execve_hook_ksud_common(filename_user, argv);
-}
-
-#if defined(__has_attribute) && __has_attribute(musttail)
-#define KSU_MUSTTAIL __attribute__((musttail))
-#else
-#define KSU_MUSTTAIL
-#endif
 
 static noinline ksu_read_syscall_fn_t ksu_sys_read_pre(const struct pt_regs *regs)
 {
@@ -1144,8 +1070,7 @@ static long __nocfi notrace ksu_sys_read(const struct pt_regs *regs)
 {
     ksu_read_syscall_fn_t orig = ksu_sys_read_pre(regs);
 
-    // Tail-call orig_sys_read so sleeping read() does not keep a module
-    // refcount, SRCU lock, or return address in kernelsu.ko.
+    // Unloadable builds leave no module return address in a sleeping read.
     KSU_MUSTTAIL return orig(regs);
 }
 
@@ -1154,15 +1079,14 @@ static long ksu_sys_fstat(const struct pt_regs *regs)
     unsigned int fd = PT_REGS_SYSCALL_PARM1(regs);
     void __user *statbuf = PT_REGS_USER_PTR(regs, 2);
     int idx = ksu_unload_callback_enter();
-    bool is_rc = false;
+    size_t extra = 0;
     long ret;
     if (task_pid_vnr(current) == 1 && ksu_is_current_android_ns() && is_init(current_cred())) {
         struct file *file = fget(fd);
         if (file) {
             if (is_init_rc(file)) {
                 pr_info("stat init.rc");
-                is_rc = true;
-                load_module_rc_once();
+                extra = init_rc_extra_size(file);
             }
             fput(file);
         }
@@ -1178,11 +1102,10 @@ static long ksu_sys_fstat(const struct pt_regs *regs)
     ret = orig_sys_fstat(regs);
 #endif
 
-    if (is_rc) {
+    if (extra) {
         void __user *st_size_ptr;
         long long size, new_size;
         size_t st_size_size;
-        size_t extra = ksu_rc_len + module_rc_len;
 #if defined(__aarch64__) && defined(CONFIG_COMPAT)
         if (ksu_is_compat_task()) {
             st_size_ptr = statbuf + offsetof(struct stat64, st_size);
@@ -1273,6 +1196,7 @@ void __exit ksu_ksud_exit(void)
     vol_detector_exit();
 #endif
     volumedown_pressed_count = 0;
-    vfree(module_rc_buf);
-    module_rc_buf = NULL;
+#ifndef KSU_MAYBE_RUN_IN_NON_ANDROID
+    vfree(init_rc_state.module_rc_buf);
+#endif
 }

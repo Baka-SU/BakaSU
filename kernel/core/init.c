@@ -1,3 +1,4 @@
+#include <linux/delay.h>
 #include <linux/export.h>
 #include <linux/fs.h>
 #include <linux/kobject.h>
@@ -336,12 +337,18 @@ int __init kernelsu_init(void)
 
 void __exit kernelsu_exit(void)
 {
-    // Phase 1: Stop all hooks first to prevent new callbacks
+    int ret;
+
+    // Close boot-hook registration before detaching the syscall hooks.
+    ksu_boot_hooks_stop();
     ksu_hook_exit();
     ksu_supercalls_exit();
 #ifdef CONFIG_ARM64
     ksu_stop_apatch_conflict_check();
 #endif
+
+    // Boot callbacks can create resources that the following steps tear down.
+    ksu_unload_drain_callbacks();
 
     if (!ksu_late_loaded) {
         ksu_ksud_exit();
@@ -349,7 +356,12 @@ void __exit kernelsu_exit(void)
     }
 
     ksu_observer_exit();
-    ksu_selinux_hide_quiesce();
+
+    // Keep module text and callback state alive until all slots are restored.
+    while ((ret = ksu_selinux_hide_quiesce())) {
+        pr_err_ratelimited("selinux_hide: callback restoration failed (%d), retrying unload\n", ret);
+        msleep(1000);
+    }
 
     // Wait for in-flight hooked callbacks and RCU readers to leave module code.
     ksu_unload_drain_callbacks();

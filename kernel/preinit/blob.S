@@ -1,9 +1,10 @@
 /* SPDX-License-Identifier: GPL-2.0-only */
-/*
- * Embed the preinit runner. It is only needed until ksu_preinit_init() copies
- * it into shmem, so keep it in an init section that is freed after load.
- */
+/* Containers can start after the kernel has freed init memory. */
+#ifdef CONFIG_PID_NS
+	.section .rodata, "a"
+#else
 	.section .init.rodata, "a"
+#endif
 	.balign 16
 	.global ksu_preinit_runner_start
 ksu_preinit_runner_start:
