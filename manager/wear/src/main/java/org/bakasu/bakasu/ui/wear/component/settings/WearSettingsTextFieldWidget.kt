@@ -2,7 +2,9 @@ package org.bakasu.bakasu.ui.wear.component.settings
 
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -18,6 +20,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.semantics.contentDescription
@@ -29,6 +32,7 @@ import androidx.wear.compose.foundation.lazy.TransformingLazyColumnItemScope
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.Text
 import androidx.wear.compose.material3.lazy.TransformationSpec
+import org.bakasu.bakasu.ui.wear.component.LocalWearListFocus
 import org.bakasu.bakasu.ui.wear.component.WearAutoMarqueeText
 
 @Composable
@@ -48,6 +52,7 @@ fun TransformingLazyColumnItemScope.WearSettingsTextFieldWidget(
 ) {
     val focus = remember { FocusRequester() }
     val focusManager = LocalFocusManager.current
+    val listFocus = LocalWearListFocus.current
     val keyboard = LocalSoftwareKeyboardController.current
     var editing by remember { mutableStateOf(false) }
     var focused by remember { mutableStateOf(false) }
@@ -65,6 +70,15 @@ fun TransformingLazyColumnItemScope.WearSettingsTextFieldWidget(
             val color = if (isError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
             Column(Modifier.fillMaxWidth()) {
                 if (editing && enabled) {
+                    fun finishEditing() {
+                        if (listFocus != null) listFocus.requestFocus() else focusManager.clearFocus()
+                    }
+                    val imeVisible = WindowInsets.ime.getBottom(LocalDensity.current) > 0
+                    var imeOpened by remember { mutableStateOf(false) }
+                    LaunchedEffect(imeVisible, focused) {
+                        if (focused && imeVisible) imeOpened = true
+                        if (focused && imeOpened && !imeVisible) finishEditing()
+                    }
                     BasicTextField(
                         value = value,
                         onValueChange = onValueChange,
@@ -76,7 +90,7 @@ fun TransformingLazyColumnItemScope.WearSettingsTextFieldWidget(
                             keyboardType = keyboardType,
                             imeAction = if (multiline) ImeAction.Default else ImeAction.Done,
                         ),
-                        keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() }),
+                        keyboardActions = KeyboardActions(onDone = { finishEditing() }),
                         modifier = Modifier.fillMaxWidth().focusRequester(focus).onFocusChanged {
                             if (focused && !it.isFocused) editing = false
                             focused = it.isFocused

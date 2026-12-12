@@ -28,6 +28,7 @@ import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.VerticalAlignTop
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
@@ -42,6 +43,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.onSizeChanged
@@ -78,6 +81,8 @@ import org.bakasu.bakasu.wear.R as WearR
  * @author Hanhan_awa
  * @date 2026/10/1.
  */
+
+internal val LocalWearListFocus = compositionLocalOf<FocusRequester?> { null }
 
 /** Signals that a menu has closed so its page can release the held reveal. */
 val LocalWearPanelDismissals = compositionLocalOf { 0 }
@@ -333,28 +338,31 @@ fun WearList(
                     }
                 },
             ) {
-                TransformingLazyColumn(
-                    modifier = Modifier.fillMaxSize().clipToBounds(),
-                    state = listState,
-                    contentPadding = contentPadding,
-                    verticalArrangement = Arrangement.spacedBy(itemSpacing, Alignment.Top),
-                    flingBehavior = ScrollableDefaults.flingBehavior(),
-                    rotaryScrollableBehavior = rotaryBehavior,
-                ) {
-                    if (pageTitle != null) {
-                        item { WearPageHeader(transformationSpec, pageTitle) }
-                    }
-                    content(transformationSpec)
-                    if (!configuration.isScreenRound && hasFooterButton) {
-                        item {
-                            WearPageFooterButton(
-                                onClick = onFooterClick,
-                                enabled = footerEnabled,
-                                tonal = tonalFooter,
-                                icon = footerIcon,
-                                contentDescription = if (onConfirm != null) confirmLabel ?: footerDescription else footerDescription,
-                                label = confirmLabel.takeIf { onConfirm != null },
-                            )
+                val listFocus = remember { FocusRequester() }
+                CompositionLocalProvider(LocalWearListFocus provides listFocus) {
+                    TransformingLazyColumn(
+                        modifier = Modifier.fillMaxSize().clipToBounds().focusRequester(listFocus),
+                        state = listState,
+                        contentPadding = contentPadding,
+                        verticalArrangement = Arrangement.spacedBy(itemSpacing, Alignment.Top),
+                        flingBehavior = ScrollableDefaults.flingBehavior(),
+                        rotaryScrollableBehavior = rotaryBehavior,
+                    ) {
+                        if (pageTitle != null) {
+                            item { WearPageHeader(transformationSpec, pageTitle) }
+                        }
+                        content(transformationSpec)
+                        if (!configuration.isScreenRound && hasFooterButton) {
+                            item {
+                                WearPageFooterButton(
+                                    onClick = onFooterClick,
+                                    enabled = footerEnabled,
+                                    tonal = tonalFooter,
+                                    icon = footerIcon,
+                                    contentDescription = if (onConfirm != null) confirmLabel ?: footerDescription else footerDescription,
+                                    label = confirmLabel.takeIf { onConfirm != null },
+                                )
+                            }
                         }
                     }
                 }
