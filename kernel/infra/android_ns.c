@@ -1,6 +1,4 @@
 #include <linux/binfmts.h>
-#include <linux/capability.h>
-#include <linux/moduleparam.h>
 #include <linux/mutex.h>
 #include <linux/pid.h>
 #include <linux/pid_namespace.h>
@@ -27,10 +25,6 @@ struct ksu_android_pid_ns {
 
 static LIST_HEAD(android_pid_namespaces);
 static DEFINE_MUTEX(android_pid_ns_lock);
-
-static bool trusted_android_containers;
-module_param(trusted_android_containers, bool, 0);
-MODULE_PARM_DESC(trusted_android_containers, "Allow multiple trusted Android containers to share KernelSU policy");
 
 static bool ksu_pid_ns_is_dead(struct pid_namespace *ns)
 {
@@ -197,7 +191,7 @@ static void ksu_free_android_ns(struct ksu_android_pid_ns *entry)
 void ksu_try_mark_android_ns(const char *path, struct user_arg_ptr *argv, struct user_arg_ptr *envp)
 {
     struct pid_namespace *ns;
-    struct ksu_android_pid_ns *entry, *pos, *next;
+    struct ksu_android_pid_ns *entry;
 
     if (unlikely(!path) || ksu_is_current_android_ns())
         return;
@@ -209,27 +203,14 @@ void ksu_try_mark_android_ns(const char *path, struct user_arg_ptr *argv, struct
     if (!ns || !is_child_reaper(task_pid(current)))
         return;
 
-    // Global UID and manager policy are shared. Admit only host-privileged
-    // container inits when the host opts in to that trust model.
-    if (trusted_android_containers && (!ns->level || !capable(CAP_SYS_ADMIN)))
-        return;
-
     entry = kzalloc(sizeof(*entry), GFP_KERNEL);
     if (!entry)
         return;
 
     mutex_lock(&android_pid_ns_lock);
-    list_for_each_entry_safe (pos, next, &android_pid_namespaces, list) {
-        // In single-container mode retain the original registration so no
-        // later namespace can inherit its policy.
-        if (!trusted_android_containers || pos->ns == ns)
-            goto out_unlock;
-        if (ksu_pid_ns_is_dead(pos->ns)) {
-            list_del_rcu(&pos->list);
-            synchronize_rcu();
-            ksu_free_android_ns(pos);
-        }
-    }
+    // Retain the original registration so no later namespace can inherit its policy.
+    if (!list_empty(&android_pid_namespaces))
+        goto out_unlock;
 
     entry->ns = get_pid_ns(ns);
     list_add_tail_rcu(&entry->list, &android_pid_namespaces);
