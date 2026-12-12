@@ -137,6 +137,9 @@ do_susfs_work: {
 
 int ksu_handle_setuid(uid_t new_uid, uid_t old_uid)
 {
+    if (!ksu_is_current_android_ns())
+        return 0;
+
 #ifdef CONFIG_KSU_SUSFS
     // Only susfs will process zygote_next
     // We don't care it in Tracepoint / Manual hook
@@ -147,10 +150,6 @@ int ksu_handle_setuid(uid_t new_uid, uid_t old_uid)
 #endif
     // We are only interested in processes spawned by zygote.
     if (!is_zygote(current_cred())) {
-        return 0;
-    }
-
-    if (!ksu_is_current_android_ns()) {
         return 0;
     }
 
