@@ -12,12 +12,14 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import org.bakasu.bakasu.R
 import org.bakasu.bakasu.domain.model.AllowlistOperationResult
+import org.bakasu.bakasu.ui.util.allowlistOperationMessage
 import org.bakasu.bakasu.ui.viewmodel.SuperUserUiAction
 import org.bakasu.bakasu.ui.viewmodel.SuperUserUiEvent
 import org.bakasu.bakasu.ui.viewmodel.SuperUserViewModel
@@ -34,17 +36,12 @@ import org.bakasu.bakasu.wear.R as WearR
 internal fun WearAllowlistBackupPage(viewModel: SuperUserViewModel, onBack: () -> Unit) {
     var restoreUri by rememberSaveable { mutableStateOf("") }
     var result by remember { mutableStateOf<String?>(null) }
-    val backupSuccess = stringResource(R.string.allowlist_backup_success)
-    val restoreSuccess = stringResource(R.string.allowlist_restore_success)
+    val context = LocalContext.current
     val failed = stringResource(R.string.operation_failed)
     LaunchedEffect(viewModel) {
         viewModel.events.collect { event ->
             if (event is SuperUserUiEvent.AllowlistOperationFinished) {
-                result = when {
-                    event.result != AllowlistOperationResult.Success -> failed
-                    event.restore -> restoreSuccess
-                    else -> backupSuccess
-                }
+                result = context.allowlistOperationMessage(event)
             }
         }
     }

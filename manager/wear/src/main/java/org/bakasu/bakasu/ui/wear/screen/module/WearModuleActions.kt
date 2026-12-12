@@ -25,6 +25,7 @@ import kotlinx.coroutines.launch
 import org.bakasu.bakasu.R
 import org.bakasu.bakasu.domain.model.CatalogModule
 import org.bakasu.bakasu.domain.model.InstalledModule
+import org.bakasu.bakasu.domain.model.ModuleActions
 import org.bakasu.bakasu.domain.model.ModuleUpdateMetadata
 import org.bakasu.bakasu.domain.model.ModuleUpdateVerification
 import org.bakasu.bakasu.ui.viewmodel.ExecuteModuleActionUiAction
@@ -55,7 +56,8 @@ internal fun WearModuleUpdatePage(
     onDownload: (InstalledModule, ModuleUpdateMetadata, ModuleUpdateVerification, CatalogModule?) -> Unit,
     onChangelog: () -> Unit,
     resolveUpdate: suspend (InstalledModule) -> ModuleUpdateVerification,
-    isUpdateCurrent: (InstalledModule, ModuleUpdateVerification.Registry) -> Boolean,
+    canInstallUpdate: (InstalledModule, ModuleUpdateVerification) -> Boolean,
+    removalPending: Boolean,
     findSource: suspend (InstalledModule) -> CatalogModule? = { null },
 ) {
     val scope = rememberCoroutineScope()
@@ -100,9 +102,7 @@ internal fun WearModuleUpdatePage(
                             try {
                                 val verification = resolveUpdate(module)
                                 if (active && currentModule == module) {
-                                    if (verification == ModuleUpdateVerification.Rejected ||
-                                        verification is ModuleUpdateVerification.Registry && !isUpdateCurrent(module, verification)
-                                    ) {
+                                    if (!canInstallUpdate(module, verification)) {
                                         verificationFailed = true
                                     } else {
                                         currentDownload(module, update, verification, artwork)
@@ -117,7 +117,7 @@ internal fun WearModuleUpdatePage(
                             }
                         }
                     },
-                    enabled = !resolving && !module.remove && update.zipUrl.isNotBlank(),
+                    enabled = !resolving && ModuleActions(module, removalPending).canUpdate,
                     secondaryText = stringResource(WearR.string.wear_update_to, update.version),
                 )
             }

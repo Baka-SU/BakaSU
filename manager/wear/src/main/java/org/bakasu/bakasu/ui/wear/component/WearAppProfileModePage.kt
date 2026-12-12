@@ -8,9 +8,19 @@ import androidx.compose.ui.res.stringResource
 import androidx.wear.compose.material3.ButtonDefaults
 import org.bakasu.bakasu.R
 import org.bakasu.bakasu.domain.model.AppProfile
+import org.bakasu.bakasu.domain.model.AppProfileMode
 import org.bakasu.bakasu.domain.model.ProfileTemplate
+import org.bakasu.bakasu.domain.model.profileMode
+import org.bakasu.bakasu.domain.model.withMode
 import org.bakasu.bakasu.ui.wear.component.settings.WearChoicePage
 import org.bakasu.bakasu.wear.R as WearR
+
+internal val AppProfileMode.labelRes: Int
+    get() = when (this) {
+        AppProfileMode.DEFAULT -> R.string.profile_default
+        AppProfileMode.TEMPLATE -> R.string.profile_template
+        AppProfileMode.CUSTOM -> R.string.profile_custom
+    }
 
 @Composable
 fun WearAppProfileModePage(
@@ -20,13 +30,7 @@ fun WearAppProfileModePage(
     onChooseTemplate: () -> Unit,
     onChooseCustom: () -> Unit,
 ) {
-    val mode = when {
-        profile.allowSu && profile.rootUseDefault -> R.string.profile_default
-        profile.allowSu && profile.rootTemplate != null -> R.string.profile_template
-        profile.allowSu -> R.string.profile_custom
-        profile.nonRootUseDefault -> R.string.profile_default
-        else -> R.string.profile_custom
-    }
+    val mode = profile.profileMode().labelRes
     val choices = listOf(R.string.profile_default, R.string.profile_template, R.string.profile_custom)
         .filter { profile.allowSu || it != R.string.profile_template }
         .map { it.toString() to stringResource(it) }
@@ -39,19 +43,8 @@ fun WearAppProfileModePage(
     ) { value ->
         when (value.toInt()) {
             R.string.profile_template -> onChooseTemplate()
-
             R.string.profile_custom -> onChooseCustom()
-
-            else -> onChooseProfile(
-                if (profile.allowSu) {
-                    profile.copy(
-                        rootUseDefault = value.toInt() == R.string.profile_default,
-                        rootTemplate = null,
-                    )
-                } else {
-                    profile.copy(nonRootUseDefault = value.toInt() == R.string.profile_default)
-                },
-            )
+            else -> onChooseProfile(profile.withMode(AppProfileMode.DEFAULT))
         }
     }
 }
@@ -66,14 +59,17 @@ fun WearAppProfileTemplateChoicePage(
     onBack: () -> Unit,
     onOpenPanel: (() -> Unit)?,
     onChoose: (ProfileTemplate) -> Unit,
+    onViewTemplate: (String) -> Unit,
     noMatches: Boolean = false,
     query: String = "",
     onEditSearch: (() -> Unit)? = null,
 ) {
+    val viewTemplateLabel = stringResource(R.string.app_profile_template_view)
     WearChoicePage(
         title = stringResource(R.string.profile_template),
         choices = if (isLoading) emptyList() else templates.map { it.id to it.name.ifBlank { it.id } },
         selected = profile.rootTemplate.orEmpty(),
+        rowAction = { id -> WearIconAction(Icons.Rounded.Description, viewTemplateLabel, { onViewTemplate(id) }) },
         onBack = onBack,
         isLoading = isLoading && onEditSearch == null,
         isRefreshing = isLoading && onEditSearch != null || isRefreshing && !isLoading,

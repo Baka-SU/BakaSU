@@ -27,7 +27,14 @@ data class UmountManagerUiState(
 sealed interface UmountManagerUiAction {
     data class Refresh(val force: Boolean = false) : UmountManagerUiAction
     data class Remove(val entry: UmountPath) : UmountManagerUiAction
-    data class Add(val path: String, val flags: Int) : UmountManagerUiAction
+    data class Add(val path: String, val flags: Int) : UmountManagerUiAction {
+        companion object {
+            fun fromInput(path: String, flags: String): Add? {
+                if (path.isBlank()) return null
+                return Add(path, flags.toIntOrNull() ?: 0)
+            }
+        }
+    }
 }
 
 sealed interface UmountManagerUiEvent {

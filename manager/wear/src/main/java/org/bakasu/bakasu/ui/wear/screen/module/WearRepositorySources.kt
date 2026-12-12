@@ -12,6 +12,8 @@ import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -34,13 +36,13 @@ import org.bakasu.bakasu.ui.wear.component.WearList
 import org.bakasu.bakasu.ui.wear.component.WearModuleInfoCard
 import org.bakasu.bakasu.ui.wear.component.WearPageHeader
 import org.bakasu.bakasu.ui.wear.component.WearSubNavigation
-import org.bakasu.bakasu.ui.wear.component.WearTextInputPage
 import org.bakasu.bakasu.ui.wear.component.WearTimeText
 import org.bakasu.bakasu.ui.wear.component.rememberWearConfirmDialog
 import org.bakasu.bakasu.ui.wear.component.settings.LazySegmentedColumn
 import org.bakasu.bakasu.ui.wear.component.settings.SegmentedColumn
 import org.bakasu.bakasu.ui.wear.component.settings.WearChoicePage
 import org.bakasu.bakasu.ui.wear.component.settings.WearSettingsJumpPageWidget
+import org.bakasu.bakasu.ui.wear.component.settings.WearSettingsTextFieldWidget
 import org.bakasu.bakasu.ui.wear.rememberWearNavigator
 import org.bakasu.bakasu.wear.R as WearR
 import org.koin.compose.viewmodel.koinViewModel
@@ -81,46 +83,53 @@ internal fun WearRepositorySourcePage(url: String, selectedUrl: String?, onBack:
     val viewModel = koinViewModel<RepositorySourcesViewModel>()
     val state by viewModel.state.collectAsStateWithLifecycle()
     val source = state.sources.firstOrNull { it.url == url }
-    val navigator = rememberWearNavigator(onExit = onBack, initialRoute = WearRoute.RepositorySource(url))
     WearErrorDialog(wearRepositoryError(state.error), viewModel::clearError)
     LaunchedEffect(source) { if (source == null) onBack() }
     if (source == null) return
+    var name by rememberSaveable(source.url, source.customName) { mutableStateOf(source.customName) }
+    val renaming = !source.isBuiltIn && name != source.customName
     val remove = rememberWearConfirmDialog(
         stringResource(R.string.repo_remove),
         stringResource(R.string.repo_remove_message, source.displayName) + "\n\n" + source.url,
         destructive = true,
     ) { if (!source.isBuiltIn) viewModel.remove(source) }
-    WearSubNavigation(navigator) { route ->
-        if (route == WearRoute.RepositoryName) {
-            WearTextInputPage(stringResource(R.string.repo_display_name), source.customName) { name ->
-                if (!source.isBuiltIn) viewModel.rename(source, name.take(100)) { if (navigator.top == route) navigator.back() }
-            }
-            return@WearSubNavigation
+    WearList(
+        onBack = onBack,
+        isBusy = state.busy,
+        onConfirm = {
+            if (renaming) viewModel.rename(source, name) { name = name.trim() } else onSelect(source.url)
+        },
+        confirmLabel = stringResource(if (renaming) R.string.app_profile_template_save else R.string.repo_select_repository),
+        confirmEnabled = !state.busy && (renaming || selectedUrl != source.url),
+        timeText = { WearTimeText(source.displayName) },
+    ) { spec ->
+        item { WearPageHeader(spec, source.displayName) }
+        item { WearModuleInfoCard(spec, compact = true) { WearRepositoryDetailField(Icons.Rounded.Language, stringResource(R.string.repo_server_url), source.url) } }
+        item { WearModuleInfoCard(spec, compact = true) { WearRepositoryDetailField(Icons.Rounded.Tune, stringResource(R.string.repo_api_type), stringResource(source.apiType.resId)) } }
+        if (source.description.isNotBlank()) {
+            item { WearModuleInfoCard(spec, compact = true) { WearRepositoryDetailField(Icons.Rounded.Description, stringResource(WearR.string.wear_description), source.description) } }
         }
-        WearList(
-            onBack = onBack,
-            isBusy = state.busy,
-            onConfirm = { onSelect(source.url) },
-            confirmLabel = stringResource(R.string.repo_select_repository),
-            confirmEnabled = !state.busy && selectedUrl != source.url,
-            timeText = { WearTimeText(source.displayName) },
-        ) { spec ->
-            item { WearPageHeader(spec, source.displayName) }
-            item { WearModuleInfoCard(spec, compact = true) { WearRepositoryDetailField(Icons.Rounded.Language, stringResource(R.string.repo_server_url), source.url) } }
-            item { WearModuleInfoCard(spec, compact = true) { WearRepositoryDetailField(Icons.Rounded.Tune, stringResource(R.string.repo_api_type), stringResource(source.apiType.resId)) } }
-            if (source.description.isNotBlank()) {
-                item { WearModuleInfoCard(spec, compact = true) { WearRepositoryDetailField(Icons.Rounded.Description, stringResource(WearR.string.wear_description), source.description) } }
-            }
-            if (!source.isBuiltIn) {
-                SegmentedColumn(listOf(R.string.repo_edit_name, R.string.repo_remove), { it }) { action ->
-                    WearSettingsJumpPageWidget(
+        if (!source.isBuiltIn) {
+            SegmentedColumn(listOf(R.string.repo_edit_name, R.string.repo_remove), { it }) { action ->
+                if (action == R.string.repo_edit_name) {
+                    WearSettingsTextFieldWidget(
                         spec,
-                        stringResource(action),
-                        { if (action == R.string.repo_edit_name) navigator.open(WearRoute.RepositoryName) else remove.show() },
-                        icon = if (action == R.string.repo_edit_name) Icons.Rounded.Edit else Icons.Rounded.Delete,
+                        stringResource(R.string.repo_display_name),
+                        name,
+                        { name = it.take(100) },
+                        icon = Icons.Rounded.Edit,
                         enabled = !state.busy,
+                        placeholder = source.displayName,
                     )
+                    return@SegmentedColumn
                 }
+                WearSettingsJumpPageWidget(
+                    spec,
+                    stringResource(action),
+                    remove::show,
+                    icon = Icons.Rounded.Delete,
+                    enabled = !state.busy,
+                )
             }
         }
     }
@@ -147,29 +156,16 @@ internal fun WearAddRepositoryPage(onBack: () -> Unit) {
     }
     WearSubNavigation(navigator) { route ->
         if (route != WearRoute.AddRepository) {
-            if (route == WearRoute.RepositoryUrl) {
-                WearTextInputPage(
-                    title = stringResource(R.string.repo_server_url),
-                    initialValue = state.url,
-                    autoFocus = true,
-                    keyboardType = KeyboardType.Uri,
-                    placeholder = stringResource(WearR.string.wear_repository_url_hint),
-                ) {
-                    viewModel.setUrl(it.trim())
-                    navigator.back()
-                }
-            } else {
-                WearChoicePage(
-                    title = stringResource(R.string.repo_api_type),
-                    choices = RepositoryApiType.entries.map { it.name to stringResource(it.resId) },
-                    selected = state.apiType.name,
-                    onBack = { navigator.back() },
-                    enabled = !state.busy,
-                    icon = { Icons.Rounded.Cloud },
-                ) {
-                    viewModel.setApiType(RepositoryApiType.valueOf(it))
-                    navigator.back()
-                }
+            WearChoicePage(
+                title = stringResource(R.string.repo_api_type),
+                choices = RepositoryApiType.entries.map { it.name to stringResource(it.resId) },
+                selected = state.apiType.name,
+                onBack = { navigator.back() },
+                enabled = !state.busy,
+                icon = { Icons.Rounded.Cloud },
+            ) {
+                viewModel.setApiType(RepositoryApiType.valueOf(it))
+                navigator.back()
             }
         } else {
             WearList(
@@ -177,18 +173,31 @@ internal fun WearAddRepositoryPage(onBack: () -> Unit) {
                 onBack = onBack,
                 isBusy = state.busy,
                 isLoading = state.busy,
-                onConfirm = { viewModel.add() },
+                onConfirm = { viewModel.add(url = state.url.trim()) },
                 confirmLabel = stringResource(R.string.add),
                 confirmEnabled = state.url.isNotBlank() && !state.busy,
             ) { spec ->
-                SegmentedColumn(listOf(WearRoute.RepositoryUrl, WearRoute.RepositoryApi), { it.toString() }) { field ->
+                SegmentedColumn(listOf(R.string.repo_server_url, R.string.repo_api_type), { it }) { field ->
+                    if (field == R.string.repo_server_url) {
+                        WearSettingsTextFieldWidget(
+                            spec,
+                            stringResource(field),
+                            state.url,
+                            viewModel::setUrl,
+                            icon = Icons.Rounded.Language,
+                            enabled = !state.busy,
+                            keyboardType = KeyboardType.Uri,
+                            placeholder = stringResource(WearR.string.wear_repository_url_hint),
+                        )
+                        return@SegmentedColumn
+                    }
                     WearSettingsJumpPageWidget(
                         spec,
-                        stringResource(if (field == WearRoute.RepositoryUrl) R.string.repo_server_url else R.string.repo_api_type),
-                        { navigator.open(field) },
-                        icon = if (field == WearRoute.RepositoryUrl) Icons.Rounded.Language else Icons.Rounded.Tune,
+                        stringResource(field),
+                        { navigator.open(WearRoute.RepositoryApi) },
+                        icon = Icons.Rounded.Tune,
                         enabled = !state.busy,
-                        description = if (field == WearRoute.RepositoryUrl) state.url.ifBlank { stringResource(WearR.string.wear_repository_url_hint) } else stringResource(state.apiType.resId),
+                        description = stringResource(state.apiType.resId),
                     )
                 }
             }

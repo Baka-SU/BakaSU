@@ -4,8 +4,16 @@ data class DynamicManagerConfig(
     val size: Int = 0,
     val hash: String = "",
 ) {
+    val hasValidHashLength: Boolean
+        get() = hash.length == 64
+
     val isValid: Boolean
-        get() = size > 0 && hash.length == 64
+        get() = size > 0 && hasValidHashLength
+
+    companion object {
+        fun signatureSizeInput(text: String) = text.filter(Char::isDigit)
+        fun signatureHashInput(text: String) = text.trim()
+    }
 }
 
 data class DynamicManagerApp(

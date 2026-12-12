@@ -2,6 +2,7 @@ package org.bakasu.bakasu.di
 
 import org.bakasu.bakasu.data.file.WearFileRepository
 import org.bakasu.bakasu.data.network.WearLinkRepository
+import org.bakasu.bakasu.data.shortcut.WearModuleShortcutRepository
 import org.bakasu.bakasu.domain.model.ManagerDevice
 import org.bakasu.bakasu.domain.usecase.FindModuleUpdateSourceUseCase
 import org.bakasu.bakasu.domain.usecase.OpenWearExternalLinkUseCase
@@ -24,6 +25,7 @@ private val platformCoreModule = module {
 }
 
 private val platformRepositoryModule = module {
+    singleOf(::WearModuleShortcutRepository)
     singleOf(::WearFileRepository)
     singleOf(::WearLinkRepository)
 }

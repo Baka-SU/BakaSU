@@ -16,7 +16,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
@@ -29,17 +28,16 @@ import org.bakasu.bakasu.ui.wear.WearOperationsPage
 import org.bakasu.bakasu.ui.wear.WearOperationsPanel
 import org.bakasu.bakasu.ui.wear.WearRoute
 import org.bakasu.bakasu.ui.wear.component.WearEmptyState
-import org.bakasu.bakasu.ui.wear.component.WearFeedbackEffect
 import org.bakasu.bakasu.ui.wear.component.WearList
 import org.bakasu.bakasu.ui.wear.component.WearLoadFailureContent
 import org.bakasu.bakasu.ui.wear.component.WearPageHeader
 import org.bakasu.bakasu.ui.wear.component.WearSectionHeader
 import org.bakasu.bakasu.ui.wear.component.WearSubNavigation
-import org.bakasu.bakasu.ui.wear.component.WearTextInputPage
 import org.bakasu.bakasu.ui.wear.component.settings.LazySegmentedColumn
 import org.bakasu.bakasu.ui.wear.component.settings.SegmentedColumn
 import org.bakasu.bakasu.ui.wear.component.settings.WearSettingsJumpPageWidget
 import org.bakasu.bakasu.ui.wear.component.settings.WearSettingsSwitchWidget
+import org.bakasu.bakasu.ui.wear.component.settings.WearSettingsTextFieldWidget
 import org.bakasu.bakasu.ui.wear.component.wearGroupGap
 import org.bakasu.bakasu.ui.wear.rememberWearNavigator
 import org.bakasu.bakasu.wear.R as WearR
@@ -67,9 +65,6 @@ internal fun WearSuSFSStandardPage(
     var slotFailed by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val resources = LocalResources.current
-    var feedback by remember { mutableStateOf<String?>(null) }
-    WearFeedbackEffect(feedback) { feedback = null }
     val unset = stringResource(R.string.susfs_standard_not_set)
     WearSubNavigation(
         navigator,
@@ -87,61 +82,26 @@ internal fun WearSuSFSStandardPage(
             )
         },
     ) { route ->
-        if (route is WearRoute.SuSFSStandardField) {
-            val shownField = route.field
-            WearTextInputPage(
-                stringResource(
-                    when (shownField) {
-                        "release" -> R.string.susfs_standard_uname_release
-                        "version" -> R.string.susfs_standard_uname_version
-                        else -> R.string.susfs_standard_cmdline_path
-                    },
-                ),
-                when (shownField) {
-                    "release" -> release
-                    "version" -> version
-                    else -> cmdline
-                },
-            ) {
-                when (shownField) {
-                    "release" -> release = it.trim()
-                    "version" -> version = it.trim()
-                    else -> cmdline = it.trim()
-                }
-                navigator.back()
-            }
-        } else if (route == WearRoute.SuSFSUname || route == WearRoute.SuSFSSlots || route == WearRoute.SuSFSCmdline) {
+        if (route == WearRoute.SuSFSUname || route == WearRoute.SuSFSSlots || route == WearRoute.SuSFSCmdline) {
             val shownPage = when (route) {
                 WearRoute.SuSFSUname -> "uname"
                 WearRoute.SuSFSSlots -> "slots"
                 else -> "cmdline"
             }
             val back = navigator::back
+            val save: () -> Unit = {
+                val command: WearSuSFSCommand = when (shownPage) {
+                    "uname" -> ({ SuSFSUiAction.SetUname(release.trim(), version.trim(), it) })
+                    else -> ({ SuSFSUiAction.SetCmdlineOrBootconfig(cmdline.trim(), it) })
+                }
+                onCommand(command) { while (navigator.backStack.size > 1) navigator.back() }
+            }
             WearList(
                 isLoading = busy || slotLoading,
                 onBack = back,
                 confirmLabel = stringResource(WearR.string.wear_susfs_apply_save),
                 confirmIcon = Icons.Rounded.Save,
-                onConfirm = if (shownPage == "slots") {
-                    null
-                } else {
-                    (
-                        {
-                            val error = if (shownPage == "cmdline") wearSuSFSCmdlineError(cmdline) else null
-                            if (error != null) {
-                                feedback = resources.getString(error, resources.getString(R.string.susfs_standard_cmdline_path))
-                            }
-                            if (error == null) {
-                                val command: WearSuSFSCommand = if (shownPage == "uname") {
-                                    ({ SuSFSUiAction.SetUname(release, version, it) })
-                                } else {
-                                    ({ SuSFSUiAction.SetCmdlineOrBootconfig(cmdline, it) })
-                                }
-                                onCommand(command) { while (navigator.backStack.size > 1) navigator.back() }
-                            }
-                        }
-                        )
-                },
+                onConfirm = save.takeUnless { shownPage == "slots" },
             ) { spec ->
                 item {
                     WearPageHeader(
@@ -157,7 +117,7 @@ internal fun WearSuSFSStandardPage(
                 }
                 if (shownPage == "uname") {
                     SegmentedColumn(listOf("release", "version"), { it }) { name ->
-                        WearSettingsJumpPageWidget(
+                        WearSettingsTextFieldWidget(
                             spec,
                             stringResource(
                                 if (name == "release") {
@@ -166,9 +126,10 @@ internal fun WearSuSFSStandardPage(
                                     R.string.susfs_standard_uname_version
                                 },
                             ),
-                            { navigator.open(WearRoute.SuSFSStandardField(name)) },
+                            if (name == "release") release else version,
+                            { if (name == "release") release = it else version = it },
                             icon = if (name == "release") Icons.Rounded.Memory else Icons.Rounded.Info,
-                            description = (if (name == "release") release else version).ifBlank { unset },
+                            placeholder = unset,
                         )
                     }
                     item {
@@ -202,12 +163,13 @@ internal fun WearSuSFSStandardPage(
                     }
                 } else {
                     item {
-                        WearSettingsJumpPageWidget(
+                        WearSettingsTextFieldWidget(
                             spec,
                             stringResource(R.string.susfs_standard_cmdline_path),
-                            { navigator.open(WearRoute.SuSFSStandardField("cmdline")) },
+                            cmdline,
+                            { cmdline = it },
                             icon = Icons.Rounded.Terminal,
-                            description = cmdline.ifBlank { unset },
+                            placeholder = unset,
                         )
                     }
                 }

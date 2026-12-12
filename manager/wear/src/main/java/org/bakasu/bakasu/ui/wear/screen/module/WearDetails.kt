@@ -54,10 +54,16 @@ import kotlinx.coroutines.flow.SharedFlow
 import org.bakasu.bakasu.R
 import org.bakasu.bakasu.domain.model.AppControlAction
 import org.bakasu.bakasu.domain.model.AppProfile
+import org.bakasu.bakasu.domain.model.AppProfileMode
 import org.bakasu.bakasu.domain.model.CatalogModule
 import org.bakasu.bakasu.domain.model.InstalledAppGroup
 import org.bakasu.bakasu.domain.model.InstalledModule
+import org.bakasu.bakasu.domain.model.ModuleActions
+import org.bakasu.bakasu.domain.model.ModuleShortcutType
 import org.bakasu.bakasu.domain.model.ProfileTemplate
+import org.bakasu.bakasu.domain.model.profileMode
+import org.bakasu.bakasu.domain.model.withMode
+import org.bakasu.bakasu.domain.model.withTemplate
 import org.bakasu.bakasu.ui.component.PackageIcon
 import org.bakasu.bakasu.ui.util.ActivityResumeEffect
 import org.bakasu.bakasu.ui.viewmodel.AppProfileUiAction
@@ -87,6 +93,7 @@ import org.bakasu.bakasu.ui.wear.component.WearModuleInfoCard
 import org.bakasu.bakasu.ui.wear.component.WearPageHeader
 import org.bakasu.bakasu.ui.wear.component.WearScaledItem
 import org.bakasu.bakasu.ui.wear.component.WearSectionHeader
+import org.bakasu.bakasu.ui.wear.component.labelRes
 import org.bakasu.bakasu.ui.wear.component.rememberWearConfirmDialog
 import org.bakasu.bakasu.ui.wear.component.settings.WearSettingsJumpPageWidget
 import org.bakasu.bakasu.ui.wear.component.settings.WearSettingsSwitchWidget
@@ -110,6 +117,7 @@ internal fun WearModuleDetail(
     onUpdate: (InstalledModule) -> Unit,
     artwork: CatalogModule? = null,
     removalPending: Boolean = false,
+    onAddShortcut: (InstalledModule, ModuleShortcutType) -> Unit,
 ) {
     if (module == null) {
         WearList(onBack = onBack) { spec ->
@@ -121,6 +129,7 @@ internal fun WearModuleDetail(
         return
     }
 
+    val actions = ModuleActions(module, removalPending)
     val unknown = stringResource(R.string.unknown)
     val removeDialog = rememberWearConfirmDialog(
         title = stringResource(WearR.string.wear_uninstall_module),
@@ -147,7 +156,7 @@ internal fun WearModuleDetail(
                 stringResource(WearR.string.wear_enable_module),
                 module.enabled,
                 { onEnabledChange(module.dirId, it) },
-                enabled = !removalPending && !module.remove && !module.update,
+                enabled = actions.canToggle,
                 icon = Icons.Rounded.PowerSettingsNew,
                 secondaryLabel = stringResource(if (module.enabled) WearR.string.wear_enabled else WearR.string.wear_disabled),
             )
@@ -159,7 +168,9 @@ internal fun WearModuleDetail(
                     Icons.AutoMirrored.Rounded.Wysiwyg,
                     stringResource(WearR.string.wear_webui),
                     { onWebUi(module) },
-                    enabled = module.enabled && !module.remove,
+                    enabled = actions.canOpenWebUi,
+                    onLongClick = { onAddShortcut(module, ModuleShortcutType.WebUI) },
+                    onLongClickLabel = stringResource(R.string.module_shortcut_title),
                     secondaryText = stringResource(WearR.string.wear_webui_summary),
                     compact = true,
                 )
@@ -172,8 +183,10 @@ internal fun WearModuleDetail(
                     Icons.Rounded.PlayArrow,
                     stringResource(R.string.action),
                     { onExecute(module) },
-                    enabled = module.enabled && !module.remove,
+                    enabled = actions.canExecute,
                     secondaryText = stringResource(WearR.string.wear_action_summary),
+                    onLongClick = { onAddShortcut(module, ModuleShortcutType.Action) },
+                    onLongClickLabel = stringResource(R.string.module_shortcut_title),
                     compact = true,
                 )
             }
@@ -185,7 +198,7 @@ internal fun WearModuleDetail(
                     Icons.Rounded.Update,
                     stringResource(R.string.module_update),
                     { onUpdate(module) },
-                    enabled = !module.remove,
+                    enabled = actions.canUpdate,
                     secondaryText = stringResource(WearR.string.wear_update_to, update.version),
                     compact = true,
                 )
@@ -194,15 +207,15 @@ internal fun WearModuleDetail(
         item {
             WearActionButton(
                 spec,
-                if (module.remove) Icons.Rounded.Restore else Icons.Rounded.Delete,
-                stringResource(if (module.remove) WearR.string.wear_restore_module else R.string.uninstall),
-                if (module.remove) ({ onRemove(module.dirId, false) }) else removeDialog::show,
-                enabled = !removalPending,
+                if (actions.restoring) Icons.Rounded.Restore else Icons.Rounded.Delete,
+                stringResource(if (actions.restoring) WearR.string.wear_restore_module else R.string.uninstall),
+                if (actions.restoring) ({ onRemove(module.dirId, false) }) else removeDialog::show,
+                enabled = actions.canChangeRemoval,
                 isLoading = removalPending,
-                secondaryText = stringResource(if (module.remove) WearR.string.wear_restore_module_summary else WearR.string.wear_uninstall_summary),
+                secondaryText = stringResource(if (actions.restoring) WearR.string.wear_restore_module_summary else WearR.string.wear_uninstall_summary),
                 // Every part takes the error pair: left unset, the secondary label and icon would keep
                 // the filled button's onPrimary and follow the accent color.
-                colors = if (module.remove) {
+                colors = if (actions.restoring) {
                     ButtonDefaults.filledTonalButtonColors()
                 } else {
                     ButtonDefaults.buttonColors(
@@ -308,11 +321,7 @@ internal fun WearAppProfileModeRoute(
             },
             onChooseTemplate = { onOpen(WearRoute.AppProfileTemplateChoice(uid, packageName)) },
             onChooseCustom = {
-                val customProfile = if (profile.allowSu) {
-                    profile.copy(rootUseDefault = false, rootTemplate = null)
-                } else {
-                    profile.copy(nonRootUseDefault = false)
-                }
+                val customProfile = profile.withMode(AppProfileMode.CUSTOM)
                 val destination = if (profile.allowSu) WearRoute.AppProfileCustom(uid, packageName) else WearRoute.App(uid, packageName)
                 if (customProfile == profile) {
                     navigate(destination)
@@ -330,6 +339,7 @@ internal fun WearAppProfileTemplateChoiceRoute(
     uid: Int,
     packageName: String,
     onBack: () -> Unit,
+    onViewTemplate: (String) -> Unit,
     templateViewModel: TemplateViewModel,
     isPageLoading: Boolean,
     isManualRefreshing: Boolean,
@@ -381,6 +391,7 @@ internal fun WearAppProfileTemplateChoiceRoute(
             isLoading = templates.isLoading || isPageLoading,
             loadFailed = templates.loadFailed,
             onBack = onBack,
+            onViewTemplate = onViewTemplate,
             onOpenPanel = onOpenPanel,
             query = query,
             onEditSearch = onEditSearch,
@@ -388,17 +399,7 @@ internal fun WearAppProfileTemplateChoiceRoute(
             onChoose = { template: ProfileTemplate ->
                 viewModel.dispatch(
                     AppProfileUiAction.Save(
-                        profile.copy(
-                            rootUseDefault = false,
-                            rootTemplate = template.id,
-                            uid = template.uid,
-                            gid = template.gid,
-                            groups = template.groups,
-                            capabilities = template.capabilities,
-                            context = template.context,
-                            rules = template.rules.joinToString("\n"),
-                            namespace = template.namespace,
-                        ),
+                        profile.withTemplate(template),
                     ),
                 )
             },
@@ -498,12 +499,12 @@ internal fun WearAppDetail(
     }
 
     val viewModel = koinViewModel<AppProfileViewModel>(
-        key = "wear-app-${group.uid}-${group.primaryPackageName}",
-        parameters = { parametersOf(group.uid, group.primaryPackageName) },
+        key = "wear-app-${group.uid}-${group.profileKey}",
+        parameters = { parametersOf(group.uid, group.profileKey) },
     )
     val controls = koinViewModel<AppProfileViewModel>(
-        key = "wear-app-actions-${group.uid}-${group.primaryPackageName}",
-        parameters = { parametersOf(group.uid, group.primaryPackageName) },
+        key = "wear-app-actions-${group.uid}-${group.profileKey}",
+        parameters = { parametersOf(group.uid, group.profileKey) },
     )
     var controlError by remember { mutableStateOf<String?>(null) }
     val failed = stringResource(R.string.operation_failed)
@@ -625,18 +626,10 @@ internal fun WearAppDetail(
                 WearSettingsJumpPageWidget(
                     spec,
                     stringResource(WearR.string.wear_profile_mode),
-                    { onOpen(WearRoute.AppProfileMode(group.uid, group.primaryPackageName)) },
+                    { onOpen(WearRoute.AppProfileMode(group.uid, group.profileKey)) },
                     icon = Icons.Rounded.AccountCircle,
                     enabled = !isManager,
-                    description = stringResource(
-                        if (if (profile.allowSu) profile.rootUseDefault else profile.nonRootUseDefault) {
-                            R.string.profile_default
-                        } else if (profile.allowSu && profile.rootTemplate != null) {
-                            R.string.profile_template
-                        } else {
-                            R.string.profile_custom
-                        },
-                    ),
+                    description = stringResource(profile.profileMode().labelRes),
                 )
             }
             item(key = "umount-modules") {

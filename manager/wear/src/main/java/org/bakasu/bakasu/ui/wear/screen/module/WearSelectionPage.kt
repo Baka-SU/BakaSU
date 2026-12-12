@@ -35,6 +35,9 @@ import java.util.Locale
 import org.bakasu.bakasu.R
 import org.bakasu.bakasu.domain.model.availablePaletteStyles
 import org.bakasu.bakasu.domain.model.supportedAppLocales
+import org.bakasu.bakasu.ui.util.colorSpecLabel
+import org.bakasu.bakasu.ui.util.paletteLabel
+import org.bakasu.bakasu.ui.util.settingTag
 import org.bakasu.bakasu.ui.viewmodel.SettingsUiAction
 import org.bakasu.bakasu.ui.viewmodel.SettingsUiState
 import org.bakasu.bakasu.ui.viewmodel.WearPreference
@@ -175,12 +178,11 @@ internal fun recommendedWearLanguages(system: List<Locale>): List<Locale> = syst
 @Composable
 internal fun WearLanguagePage(selected: Locale?, system: List<Locale>, onBack: () -> Unit, onChoose: (String) -> Unit) {
     val recommended = recommendedWearLanguages(system)
-    fun Locale.choice() = settingTag() to getDisplayName(this)
     val groups = listOf(
-        stringResource(WearR.string.wear_recommended_languages) to (listOf("system" to stringResource(R.string.language_system_default)) + recommended.map { it.choice() }),
-        stringResource(WearR.string.wear_other_languages) to (supportedAppLocales - recommended.toSet()).map { it.choice() }.sortedBy { it.second },
+        stringResource(WearR.string.wear_recommended_languages) to (listOf(Locale.ROOT.settingTag() to stringResource(R.string.language_system_default)) + recommended.map { it.settingTag() to it.getDisplayName(it) }),
+        stringResource(WearR.string.wear_other_languages) to (supportedAppLocales - recommended.toSet()).map { it.settingTag() to it.getDisplayName(it) }.sortedBy { it.second },
     )
-    val selectedTag = selected?.let { recommendedWearLanguages(listOf(it)).firstOrNull() ?: it }?.settingTag() ?: "system"
+    val selectedTag = selected?.let { recommendedWearLanguages(listOf(it)).firstOrNull() ?: it }?.settingTag() ?: Locale.ROOT.settingTag()
     WearList(onBack = onBack) { spec ->
         item { WearPageHeader(spec, stringResource(R.string.settings_language)) }
         groups.forEach { (heading, choices) ->
@@ -238,8 +240,6 @@ internal fun timeDisplayLabel(mode: String) = stringResource(
 )
 
 /** The language tag stored in app_locale, shared with the phone. */
-private fun Locale.settingTag() = if (country.isEmpty()) language else "${language}_$country"
-
 @Composable
 internal fun pickerModeLabel(mode: String) = stringResource(
     when (mode) {
@@ -273,29 +273,6 @@ internal fun suCompatModeLabel(mode: Int) = stringResource(
         1 -> R.string.settings_mode_disable_until_reboot
         2 -> R.string.settings_mode_disable_always
         else -> R.string.settings_mode_default
-    },
-)
-
-@Composable
-internal fun paletteLabel(style: PaletteStyle) = stringResource(
-    when (style) {
-        PaletteStyle.TonalSpot -> WearR.string.wear_palette_tonal_spot
-        PaletteStyle.Neutral -> WearR.string.wear_palette_neutral
-        PaletteStyle.Vibrant -> WearR.string.wear_palette_vibrant
-        PaletteStyle.Expressive -> WearR.string.wear_palette_expressive
-        PaletteStyle.Rainbow -> WearR.string.wear_palette_rainbow
-        PaletteStyle.FruitSalad -> WearR.string.wear_palette_fruit_salad
-        PaletteStyle.Monochrome -> WearR.string.wear_palette_monochrome
-        PaletteStyle.Fidelity -> WearR.string.wear_palette_fidelity
-        PaletteStyle.Content -> WearR.string.wear_palette_content
-    },
-)
-
-@Composable
-internal fun colorSpecLabel(spec: ColorSpec.SpecVersion) = stringResource(
-    when (spec) {
-        ColorSpec.SpecVersion.SPEC_2021 -> WearR.string.wear_color_spec_2021
-        ColorSpec.SpecVersion.SPEC_2025 -> WearR.string.wear_color_spec_2025
     },
 )
 

@@ -28,6 +28,7 @@ import org.bakasu.bakasu.BuildConfig
 import org.bakasu.bakasu.R
 import org.bakasu.bakasu.ui.component.PackageIcon
 import org.bakasu.bakasu.ui.component.rememberCustomDialog
+import org.bakasu.bakasu.ui.util.appVersionLabel
 import org.bakasu.bakasu.ui.wear.component.WearChip
 import org.bakasu.bakasu.ui.wear.component.WearChipEmphasis
 import org.bakasu.bakasu.ui.wear.component.WearDialogIcon
@@ -46,7 +47,8 @@ import org.bakasu.bakasu.wear.R as WearR
 @Composable
 internal fun WearAboutDetail(onBack: () -> Unit, onOpenLink: (String) -> Unit, onLicenses: () -> Unit) {
     val context = LocalContext.current
-    val projectUrl = stringResource(WearR.string.wear_project_url)
+    val projectUrl = stringResource(R.string.project_url)
+    val telegramUrl = stringResource(R.string.telegram_group_url)
     val supportUrl = stringResource(R.string.home_support_url)
     val learnUrl = stringResource(R.string.home_learn_kernelsu_url)
     val copyright = rememberCustomDialog { dismiss ->
@@ -86,7 +88,7 @@ internal fun WearAboutDetail(onBack: () -> Unit, onOpenLink: (String) -> Unit, o
                         textAlign = TextAlign.Center,
                     )
                     Text(
-                        wearAppVersion(),
+                        appVersionLabel(),
                         style = MaterialTheme.typography.titleSmall,
                         color = MaterialTheme.colorScheme.secondary,
                         textAlign = TextAlign.Center,
@@ -125,7 +127,7 @@ internal fun WearAboutDetail(onBack: () -> Unit, onOpenLink: (String) -> Unit, o
                 stringResource(R.string.join_telegram_group),
                 secondaryLabel = stringResource(R.string.join_telegram_group_detail),
                 icon = Icons.Rounded.Group,
-                onClick = { onOpenLink("https://t.me/BakaSU") },
+                onClick = { onOpenLink(telegramUrl) },
             )
         }
         item {
@@ -158,10 +160,3 @@ internal fun WearAboutDetail(onBack: () -> Unit, onOpenLink: (String) -> Unit, o
         }
     }
 }
-
-@Composable
-internal fun wearAppVersion(): String = stringResource(
-    WearR.string.wear_app_version,
-    BuildConfig.VERSION_NAME.let { if (it.matches(Regex("[0-9a-fA-F]{40}"))) it.take(7) else it },
-    BuildConfig.VERSION_CODE,
-)

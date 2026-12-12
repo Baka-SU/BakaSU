@@ -58,6 +58,7 @@ fun TransformingLazyColumnItemScope.WearChip(
     headlineBadges: List<String> = emptyList(),
     secondaryLabelStyle: TextStyle? = null,
     marqueeHeadline: Boolean = false,
+    marqueeSecondaryLabel: Boolean = false,
     onClick: (() -> Unit)? = null,
 ) {
     val labelLines = if (secondaryLabel != null) {
@@ -122,13 +123,12 @@ fun TransformingLazyColumnItemScope.WearChip(
             Column(Modifier.weight(1f)) {
                 WearChipHeadline(label, labelLines, centered, headlineBadges, content, MaterialTheme.typography.labelMedium, marqueeHeadline = marqueeHeadline)
                 if (secondaryLabel != null) {
-                    Text(
-                        secondaryLabel,
-                        color = secondaryContent,
-                        style = secondaryLabelStyle ?: MaterialTheme.typography.labelSmall,
-                        maxLines = 3,
-                        overflow = TextOverflow.Ellipsis,
-                    )
+                    val style = secondaryLabelStyle ?: MaterialTheme.typography.labelSmall
+                    if (marqueeSecondaryLabel) {
+                        WearAutoMarqueeText(secondaryLabel, color = secondaryContent, style = style, maxLines = 2)
+                    } else {
+                        Text(secondaryLabel, color = secondaryContent, style = style, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                    }
                 }
             }
         }

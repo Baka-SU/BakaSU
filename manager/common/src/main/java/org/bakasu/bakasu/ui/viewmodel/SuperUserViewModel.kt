@@ -53,7 +53,25 @@ data class SuperUserUiState(
     val managerUids: Set<Int> = emptySet(),
     val isRefreshing: Boolean = true,
     val loadFailure: SuperUserLoadFailure? = null,
-)
+) {
+    val listFailure: SuperUserLoadFailure?
+        get() = when (listState) {
+            SuperUserListState.FAILED -> loadFailure
+            SuperUserListState.EMPTY -> SuperUserLoadFailure.PACKAGE_LOAD_FAILED
+            else -> null
+        }
+
+    val listState: SuperUserListState
+        get() = when {
+            appGroupList.isNotEmpty() -> SuperUserListState.CONTENT
+            isRefreshing -> SuperUserListState.LOADING
+            loadFailure != null -> SuperUserListState.FAILED
+            search.isNotEmpty() -> SuperUserListState.NO_MATCHES
+            else -> SuperUserListState.EMPTY
+        }
+}
+
+enum class SuperUserListState { LOADING, FAILED, EMPTY, NO_MATCHES, CONTENT }
 
 sealed interface SuperUserUiAction {
     data object LoadInitialData : SuperUserUiAction

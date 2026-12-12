@@ -1,9 +1,7 @@
 package org.bakasu.bakasu.ui.wear
 
-import android.app.Activity
 import android.content.Context
 import android.content.Intent
-import android.net.Uri
 import android.os.Bundle
 import android.view.View
 import androidx.activity.ComponentActivity
@@ -22,6 +20,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -46,12 +45,12 @@ import org.bakasu.bakasu.ui.wear.component.WearBackground
 import org.bakasu.bakasu.ui.wear.component.WearDialogIcon
 import org.bakasu.bakasu.ui.wear.component.WearDialogVerticalArrangement
 import org.bakasu.bakasu.ui.wear.component.WearLoadingIndicator
-import org.bakasu.bakasu.ui.wear.component.WearSubNavigation
 import org.bakasu.bakasu.ui.wear.component.WearSwipeToDismissBox
-import org.bakasu.bakasu.ui.wear.component.WearTextInputPage
 import org.bakasu.bakasu.ui.wear.component.WearViewportWebView
 import org.bakasu.bakasu.ui.wear.component.WearWatchOpenFailureDialog
 import org.bakasu.bakasu.ui.wear.component.WearWebView
+import org.bakasu.bakasu.ui.wear.component.rememberWearTransformationSpec
+import org.bakasu.bakasu.ui.wear.component.settings.WearSettingsTextFieldWidget
 import org.bakasu.bakasu.ui.wear.component.wearDialogContentPadding
 import org.bakasu.bakasu.ui.webui.HandleConfigurationChanges
 import org.bakasu.bakasu.ui.webui.HandleWebViewLifecycle
@@ -59,7 +58,6 @@ import org.bakasu.bakasu.ui.webui.MonetColorsProvider
 import org.bakasu.bakasu.ui.webui.WebUIEvent
 import org.bakasu.bakasu.ui.webui.WebUIState
 import org.bakasu.bakasu.ui.webui.prepareWebView
-import org.bakasu.bakasu.wear.R as WearR
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -173,23 +171,11 @@ private fun WearWebUIContent(activity: ComponentActivity, onFinish: () -> Unit) 
 internal fun WearWebUIScreen(state: WebUIState, onFinish: () -> Unit) {
     var webBack by remember { mutableStateOf<(() -> Unit)?>(null) }
     val back: () -> Unit = { webBack?.invoke() ?: onFinish() }
-    val navigator = rememberWearNavigator(
-        onExit = back,
-        onLeave = { if (it is WearRoute.WebPrompt) state.onPromptResult(null) },
-        initialRoute = WearRoute.WebUI,
-    )
     val event = state.uiEvent
-    LaunchedEffect(event) {
-        if (event is WebUIEvent.ShowPrompt) {
-            navigator.open(WearRoute.WebPrompt(event.message, event.defaultValue))
-        } else if (navigator.top is WearRoute.WebPrompt) {
-            navigator.back()
-        }
-    }
-    BackHandler(navigator.backStack.size == 1) { back() }
+    val prompting = event is WebUIEvent.ShowPrompt
+    BackHandler(!prompting) { back() }
     AppScaffold(timeText = {}, containerColor = Color.Transparent) {
-        // Web history and Activity exit own Back; native prompts keep their navigation.
-        WearSwipeToDismissBox(onDismissed = back, userSwipeEnabled = navigator.backStack.size == 1) { background ->
+        WearSwipeToDismissBox(onDismissed = back, userSwipeEnabled = !prompting) { background ->
             if (!background) {
                 Box(Modifier.fillMaxSize()) {
                     when (event) {
@@ -198,20 +184,11 @@ internal fun WearWebUIScreen(state: WebUIState, onFinish: () -> Unit) {
                         WebUIEvent.Loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { WearLoadingIndicator() }
 
                         else -> {
-                            // The WebView stays attached while Navigation 3 displays a prompt above it.
-                            WearModuleWebView(state, onFinish, { webBack = it }, enabled = navigator.top == WearRoute.WebUI && state.pageLoaded)
+                            WearModuleWebView(state, onFinish, { webBack = it }, enabled = !prompting && state.pageLoaded)
                             if (!state.pageLoaded) {
                                 WearBackground {
                                     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { WearLoadingIndicator() }
                                 }
-                            }
-                        }
-                    }
-                    WearSubNavigation(navigator, transparentRoot = true) { route ->
-                        if (route is WearRoute.WebPrompt) {
-                            WearTextInputPage(route.message, route.defaultValue) {
-                                state.onPromptResult(it)
-                                if (navigator.top == route) navigator.back()
                             }
                         }
                     }
@@ -243,14 +220,7 @@ private fun WearModuleWebView(state: WebUIState, onFinish: () -> Unit, onBackCha
 @Composable
 private fun HandleWearWebUIEvent(state: WebUIState) {
     val fileLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-        val data = result.data
-        val uris: Array<Uri>? = if (result.resultCode != Activity.RESULT_OK || data == null) {
-            null
-        } else {
-            data.clipData?.let { clip -> Array(clip.itemCount) { clip.getItemAt(it).uri } }
-                ?: data.data?.let { arrayOf(it) }
-        }
-        state.onFileChooserResult(uris)
+        state.handleFileChooserResult(result)
     }
     val event = state.uiEvent
     if (event is WebUIEvent.ShowFileChooser) {
@@ -259,25 +229,41 @@ private fun HandleWearWebUIEvent(state: WebUIState) {
         }
         return
     }
-    if (event !is WebUIEvent.ShowAlert && event !is WebUIEvent.ShowConfirm) return
     val message = when (event) {
         is WebUIEvent.ShowAlert -> event.message
         is WebUIEvent.ShowConfirm -> event.message
+        is WebUIEvent.ShowPrompt -> event.message
+        else -> return
     }
+    val prompt = event as? WebUIEvent.ShowPrompt
+    var input by rememberSaveable(event) { mutableStateOf(prompt?.defaultValue.orEmpty()) }
     val title = stringResource(R.string.module_webui_alert, state.moduleName)
     val dialog = rememberCustomDialog { dismiss ->
         fun respond(confirmed: Boolean) {
-            if (event is WebUIEvent.ShowAlert) state.onAlertResult() else state.onConfirmResult(confirmed)
+            when {
+                prompt != null -> state.onPromptResult(if (confirmed) input else null)
+                event is WebUIEvent.ShowAlert -> state.onAlertResult()
+                else -> state.onConfirmResult(confirmed)
+            }
             dismiss()
         }
+        val spec = rememberWearTransformationSpec()
         AlertDialog(
+            transformationSpec = spec,
             verticalArrangement = WearDialogVerticalArrangement,
             contentPadding = wearDialogContentPadding(),
             visible = true,
             onDismissRequest = { respond(false) },
             icon = { WearDialogIcon(Icons.Rounded.Info) },
             title = { Text(title) },
-            text = { Text(message) },
+            text = if (prompt == null) ({ Text(message) }) else null,
+            content = {
+                if (prompt != null) {
+                    item {
+                        WearSettingsTextFieldWidget(spec, message, input, { input = it })
+                    }
+                }
+            },
             confirmButton = { AlertDialogDefaults.ConfirmButton(onClick = { respond(true) }) },
             dismissButton = { AlertDialogDefaults.DismissButton(onClick = { respond(false) }) },
         )

@@ -16,9 +16,7 @@
     <string name="wear_no_logs">No SU log entries</string>
     <string name="wear_refresh">Refresh</string>
     <string name="wear_module_file_unreadable">Cannot read the selected module ZIP</string>
-    <string name="wear_project_url" translatable="false">https://github.com/Baka-SU/BakaSU</string>
     <string name="wear_project_license" translatable="false">GPL-3.0</string>
-    <string name="wear_app_version" translatable="false">%1$s (%2$d)</string>
     <string name="wear_loading">Loading</string>
     <string name="wear_details">Details</string>
     <string name="wear_enable_module">Enable module</string>
@@ -72,17 +70,6 @@
     <string name="wear_filter_sort">Filter and sort</string>
     <string name="wear_sort">Sort</string>
     <string name="wear_susfs_backup_file_name" translatable="false">susfs_backup.json</string>
-    <string name="wear_palette_tonal_spot">Tonal Spot</string>
-    <string name="wear_palette_neutral">Neutral</string>
-    <string name="wear_palette_vibrant">Vibrant</string>
-    <string name="wear_palette_expressive">Expressive</string>
-    <string name="wear_palette_rainbow">Rainbow</string>
-    <string name="wear_palette_fruit_salad">Fruit Salad</string>
-    <string name="wear_palette_monochrome">Monochrome</string>
-    <string name="wear_palette_fidelity">Fidelity</string>
-    <string name="wear_palette_content">Content</string>
-    <string name="wear_color_spec_2021">Spec 2021</string>
-    <string name="wear_color_spec_2025">Spec 2025</string>
     <string name="wear_module_information">Module information</string>
     <string name="wear_module_operations">Module actions</string>
     <string name="wear_description">Description</string>
@@ -211,7 +198,6 @@
     <string name="wear_download_remove_message">Cancel this transfer and remove its task? Completed ZIP files will be kept.</string>
     <string name="wear_download_clear_all">Clear all</string>
     <string name="wear_download_clear_message">Cancel and remove all module download tasks? Completed ZIP files will be kept.</string>
-    <string name="wear_download_url_blocked">Download URL blocked</string>
     <string name="wear_download_record_missing">This download record is no longer available.</string>
     <string name="wear_download_file">File</string>
     <string name="wear_download_started">Started</string>
@@ -238,10 +224,6 @@
     <string name="wear_susfs_batch_effect">%1$s\nSuccessful entries were applied and saved.</string>
     <string name="wear_susfs_batch_incomplete">%1$s\nSuccessful entries were applied and saved. Incomplete entries may have changed kernel state.</string>
     <string name="wear_susfs_apply_save">Apply and save</string>
-    <string name="wear_susfs_path_required">%1$s: enter at least one absolute path.</string>
-    <string name="wear_susfs_path_absolute">%1$s: every path must start with /.</string>
-    <string name="wear_susfs_redirect_count">%1$s: enter exactly one path for a redirect.</string>
-    <string name="wear_susfs_number_invalid">%1$s: enter a signed 64-bit integer (−9223372036854775808 to 9223372036854775807), or leave blank for the default.</string>
     <string name="wear_susfs_logging_summary">Kernel logs for troubleshooting</string>
     <string name="wear_susfs_avc_summary">Hide the su context in AVC logs</string>
     <string name="wear_susfs_mounts_summary">Hide mounts; overrides manager unmount settings</string>
@@ -252,10 +234,10 @@
     <string name="wear_susfs_map_warning_title">Map hiding limitations</string>
     <string name="wear_susfs_capability_missing">The kernel did not report %1$s. Saving is disabled.</string>
     <string name="wear_susfs_capability_unknown">Cannot confirm kernel capability %1$s from the reported features. Saving is disabled.</string>
-    <string name="wear_susfs_nlink_invalid">%1$s must be an unsigned 32-bit integer (0–4294967295), or left empty for the default.</string>
     <string name="wear_susfs_uid_unavailable">Unavailable in the current app list</string>
     <string name="wear_susfs_uid_load_failed_reason">Failed to load the app list. Please try again.</string>
 
     <string name="wear_susfs_empty_entries_hint">Pull for actions</string>
     <string name="wear_managed_by">Managed by %1$s</string>
+    <string name="wear_template_name_empty">Template name cannot be empty</string>
 </resources>

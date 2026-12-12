@@ -60,17 +60,6 @@
     <string name="wear_uninstall_message">模块将在重启后移除。</string>
     <string name="wear_metamodule_uninstall_message">这会影响所有模块，元模块提供的功能（如挂载）将不再工作。</string>
     <string name="wear_settings_selinux_hide_summary">阻止应用检测</string>
-    <string name="wear_palette_tonal_spot">Tonal Spot</string>
-    <string name="wear_palette_neutral">Neutral</string>
-    <string name="wear_palette_vibrant">Vibrant</string>
-    <string name="wear_palette_expressive">Expressive</string>
-    <string name="wear_palette_rainbow">Rainbow</string>
-    <string name="wear_palette_fruit_salad">Fruit Salad</string>
-    <string name="wear_palette_monochrome">Monochrome</string>
-    <string name="wear_palette_fidelity">Fidelity</string>
-    <string name="wear_palette_content">Content</string>
-    <string name="wear_color_spec_2021">Spec 2021</string>
-    <string name="wear_color_spec_2025">Spec 2025</string>
     <string name="wear_module_information">模块信息</string>
     <string name="wear_module_operations">模块操作</string>
     <string name="wear_description">描述</string>
@@ -201,7 +190,6 @@
     <string name="wear_download_remove_message">取消此下载并移除任务？已完成的 ZIP 文件将保留。</string>
     <string name="wear_download_clear_all">全部清除</string>
     <string name="wear_download_clear_message">取消并移除所有模块下载任务？已完成的 ZIP 文件将保留。</string>
-    <string name="wear_download_url_blocked">下载地址被阻止</string>
     <string name="wear_download_record_missing">下载记录已丢失。</string>
     <string name="wear_download_file">文件</string>
     <string name="wear_download_started">开始时间</string>
@@ -228,10 +216,6 @@
     <string name="wear_susfs_batch_effect">%1$s\n成功条目已应用并保存。</string>
     <string name="wear_susfs_batch_incomplete">%1$s\n成功条目已应用并保存；未完成条目的内核状态可能已改变。</string>
     <string name="wear_susfs_apply_save">应用并保存</string>
-    <string name="wear_susfs_path_required">%1$s：请输入至少一个绝对路径。</string>
-    <string name="wear_susfs_path_absolute">%1$s：每个路径都必须以 / 开头。</string>
-    <string name="wear_susfs_redirect_count">%1$s：重定向只能填写一个路径。</string>
-    <string name="wear_susfs_number_invalid">%1$s：请输入 64 位有符号整数（−9223372036854775808 至 9223372036854775807），留空则使用默认值。</string>
     <string name="wear_susfs_logging_summary">记录内核日志，供排查问题</string>
     <string name="wear_susfs_avc_summary">隐藏 AVC 日志中的 su 上下文</string>
     <string name="wear_susfs_mounts_summary">隐藏挂载；会忽略管理器的卸载设置</string>
@@ -242,10 +226,10 @@
     <string name="wear_susfs_map_warning_title">隐藏映射限制</string>
     <string name="wear_susfs_capability_missing">内核未报告 %1$s，无法保存此项。</string>
     <string name="wear_susfs_capability_unknown">无法从支持功能中确认内核能力 %1$s，无法保存此项。</string>
-    <string name="wear_susfs_nlink_invalid">%1$s 须为 0–4294967295 的无符号 32 位整数，留空使用默认值。</string>
     <string name="wear_susfs_uid_unavailable">当前应用列表中不可用</string>
     <string name="wear_susfs_uid_load_failed_reason">应用列表加载失败，请重试。</string>
 
     <string name="wear_susfs_empty_entries_hint">下拉打开操作</string>
     <string name="wear_managed_by">由 %1$s 管理</string>
+    <string name="wear_template_name_empty">模板名字不能为空</string>
 </resources>

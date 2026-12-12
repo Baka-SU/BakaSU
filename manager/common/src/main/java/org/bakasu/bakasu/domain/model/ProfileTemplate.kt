@@ -18,6 +18,11 @@ data class ProfileTemplate(
     val context: String = Natives.KERNEL_SU_DOMAIN,
     val rules: List<String> = emptyList(),
     val flags: List<Int> = listOf(RootProfileFlag.NO_NEW_PRIVS.ordinal),
+    val hasUid: Boolean = true,
+    val hasGid: Boolean = true,
+    val hasNamespace: Boolean = true,
+    val hasContext: Boolean = true,
+    val hasFlags: Boolean = true,
 )
 
 sealed interface ProfileTemplateFailure {
@@ -29,3 +34,5 @@ sealed interface ProfileTemplateFailure {
 }
 
 class ProfileTemplateException(val reason: ProfileTemplateFailure) : Exception()
+
+fun isValidTemplateId(id: String) = Regex("""^([A-Za-z][A-Za-z\d_]*\.)*[A-Za-z][A-Za-z\d_]*$""").matches(id)

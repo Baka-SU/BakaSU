@@ -3,7 +3,6 @@ package org.bakasu.bakasu.ui.wear.screen.main
 import android.os.Build
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Adb
-import androidx.compose.material.icons.rounded.Apps
 import androidx.compose.material.icons.rounded.Article
 import androidx.compose.material.icons.rounded.AspectRatio
 import androidx.compose.material.icons.rounded.BugReport
@@ -40,6 +39,10 @@ import androidx.wear.compose.foundation.lazy.TransformingLazyColumnState
 import androidx.wear.compose.foundation.lazy.rememberTransformingLazyColumnState
 import org.bakasu.bakasu.R
 import org.bakasu.bakasu.domain.model.KernelStatus
+import org.bakasu.bakasu.domain.model.ManagerDevice
+import org.bakasu.bakasu.ui.util.SettingPresentation
+import org.bakasu.bakasu.ui.util.SettingsPresentation
+import org.bakasu.bakasu.ui.util.appVersionLabel
 import org.bakasu.bakasu.ui.viewmodel.SettingsUiAction
 import org.bakasu.bakasu.ui.viewmodel.SettingsUiState
 import org.bakasu.bakasu.ui.viewmodel.WearPreferences
@@ -57,7 +60,6 @@ import org.bakasu.bakasu.ui.wear.component.wearGroupGap
 import org.bakasu.bakasu.ui.wear.screen.module.linkModeLabel
 import org.bakasu.bakasu.ui.wear.screen.module.pickerModeLabel
 import org.bakasu.bakasu.ui.wear.screen.module.suCompatModeLabel
-import org.bakasu.bakasu.ui.wear.screen.settings.wearAppVersion
 import org.bakasu.bakasu.wear.R as WearR
 
 /**
@@ -86,11 +88,8 @@ private enum class SettingsSection(val title: Int) {
 
 private data class SettingsToggle(
     val section: SettingsSection,
-    val label: Int,
-    val summary: Int?,
-    val checked: Boolean,
-    val action: SettingsUiAction,
-    val enabled: Boolean = true,
+    val setting: SettingPresentation<Boolean>,
+    val icon: ImageVector,
 )
 
 private data class SettingsPageLink(
@@ -100,22 +99,6 @@ private data class SettingsPageLink(
     val summary: String? = null,
     val enabled: Boolean = true,
 )
-
-private fun settingsToggleIcon(label: Int): ImageVector = when (label) {
-    R.string.settings_check_manager_update -> Icons.Rounded.Update
-    R.string.settings_check_beta_update -> Icons.Rounded.Science
-    R.string.settings_check_module_update -> Icons.Rounded.Extension
-    R.string.settings_soft_reboot -> Icons.Rounded.RestartAlt
-    R.string.icon_switch_title -> Icons.Rounded.Apps
-    R.string.settings_kernel_umount -> Icons.Rounded.DoNotDisturbOn
-    R.string.settings_umount_modules_default -> Icons.Rounded.FolderDelete
-    R.string.settings_sulog -> Icons.Rounded.Article
-    R.string.settings_selinux_hide -> Icons.Rounded.Policy
-    R.string.settings_adb_root -> Icons.Rounded.Adb
-    R.string.settings_shell_su_adb_only -> Icons.Rounded.VerifiedUser
-    R.string.settings_auto_jailbreak -> Icons.Rounded.ElectricalServices
-    else -> Icons.Rounded.Settings
-}
 
 private fun settingsCategoryIcon(category: WearSettingsCategory): ImageVector = when (category) {
     WearSettingsCategory.General -> Icons.Rounded.Settings
@@ -169,18 +152,7 @@ internal fun WearSettingsPage(
 ) {
     val pickerSummary = pickerModeLabel(preferences.picker)
     val linkSummary = linkModeLabel(preferences.link)
-    val suCompatSummary = listOf(
-        suCompatModeLabel(state.suCompatMode),
-        stringResource(
-            when (state.suStatus) {
-                "unsupported" -> R.string.feature_status_unsupported_summary
-                "managed" -> R.string.feature_status_managed_summary
-                "forced" -> R.string.feature_status_forced_summary
-                else -> R.string.settings_sucompat_summary
-            },
-        ),
-    ).joinToString(" · ")
-    val version = wearAppVersion()
+    val version = appVersionLabel()
     WearList(onBack = onBack, listState = listState, backToTop = backToTop) { spec ->
         item { WearPageHeader(spec, stringResource(settingsCategoryTitle(category))) }
         if (category == null) {
@@ -218,124 +190,27 @@ internal fun WearSettingsPage(
                 )
             }
         } else {
-            val toggles = buildList {
-                if (category == WearSettingsCategory.General) {
-                    add(
-                        SettingsToggle(
-                            SettingsSection.Updates,
-                            R.string.settings_check_manager_update,
-                            R.string.settings_check_manager_update_summary,
-                            state.checkManagerUpdate,
-                            SettingsUiAction.SetManagerUpdateCheck(!state.checkManagerUpdate),
-                        ),
-                    )
-                    if (state.checkManagerUpdate) {
-                        add(
-                            SettingsToggle(
-                                SettingsSection.Updates,
-                                R.string.settings_check_beta_update,
-                                R.string.settings_check_beta_update_summary,
-                                state.checkBetaUpdate,
-                                SettingsUiAction.SetBetaUpdateCheck(!state.checkBetaUpdate),
-                            ),
-                        )
-                    }
-                    add(
-                        SettingsToggle(
-                            SettingsSection.Updates,
-                            R.string.settings_check_module_update,
-                            R.string.settings_check_module_update_summary,
-                            state.checkModuleUpdate,
-                            SettingsUiAction.SetModuleUpdateCheck(!state.checkModuleUpdate),
-                        ),
-                    )
-                }
-                if (category == WearSettingsCategory.Security && status.isFullFeatured) {
-                    add(
-                        SettingsToggle(
-                            SettingsSection.PrivilegesStartup,
-                            R.string.settings_soft_reboot,
-                            R.string.settings_soft_reboot_summary,
-                            status.isLateLoadMode || state.useSoftReboot,
-                            SettingsUiAction.SetUseSoftReboot(!state.useSoftReboot),
-                        ),
-                    )
-                    if (Build.VERSION.SDK_INT > Build.VERSION_CODES.Q) {
-                        add(
-                            SettingsToggle(
-                                SettingsSection.PrivilegesStartup,
-                                R.string.settings_adb_root,
-                                R.string.settings_adb_root_summary,
-                                state.isAdbRootEnabled,
-                                SettingsUiAction.SetAdbRoot(!state.isAdbRootEnabled),
-                            ),
-                        )
-                    }
-                    add(
-                        SettingsToggle(
-                            SettingsSection.PrivilegesStartup,
-                            R.string.settings_shell_su_adb_only,
-                            when (state.shellSuAdbOnlyStatus) {
-                                "unsupported" -> R.string.feature_status_unsupported_summary
-                                "managed" -> R.string.feature_status_managed_summary
-                                "forced" -> R.string.feature_status_forced_summary
-                                else -> R.string.settings_shell_su_adb_only_summary
-                            },
-                            state.isShellSuAdbOnlyEnabled,
-                            SettingsUiAction.SetShellSuAdbOnly(!state.isShellSuAdbOnlyEnabled),
-                            enabled = state.shellSuAdbOnlyStatus == "supported",
-                        ),
-                    )
-                    add(
-                        SettingsToggle(
-                            SettingsSection.MountIsolation,
-                            R.string.settings_kernel_umount,
-                            R.string.settings_kernel_umount_summary,
-                            state.isKernelUmountEnabled,
-                            SettingsUiAction.SetKernelUmount(!state.isKernelUmountEnabled),
-                        ),
-                    )
-                    add(
-                        SettingsToggle(
-                            SettingsSection.MountIsolation,
-                            R.string.settings_umount_modules_default,
-                            R.string.settings_umount_modules_default_summary,
-                            state.defaultUmountModules,
-                            SettingsUiAction.SetDefaultUmountModules(!state.defaultUmountModules),
-                        ),
-                    )
-                    add(
-                        SettingsToggle(
-                            SettingsSection.LoggingPrivacy,
-                            R.string.settings_sulog,
-                            R.string.settings_sulog_summary,
-                            state.isSuLogEnabled,
-                            SettingsUiAction.SetSuLog(!state.isSuLogEnabled),
-                        ),
-                    )
-                    add(
-                        SettingsToggle(
-                            SettingsSection.LoggingPrivacy,
-                            R.string.settings_selinux_hide,
-                            R.string.settings_selinux_hide_summary,
-                            state.isSelinuxHideEnabled,
-                            SettingsUiAction.SetSelinuxHide(!state.isSelinuxHideEnabled),
-                        ),
-                    )
-                }
-                if (category == WearSettingsCategory.Advanced && status.isFullFeatured) {
-                    if (status.isLateLoadMode) {
-                        add(
-                            SettingsToggle(
-                                SettingsSection.PrivilegesStartup,
-                                R.string.settings_auto_jailbreak,
-                                R.string.settings_auto_jailbreak_summary,
-                                state.autoJailbreakEnabled,
-                                SettingsUiAction.SetAutoJailbreak(!state.autoJailbreakEnabled),
-                            ),
-                        )
-                    }
-                }
+            val settings = SettingsPresentation(state, status, ManagerDevice.WEAR, Build.VERSION.SDK_INT)
+            val toggles = when (category) {
+                WearSettingsCategory.General -> listOf(
+                    SettingsToggle(SettingsSection.Updates, settings.managerUpdate, Icons.Rounded.Update),
+                    SettingsToggle(SettingsSection.Updates, settings.betaUpdate, Icons.Rounded.Science),
+                    SettingsToggle(SettingsSection.Updates, settings.moduleUpdate, Icons.Rounded.Extension),
+                )
+
+                WearSettingsCategory.Security -> listOf(
+                    SettingsToggle(SettingsSection.PrivilegesStartup, settings.softReboot, Icons.Rounded.RestartAlt),
+                    SettingsToggle(SettingsSection.PrivilegesStartup, settings.adbRoot, Icons.Rounded.Adb),
+                    SettingsToggle(SettingsSection.PrivilegesStartup, settings.shellSuAdbOnly, Icons.Rounded.VerifiedUser),
+                    SettingsToggle(SettingsSection.MountIsolation, settings.kernelUmount, Icons.Rounded.DoNotDisturbOn),
+                    SettingsToggle(SettingsSection.MountIsolation, settings.defaultUmountModules, Icons.Rounded.FolderDelete),
+                    SettingsToggle(SettingsSection.LoggingPrivacy, settings.suLog, Icons.Rounded.Article),
+                    SettingsToggle(SettingsSection.LoggingPrivacy, settings.selinuxHide, Icons.Rounded.Policy),
+                )
+
+                WearSettingsCategory.Advanced -> listOf(
+                    SettingsToggle(SettingsSection.PrivilegesStartup, settings.autoJailbreak, Icons.Rounded.ElectricalServices),
+                )
             }
             val pages = buildList {
                 if (category == WearSettingsCategory.General) {
@@ -356,16 +231,17 @@ internal fun WearSettingsPage(
                         ),
                     )
                 }
-                if (category == WearSettingsCategory.Security && status.isFullFeatured) {
+                if (category == WearSettingsCategory.Security && settings.suCompat.visible) {
                     add(
                         SettingsPageLink(
                             SettingsSection.AccessProfiles,
-                            R.string.settings_sucompat,
+                            settings.suCompat.title,
                             WearRoute.Selection(WearSelection.SuCompat),
-                            suCompatSummary,
-                            enabled = state.suStatus == "supported",
+                            enabled = settings.suCompat.enabled,
                         ),
                     )
+                }
+                if (category == WearSettingsCategory.Security && status.isFullFeatured) {
                     add(SettingsPageLink(SettingsSection.AccessProfiles, R.string.settings_profile_template, WearRoute.Templates))
                 }
                 if (category == WearSettingsCategory.Advanced) {
@@ -373,45 +249,28 @@ internal fun WearSettingsPage(
                     add(SettingsPageLink(SettingsSection.Diagnostics, R.string.send_log, WearRoute.Bugreport))
                     if (status.isFullFeatured) {
                         add(SettingsPageLink(SettingsSection.ManagerMounts, R.string.dynamic_manager_title, WearRoute.DynamicManager))
-                        if (state.isKernelUmountEnabled) add(SettingsPageLink(SettingsSection.ManagerMounts, R.string.umount_path_manager, WearRoute.Umount))
+                        if (settings.kernelUmount.value) add(SettingsPageLink(SettingsSection.ManagerMounts, R.string.umount_path_manager, WearRoute.Umount))
                     }
                     if (status.isFullFeatured && status.lkmMode == true && !status.isLateLoadMode) add(SettingsPageLink(SettingsSection.KernelMaintenance, R.string.settings_uninstall, WearRoute.Uninstall))
                 }
             }
             SettingsSection.entries.forEach { section ->
-                val sectionToggles = toggles.filter {
-                    it.section == section && when (it.label) {
-                        R.string.settings_soft_reboot -> !status.isLateLoadMode
-                        else -> true
-                    }
-                }
+                val sectionToggles = toggles.filter { it.section == section && it.setting.visible }
                 val sectionPages = pages.filter { it.section == section }
                 if (sectionToggles.isNotEmpty() || sectionPages.isNotEmpty()) {
                     if (category != WearSettingsCategory.Advanced) {
                         item(key = section.name) { WearSectionHeader(spec, stringResource(section.title)) }
                     }
-                    LazySegmentedColumn(sectionToggles, { it.label }) { toggle ->
-                        val featureStatus = when (toggle.label) {
-                            R.string.settings_kernel_umount -> state.kernelUmountStatus
-                            R.string.settings_sulog -> state.sulogStatus
-                            R.string.settings_selinux_hide -> state.selinuxHideStatus
-                            R.string.settings_adb_root -> state.adbRootStatus
-                            else -> null
-                        }
-                        val summary = when (featureStatus) {
-                            "unsupported" -> R.string.feature_status_unsupported_summary
-                            "managed" -> R.string.feature_status_managed_summary
-                            "forced" -> R.string.feature_status_forced_summary
-                            else -> toggle.summary
-                        }
+                    LazySegmentedColumn(sectionToggles, { it.setting.title }) { toggle ->
+                        val setting = toggle.setting
                         WearSettingsSwitchWidget(
                             spec,
-                            stringResource(toggle.label),
-                            toggle.checked,
-                            { onAction(toggle.action) },
-                            enabled = toggle.enabled && (featureStatus == null || featureStatus == "supported"),
-                            icon = settingsToggleIcon(toggle.label),
-                            secondaryLabel = summary?.let { stringResource(it) },
+                            stringResource(setting.title),
+                            setting.value,
+                            { onAction(setting.action(it)) },
+                            enabled = setting.enabled,
+                            icon = toggle.icon,
+                            secondaryLabel = stringResource(setting.summary),
                         )
                     }
                     LazySegmentedColumn(sectionPages, { it.label }) { entry ->
@@ -422,9 +281,17 @@ internal fun WearSettingsPage(
                             icon = settingsRouteIcon(entry.route),
                             enabled = entry.enabled,
                             description = entry.summary ?: when (entry.route) {
+                                WearRoute.Selection(WearSelection.SuCompat) -> listOf(
+                                    suCompatModeLabel(settings.suCompat.value),
+                                    stringResource(settings.suCompat.summary),
+                                ).joinToString(" · ")
+
                                 WearRoute.Templates -> stringResource(R.string.settings_profile_template_summary)
+
                                 WearRoute.DynamicManager -> stringResource(R.string.dynamic_manager_settings_summary)
+
                                 WearRoute.Umount -> stringResource(R.string.umount_path_manager_summary)
+
                                 else -> null
                             },
                         )

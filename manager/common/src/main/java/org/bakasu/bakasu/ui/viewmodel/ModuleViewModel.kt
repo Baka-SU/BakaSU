@@ -147,6 +147,12 @@ class ModuleViewModel(
 
     suspend fun loadUpdateChangelog(url: String, configuredSource: String) = getModuleUpdateChangelog(url, configuredSource)
 
+    fun canInstallUpdate(module: InstalledModule, verification: ModuleUpdateVerification): Boolean = when (verification) {
+        ModuleUpdateVerification.Rejected -> false
+        ModuleUpdateVerification.Legacy -> true
+        is ModuleUpdateVerification.Registry -> isUpdateCurrent(module, verification)
+    }
+
     fun isUpdateCurrent(module: InstalledModule, update: ModuleUpdateVerification.Registry): Boolean = resolveModuleUpdate.isCurrent(update) && sourceState.value.modules.any {
         it.id == module.id && !it.remove && it.versionCode == module.versionCode &&
             it.updateJson == module.updateJson && it.moduleUpdate == module.moduleUpdate

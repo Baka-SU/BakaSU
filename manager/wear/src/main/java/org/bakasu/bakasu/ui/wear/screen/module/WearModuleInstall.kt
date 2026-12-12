@@ -40,6 +40,8 @@ import org.bakasu.bakasu.domain.model.InstalledModule
 import org.bakasu.bakasu.domain.model.ModuleReleaseAsset
 import org.bakasu.bakasu.domain.model.ModuleUpdateMetadata
 import org.bakasu.bakasu.domain.model.ModuleUpdateVerification
+import org.bakasu.bakasu.domain.usecase.IsModuleUriAccessibleUseCase
+import org.bakasu.bakasu.domain.usecase.TakeModuleUriPermissionUseCase
 import org.bakasu.bakasu.ui.component.ZipFileDetector
 import org.bakasu.bakasu.ui.component.ZipFileInfo
 import org.bakasu.bakasu.ui.wear.WearNavigator
@@ -63,6 +65,7 @@ class WearModuleInstaller internal constructor(
     private val pick: () -> Unit,
     val onInstalled: () -> Unit,
 ) {
+    private var pendingUpdate: Pair<InstalledModule, ModuleUpdateVerification>? = null
     internal val pendingConfirmation: String? get() = confirming.value
 
     fun pickFile() = pick()
@@ -95,7 +98,7 @@ class WearModuleInstaller internal constructor(
     }
 
     fun update(module: InstalledModule, update: ModuleUpdateMetadata, verification: ModuleUpdateVerification, source: CatalogModule? = null) {
-        if (verification == ModuleUpdateVerification.Rejected) return
+        pendingUpdate = module to verification
         val registry = verification as? ModuleUpdateVerification.Registry
         navigator.open(
             WearRoute.OnlineModuleDownload(
@@ -114,14 +117,22 @@ class WearModuleInstaller internal constructor(
     }
 
     /** A finished download leaves its page; an update also leaves its update page and installs. */
-    fun downloaded(route: WearRoute.OnlineModuleDownload, uri: String) {
+    fun downloaded(
+        route: WearRoute.OnlineModuleDownload,
+        uri: String,
+        canInstallUpdate: (InstalledModule, ModuleUpdateVerification) -> Boolean,
+        onRejected: () -> Unit,
+    ) {
+        if (navigator.top != route) return
         navigator.back()
-        if (route.update) {
-            if (navigator.top is WearRoute.ModuleUpdate) navigator.back()
-            install(uri)
-        } else {
-            confirm(uri)
+        if (!route.update) return confirm(uri)
+        val update = pendingUpdate
+        pendingUpdate = null
+        if (update == null || update.first.id != route.moduleId || !canInstallUpdate(update.first, update.second)) {
+            return onRejected()
         }
+        if (navigator.top is WearRoute.ModuleUpdate) navigator.back()
+        install(uri)
     }
 }
 
@@ -138,8 +149,12 @@ internal fun WearRoute.OnlineModuleDownload.asset() = ModuleReleaseAsset(
 @Composable
 internal fun rememberWearModuleInstaller(navigator: WearNavigator, onPickFailed: () -> Unit, onInstalled: () -> Unit): WearModuleInstaller {
     val confirming = rememberSaveable { mutableStateOf<String?>(null) }
+    val takePermission = koinInject<TakeModuleUriPermissionUseCase>()
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) confirming.value = uri.toString()
+        if (uri != null) {
+            takePermission(uri.toString())
+            confirming.value = uri.toString()
+        }
     }
     val pickFailed by rememberUpdatedState(onPickFailed)
     val installed by rememberUpdatedState(onInstalled)
@@ -155,14 +170,22 @@ internal fun rememberWearModuleInstaller(navigator: WearNavigator, onPickFailed:
 
 /** Shows parsed module details before installation; only Confirm starts the install. */
 @Composable
-internal fun WearModuleInstallConfirmDialog(installer: WearModuleInstaller) {
+internal fun WearModuleInstallConfirmDialog(installer: WearModuleInstaller, onInaccessible: () -> Unit) {
     val uri = installer.pendingConfirmation
     val context = LocalContext.current
     val zipDetector = koinInject<ZipFileDetector>()
-    var info by remember { mutableStateOf<ZipFileInfo?>(null) }
+    val accessible = koinInject<IsModuleUriAccessibleUseCase>()
+    var info by remember(uri) { mutableStateOf<ZipFileInfo?>(null) }
     LaunchedEffect(uri) {
-        info = null
-        if (uri != null) info = withContext(Dispatchers.IO) { zipDetector.parseModuleInfo(context, uri.toUri()) }
+        if (uri == null) return@LaunchedEffect
+        info = withContext(Dispatchers.IO) {
+            if (!accessible(uri)) return@withContext null
+            zipDetector.parseModuleInfo(context, uri.toUri())
+        }
+        if (info == null) {
+            installer.dismissConfirmation()
+            onInaccessible()
+        }
     }
     val module = info
     val fileName = uri?.toUri()?.lastPathSegment?.substringAfterLast('/').orEmpty()

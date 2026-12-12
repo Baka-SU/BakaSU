@@ -2,7 +2,6 @@ package org.bakasu.bakasu.ui.wear
 
 import org.bakasu.bakasu.R
 import org.bakasu.bakasu.ui.wear.screen.main.settingsCategoryTitle
-import org.bakasu.bakasu.ui.wear.screen.susfs.WearSuSFSKstatFields
 import org.bakasu.bakasu.ui.wear.screen.susfs.WearSuSFSSection
 import org.bakasu.bakasu.ui.wear.screen.susfs.WearSuSFSUidFilter
 import org.bakasu.bakasu.wear.R as WearR
@@ -16,6 +15,8 @@ internal fun WearRoute.titleResource(mainTitle: Int): Int = when (this) {
     is WearRoute.Module -> R.string.module
 
     is WearRoute.ModuleAction -> R.string.action
+
+    is WearRoute.ModuleShortcutAdd -> R.string.module_shortcut_title
 
     is WearRoute.ModuleUpdate -> R.string.module_update
 
@@ -83,11 +84,15 @@ internal fun WearRoute.titleResource(mainTitle: Int): Int = when (this) {
 
     WearRoute.Color, WearRoute.CustomColor -> R.string.theme_color
 
-    is WearRoute.ColorHex -> WearR.string.wear_color_hex
-
     WearRoute.Dpi -> WearR.string.wear_display_touch
 
-    WearRoute.Templates, is WearRoute.TemplateEditor -> R.string.manage_app_profile
+    WearRoute.Templates -> R.string.manage_app_profile
+
+    is WearRoute.TemplateEditor -> when {
+        creation -> R.string.app_profile_template_create
+        readOnly -> R.string.app_profile_template_view
+        else -> R.string.app_profile_template_edit
+    }
 
     WearRoute.TemplateSearch, WearRoute.TemplateSearchResults -> WearR.string.wear_template_search
 
@@ -98,10 +103,6 @@ internal fun WearRoute.titleResource(mainTitle: Int): Int = when (this) {
     WearRoute.DynamicManagerManual -> R.string.dynamic_manager_manual_config
 
     WearRoute.DynamicManagerApps, WearRoute.DynamicManagerSearch, WearRoute.DynamicManagerSearchResults -> R.string.search_apps
-
-    WearRoute.DynamicManagerSize -> R.string.signature_size
-
-    WearRoute.DynamicManagerHash -> R.string.signature_hash
 
     WearRoute.Umount -> R.string.umount_path_manager
 
@@ -130,19 +131,9 @@ internal fun WearRoute.titleResource(mainTitle: Int): Int = when (this) {
     is WearRoute.SubPage -> when (this) {
         WearRoute.ProfileFields -> R.string.profile_custom
 
-        is WearRoute.ProfileField -> field
-
-        is WearRoute.TemplateField -> field
-
-        WearRoute.RepositoryUrl -> R.string.repo_server_url
+        is WearRoute.ProfileChoice -> choice.label
 
         WearRoute.RepositoryApi -> R.string.repo_api_type
-
-        WearRoute.RepositoryName -> R.string.repo_display_name
-
-        WearRoute.UmountPath -> R.string.add_umount_path
-
-        WearRoute.UmountFlags -> R.string.umount_flags
 
         WearRoute.LkmPartition -> R.string.install_select_partition
 
@@ -172,28 +163,10 @@ internal fun WearRoute.titleResource(mainTitle: Int): Int = when (this) {
 
         WearRoute.SuSFSCmdline -> R.string.susfs_standard_cmdline_or_bootconfig
 
-        is WearRoute.SuSFSStandardField -> when (field) {
-            "release" -> R.string.susfs_standard_uname_release
-            "version" -> R.string.susfs_standard_uname_version
-            else -> R.string.susfs_standard_cmdline_path
-        }
-
-        is WearRoute.SuSFSEntryField -> when (index) {
-            0 -> R.string.susfs_entry_path_label
-            1 -> R.string.susfs_redirect_redirected_path
-            else -> WearSuSFSKstatFields[index - 2]
-        }
-
         is WearRoute.SuSFSEntryChoice -> if (choice == "uid") R.string.susfs_redirect_uid_scheme else R.string.susfs_entry_select_subtype
 
         WearRoute.OperationStatus -> R.string.install
 
         WearRoute.OperationLog -> WearR.string.wear_full_log
-
-        WearRoute.FilePicker -> WearR.string.wear_picker_mode
-
-        WearRoute.FileName -> WearR.string.wear_file_name
-
-        WearRoute.WebUI, is WearRoute.WebPrompt -> WearR.string.wear_web_page
     }
 }

@@ -46,7 +46,10 @@ data class SulogScreenState(
     val entries: List<SulogEntry> = emptyList(),
     val visibleEntries: List<SulogEntry> = emptyList(),
     val errorMessage: String? = null,
-)
+) {
+    val currentFile: SulogFile?
+        get() = files.firstOrNull { it.path == selectedFilePath } ?: files.firstOrNull()
+}
 
 data class SulogActions(
     val onBack: () -> Unit,
@@ -194,7 +197,7 @@ class SulogViewModel(
             val result = cleanSulog(path)
             currentCoroutineContext().ensureActive()
             result.exceptionOrNull()?.let { mutableEvents.emit(SulogUiEvent.Error(it.message.orEmpty())) }
-                ?: read(path)
+                ?: read(sourceState.value.selectedFilePath)
         }
     }
 

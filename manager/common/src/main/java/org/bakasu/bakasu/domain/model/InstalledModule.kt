@@ -23,6 +23,17 @@ data class InstalledModule(
     val moduleUpdate: ModuleUpdateMetadata?,
 )
 
+class ModuleActions(module: InstalledModule, removalPending: Boolean) {
+    val active = module.enabled && !module.remove && !module.update
+    val canToggle = !removalPending && !module.remove && !module.update
+    val canChangeRemoval = !removalPending
+    val restoring = module.remove
+    private val available = !removalPending && !module.remove
+    val canOpenWebUi = available && module.enabled && module.hasWebUi
+    val canExecute = available && module.enabled && module.hasActionScript
+    val canUpdate = available && !module.moduleUpdate?.zipUrl.isNullOrBlank()
+}
+
 data class InstalledModulesState(
     val hasLoaded: Boolean = false,
     val modules: List<InstalledModule> = emptyList(),

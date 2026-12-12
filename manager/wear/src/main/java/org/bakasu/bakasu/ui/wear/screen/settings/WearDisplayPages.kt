@@ -29,7 +29,9 @@ import androidx.compose.material.icons.rounded.Swipe
 import androidx.compose.material.icons.rounded.Vibration
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -68,6 +70,8 @@ import kotlin.math.roundToInt
 import org.bakasu.bakasu.R
 import org.bakasu.bakasu.ui.theme.BackgroundManager
 import org.bakasu.bakasu.ui.theme.ThemeConfig
+import org.bakasu.bakasu.ui.util.colorSpecLabel
+import org.bakasu.bakasu.ui.util.paletteLabel
 import org.bakasu.bakasu.ui.viewmodel.SettingsUiAction
 import org.bakasu.bakasu.ui.viewmodel.SettingsUiState
 import org.bakasu.bakasu.ui.viewmodel.WearPreference
@@ -83,12 +87,10 @@ import org.bakasu.bakasu.ui.wear.component.WearPageHeader
 import org.bakasu.bakasu.ui.wear.component.WearScaledItem
 import org.bakasu.bakasu.ui.wear.component.WearSectionHeader
 import org.bakasu.bakasu.ui.wear.component.WearSliderCard
-import org.bakasu.bakasu.ui.wear.component.WearTextInputPage
 import org.bakasu.bakasu.ui.wear.component.settings.SegmentedColumn
 import org.bakasu.bakasu.ui.wear.component.settings.WearSettingsJumpPageWidget
 import org.bakasu.bakasu.ui.wear.component.settings.WearSettingsSwitchWidget
-import org.bakasu.bakasu.ui.wear.screen.module.colorSpecLabel
-import org.bakasu.bakasu.ui.wear.screen.module.paletteLabel
+import org.bakasu.bakasu.ui.wear.component.settings.WearSettingsTextFieldWidget
 import org.bakasu.bakasu.ui.wear.screen.module.screenShapeLabel
 import org.bakasu.bakasu.ui.wear.screen.module.selectionIcon
 import org.bakasu.bakasu.ui.wear.screen.module.timeDisplayLabel
@@ -432,34 +434,41 @@ internal fun WearCustomColorPage(
     hsv: FloatArray,
     state: SettingsUiState,
     onHsvChange: (FloatArray) -> Unit,
-    onEditHex: (String) -> Unit,
     onAction: (SettingsUiAction) -> Unit,
     onBack: () -> Unit,
 ) {
     val (hue, saturation, brightness) = hsv
     val color = android.graphics.Color.HSVToColor(hsv)
-    val hex = color.toHex()
+    var hex by rememberSaveable { mutableStateOf(color.toHex()) }
+    val hexPattern = remember { Regex("#?[0-9a-fA-F]{6}") }
+    val valid = hex.trim().matches(hexPattern)
+    fun updateSlider(value: FloatArray) {
+        hex = android.graphics.Color.HSVToColor(value).toHex()
+        onHsvChange(value)
+    }
     WearList(
         onBack = onBack,
         onConfirm = { onAction(SettingsUiAction.ApplyWearThemeColor(color)) },
         confirmLabel = stringResource(R.string.confirm),
-        confirmEnabled = !state.applyingThemeColor,
+        confirmEnabled = valid && !state.applyingThemeColor,
     ) { spec ->
         item { WearPageHeader(spec, stringResource(WearR.string.wear_custom_color)) }
-        item { HexColorButton(spec, hex) { onEditHex(hex) } }
-        item { WearSliderCard(spec, Icons.Rounded.Palette, stringResource(WearR.string.wear_color_hue), "${hue.roundToInt()}°", hue, { onHsvChange(floatArrayOf(it, saturation, brightness)) }, 0f..360f, 359) }
-        item { WearSliderCard(spec, Icons.Rounded.Opacity, stringResource(WearR.string.wear_color_saturation), "${(saturation * 100).roundToInt()}%", saturation, { onHsvChange(floatArrayOf(hue, it, brightness)) }, 0f..1f, 99) }
-        item { WearSliderCard(spec, Icons.Rounded.LightMode, stringResource(WearR.string.wear_color_brightness), "${(brightness * 100).roundToInt()}%", brightness, { onHsvChange(floatArrayOf(hue, saturation, it)) }, 0f..1f, 99) }
-    }
-}
-
-@Composable
-internal fun WearColorHexPage(initial: String, onSubmit: (FloatArray) -> Unit) {
-    WearTextInputPage(
-        stringResource(WearR.string.wear_color_hex),
-        initial,
-        canSubmit = { it.trim().removePrefix("#").matches(Regex("[0-9a-fA-F]{6}")) },
-    ) {
-        onSubmit(("#" + it.trim().removePrefix("#")).toColorInt().toWearColorHsv())
+        item {
+            WearSettingsTextFieldWidget(
+                spec,
+                stringResource(WearR.string.wear_color_hex),
+                hex,
+                {
+                    hex = it
+                    val input = it.trim()
+                    if (input.matches(hexPattern)) onHsvChange(("#" + input.removePrefix("#")).toColorInt().toWearColorHsv())
+                },
+                iconContent = { Box(Modifier.size(ButtonDefaults.IconSize).background(Color(color), CircleShape)) },
+                isError = !valid,
+            )
+        }
+        item { WearSliderCard(spec, Icons.Rounded.Palette, stringResource(WearR.string.wear_color_hue), "${hue.roundToInt()}°", hue, { updateSlider(floatArrayOf(it, saturation, brightness)) }, 0f..360f, 359) }
+        item { WearSliderCard(spec, Icons.Rounded.Opacity, stringResource(WearR.string.wear_color_saturation), "${(saturation * 100).roundToInt()}%", saturation, { updateSlider(floatArrayOf(hue, it, brightness)) }, 0f..1f, 99) }
+        item { WearSliderCard(spec, Icons.Rounded.LightMode, stringResource(WearR.string.wear_color_brightness), "${(brightness * 100).roundToInt()}%", brightness, { updateSlider(floatArrayOf(hue, saturation, it)) }, 0f..1f, 99) }
     }
 }
