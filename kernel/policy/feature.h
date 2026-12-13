@@ -32,6 +32,8 @@ bool ksu_feature_is_forced(u32 feature_id);
 // sepolicy backup).
 void ksu_feature_apply_forced(void);
 
+void ksu_feature_copy_forced_mask(unsigned long *dst);
+
 void ksu_feature_init(void);
 
 void ksu_feature_exit(void);

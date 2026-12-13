@@ -17,8 +17,6 @@ struct mount_entry {
     unsigned int flags;
     struct list_head list;
 };
-extern struct list_head mount_list;
-extern struct rw_semaphore mount_list_lock;
 
 void try_umount(const char *mnt, int flags);
 

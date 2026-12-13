@@ -55,20 +55,18 @@
 
 #include "compat/kernel_compat.h"
 #include "feature/sulog.h"
-#include "infra/event_queue.h"
+#include "infra/ksu_state.h"
 #include "klog.h" // IWYU pragma: keep
 #include "sulog/event.h"
 #include "sulog/fd.h"
 
-#define KSU_SULOG_MAX_QUEUED 256U
-#define KSU_SULOG_MAX_PAYLOAD_LEN 2048U
 #define KSU_SULOG_MAX_ARG_STRINGS 0x7FFFFFFF
 #define KSU_SULOG_MAX_ARG_CHUNK 256U
 #define KSU_SULOG_MAX_FILENAME_LEN 256U
 
-static struct ksu_event_queue sulog_queue;
-
 struct ksu_sulog_pending_event {
+    /* Capture and emission run synchronously in the same task. */
+    struct ksu_sulog *log;
     __u16 event_type;
     void *payload;
     __u32 payload_len;
@@ -84,9 +82,9 @@ static void ksu_sulog_fill_task_info(struct ksu_sulog_event *event, __u16 event_
     event->version = KSU_SULOG_EVENT_VERSION;
     event->event_type = event_type;
     event->retval = retval;
-    event->pid = task_pid_nr(current);
-    event->tgid = task_tgid_nr(current);
-    event->ppid = task_ppid_nr(current);
+    event->pid = task_pid_vnr(current);
+    event->tgid = task_tgid_vnr(current);
+    event->ppid = task_ppid_nr_ns(current, NULL);
     event->uid = ksu_get_uid_t(current_uid());
     event->euid = ksu_get_uid_t(current_euid());
     get_task_comm(event->comm, current);
@@ -189,6 +187,7 @@ static struct ksu_sulog_pending_event *ksu_sulog_capture_common(__u16 event_type
                                                                 u32 filename_len, const struct user_arg_ptr argv,
                                                                 gfp_t gfp)
 {
+    struct kernelsu_state *state = ksu_current_state();
     struct ksu_sulog_pending_event *pending = NULL;
     struct ksu_sulog_event *event;
     void *payload = NULL;
@@ -199,7 +198,7 @@ static struct ksu_sulog_pending_event *ksu_sulog_capture_common(__u16 event_type
     char *argv_buf;
     bool should_skip_copy = false;
 
-    if (!ksu_sulog_is_enabled())
+    if (!state || !READ_ONCE(state->sulog_enabled))
         return NULL;
 
     if (event_type == KSU_SULOG_EVENT_IOCTL_GRANT_ROOT) {
@@ -253,6 +252,7 @@ skip_copy:
         check_add_overflow(payload_len, argv_len, &payload_len))
         goto out_free_payload;
 
+    pending->log = &state->sulog;
     pending->event_type = event_type;
     pending->payload = payload;
     pending->payload_len = payload_len;
@@ -263,8 +263,8 @@ out_free_payload:
 out_free_pending:
     kfree(pending);
 out_drop:
-    ksu_event_queue_drop(&sulog_queue);
-    ksu_sulog_schedule_flush();
+    ksu_event_queue_drop(&state->sulog.queue);
+    ksu_sulog_schedule_flush(&state->sulog);
     return NULL;
 }
 
@@ -334,17 +334,6 @@ static struct ksu_sulog_pending_event *ksu_sulog_capture_grant_root(const struct
     return pending;
 }
 
-int __init ksu_sulog_events_init(void)
-{
-    ksu_event_queue_init(&sulog_queue, KSU_SULOG_MAX_QUEUED, KSU_SULOG_MAX_PAYLOAD_LEN);
-    return 0;
-}
-
-void __exit ksu_sulog_events_exit(void)
-{
-    ksu_event_queue_destroy(&sulog_queue);
-}
-
 static void ksu_sulog_free_pending(struct ksu_sulog_pending_event *pending)
 {
     if (!pending)
@@ -362,8 +351,8 @@ void ksu_sulog_emit_pending(struct ksu_sulog_pending_event *pending, int retval,
 
     event = pending->payload;
     event->retval = retval;
-    ksu_event_queue_push(&sulog_queue, pending->event_type, 0, pending->payload, pending->payload_len, gfp);
-    ksu_sulog_schedule_flush();
+    ksu_event_queue_push(&pending->log->queue, pending->event_type, 0, pending->payload, pending->payload_len, gfp);
+    ksu_sulog_schedule_flush(pending->log);
     ksu_sulog_free_pending(pending);
 }
 
@@ -381,9 +370,4 @@ int ksu_sulog_emit_grant_root(int retval, __u32 uid, __u32 euid, gfp_t gfp)
 
     ksu_sulog_emit_pending(pending, retval, gfp);
     return 0;
-}
-
-struct ksu_event_queue *ksu_sulog_get_queue(void)
-{
-    return &sulog_queue;
 }

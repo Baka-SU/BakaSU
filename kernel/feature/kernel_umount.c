@@ -16,6 +16,7 @@
 #endif // #ifdef CONFIG_KSU_SUSFS
 
 #include "feature/kernel_umount.h"
+#include "infra/ksu_state.h"
 #include "klog.h" // IWYU pragma: keep
 #include "compat/kernel_compat.h"
 #include "policy/allowlist.h"
@@ -25,18 +26,26 @@
 #include "ksu.h"
 #include "feature/sucompat.h"
 
-static bool ksu_kernel_umount_enabled = true;
-
 static int kernel_umount_feature_get(u64 *value)
 {
-    *value = ksu_kernel_umount_enabled ? 1 : 0;
+    struct kernelsu_state *state = ksu_current_state();
+
+    if (!state)
+        return -EPERM;
+
+    *value = READ_ONCE(state->kernel_umount_enabled) ? 1 : 0;
     return 0;
 }
 
 static int kernel_umount_feature_set(u64 value)
 {
+    struct kernelsu_state *state = ksu_current_state();
     bool enable = value != 0;
-    ksu_kernel_umount_enabled = enable;
+
+    if (!state)
+        return -EPERM;
+
+    WRITE_ONCE(state->kernel_umount_enabled, enable);
     pr_info("kernel_umount: set to %d\n", enable);
     return 0;
 }
@@ -80,22 +89,32 @@ extern struct work_struct susfs_extra_works;
 
 static void do_umount_for_current_task()
 {
-    const struct cred *saved = override_creds(ksu_cred);
+    struct kernelsu_state *state = ksu_current_state();
+    const struct cred *saved;
     struct mount_entry *entry;
-    down_read(&mount_list_lock);
-    list_for_each_entry (entry, &mount_list, list) {
+
+    if (!state)
+        return;
+
+    saved = override_creds(ksu_cred);
+    down_read(&state->mount_list_lock);
+    list_for_each_entry (entry, &state->mount_list, list) {
         pr_info("%s: unmounting: %s flags: 0x%x\n", __func__, entry->umountable, entry->flags);
         try_umount(entry->umountable, entry->flags);
     }
-    up_read(&mount_list_lock);
+    up_read(&state->mount_list_lock);
 
     revert_creds(saved);
 }
 
 int ksu_handle_umount(uid_t old_uid, uid_t new_uid)
 {
+    struct kernelsu_state *state = ksu_current_state();
     const struct cred *saved;
     struct mount_entry *entry;
+
+    if (!state)
+        return 0;
 
     // There are 6 scenarios:
     // 1. Normal app: zygote -> appuid
@@ -115,12 +134,12 @@ int ksu_handle_umount(uid_t old_uid, uid_t new_uid)
     // no need to check zygote here, because we already check it in the setuid call.
 
     // in susfs's implementation, ksu_kernel_umount is ignored, so this keeps the same behavior.
-    if (!ksu_kernel_umount_enabled) {
+    if (!READ_ONCE(state->kernel_umount_enabled)) {
         goto skip_umount_task;
     }
 
     // if there isn't any module mounted, just ignore it!
-    if (!ksu_module_mounted) {
+    if (!READ_ONCE(state->module_mounted)) {
         goto skip_umount_task;
     }
 
@@ -129,12 +148,12 @@ int ksu_handle_umount(uid_t old_uid, uid_t new_uid)
 
     saved = override_creds(ksu_cred);
 
-    down_read(&mount_list_lock);
-    list_for_each_entry (entry, &mount_list, list) {
+    down_read(&state->mount_list_lock);
+    list_for_each_entry (entry, &state->mount_list, list) {
         pr_info("%s: unmounting: %s flags 0x%x\n", __func__, entry->umountable, entry->flags);
         try_umount(entry->umountable, entry->flags);
     }
-    up_read(&mount_list_lock);
+    up_read(&state->mount_list_lock);
 
     revert_creds(saved);
 

@@ -166,7 +166,9 @@ struct ksu_task_work_struct {
 static void ksu_task_work_dispatcher(struct callback_head *cb)
 {
     struct ksu_task_work_struct *tw = container_of(cb, struct ksu_task_work_struct, cb);
-    tw->callback(tw->data);
+    /* task_work may be drained by exit after the namespace init lost its fs. */
+    if (!(current->flags & PF_EXITING))
+        tw->callback(tw->data);
     kfree(tw);
 #if KSU_CAN_UNLOAD
     module_put(THIS_MODULE);
@@ -179,7 +181,9 @@ void ksu_run_in_init_if_possible(void (*callback)(void *), void *data)
 #if LINUX_VERSION_CODE >= KERNEL_VERSION(3, 5, 0)
     struct task_struct *tsk;
 
+    rcu_read_lock();
     tsk = get_pid_task(find_vpid(1), PIDTYPE_PID);
+    rcu_read_unlock();
     if (!tsk) {
         pr_err("ksu run in init find init task err\n");
         return;

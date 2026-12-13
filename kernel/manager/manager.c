@@ -3,13 +3,12 @@
 #include <linux/uaccess.h>
 #include <linux/cred.h>
 #include <linux/sched.h>
+#include "infra/ksu_state.h"
 #include "manager_identity.h"
 #include "policy/uid_policy.h"
 #include "ksu.h"
 #include "uapi/supercall.h"
 #include "compat/kernel_compat.h"
-
-u16 ksu_last_manager_appid = KSU_INVALID_APPID;
 
 struct ksu_manager_node {
     u8 signature_index;
@@ -18,16 +17,44 @@ struct ksu_manager_node {
     struct rcu_head rcu;
 };
 
-static LIST_HEAD(ksu_manager_appid_list);
-static DEFINE_SPINLOCK(ksu_manager_list_write_lock);
+void ksu_mark_manager(u32 uid)
+{
+    struct kernelsu_state *state = ksu_current_state();
+    u16 appid = uid % PER_USER_RANGE;
 
-bool ksu_is_manager_appid(u16 appid)
+    if (!state || READ_ONCE(state->last_manager_appid) == appid)
+        return;
+
+    mutex_lock(&state->uid_policy_mutex);
+    if (READ_ONCE(state->last_manager_appid) == appid || !ksu_is_manager_uid_in_state(state, uid)) {
+        mutex_unlock(&state->uid_policy_mutex);
+        return;
+    }
+    WRITE_ONCE(state->last_manager_appid, appid);
+    ksu_uid_policy_changed(state);
+    mutex_unlock(&state->uid_policy_mutex);
+    ksu_uid_policy_notify(state);
+}
+
+u16 ksu_get_last_manager_appid(void)
+{
+    struct kernelsu_state *state = ksu_current_state();
+
+    if (!state)
+        return KSU_INVALID_APPID;
+    return READ_ONCE(state->last_manager_appid);
+}
+
+static bool manager_appid_in_state(struct kernelsu_state *state, u16 appid)
 {
     bool found = false;
     struct ksu_manager_node *pos;
 
+    if (!state)
+        return false;
+
     rcu_read_lock();
-    list_for_each_entry_rcu (pos, &ksu_manager_appid_list, list) {
+    list_for_each_entry_rcu (pos, &state->manager_appid_list, list) {
         if (pos->appid == appid) {
             found = true;
             break;
@@ -38,11 +65,19 @@ bool ksu_is_manager_appid(u16 appid)
     return found;
 }
 
+bool ksu_is_manager_appid(u16 appid)
+{
+    return manager_appid_in_state(ksu_current_state(), appid);
+}
+
+bool ksu_is_manager_uid_in_state(struct kernelsu_state *state, u32 uid)
+{
+    return manager_appid_in_state(state, uid % PER_USER_RANGE);
+}
+
 bool ksu_is_manager_uid(u32 uid)
 {
-    u16 appid = uid % PER_USER_RANGE;
-
-    return ksu_is_manager_appid(appid);
+    return ksu_is_manager_uid_in_state(ksu_current_state(), uid);
 }
 
 bool is_manager(void)
@@ -52,10 +87,11 @@ bool is_manager(void)
 
 void ksu_register_manager(u32 uid, u8 signature_index)
 {
+    struct kernelsu_state *state = ksu_current_state();
     struct ksu_manager_node *node;
     u16 appid;
 
-    if (ksu_is_manager_uid(uid))
+    if (!state || ksu_is_manager_uid_in_state(state, uid))
         return;
 
     node = kzalloc(sizeof(*node), GFP_ATOMIC);
@@ -67,88 +103,79 @@ void ksu_register_manager(u32 uid, u8 signature_index)
     node->appid = appid;
     node->signature_index = signature_index;
 
-    mutex_lock(&ksu_uid_policy_mutex);
-    spin_lock(&ksu_manager_list_write_lock);
+    mutex_lock(&state->uid_policy_mutex);
 
-    if (ksu_is_manager_uid(uid)) {
-        spin_unlock(&ksu_manager_list_write_lock);
-        mutex_unlock(&ksu_uid_policy_mutex);
+    if (ksu_is_manager_uid_in_state(state, uid)) {
+        mutex_unlock(&state->uid_policy_mutex);
         kfree(node);
         return;
     }
 
-    list_add_tail_rcu(&node->list, &ksu_manager_appid_list);
+    list_add_tail_rcu(&node->list, &state->manager_appid_list);
 
-    spin_unlock(&ksu_manager_list_write_lock);
+    if (READ_ONCE(state->last_manager_appid) == (u16)KSU_INVALID_APPID)
+        WRITE_ONCE(state->last_manager_appid, appid);
 
-    if (READ_ONCE(ksu_last_manager_appid) == (u16)KSU_INVALID_APPID)
-        WRITE_ONCE(ksu_last_manager_appid, appid);
-
-    ksu_uid_policy_changed();
-    mutex_unlock(&ksu_uid_policy_mutex);
-    ksu_uid_policy_notify();
-    return;
+    ksu_uid_policy_changed(state);
+    mutex_unlock(&state->uid_policy_mutex);
+    ksu_uid_policy_notify(state);
 }
 
 void ksu_unregister_manager(u32 uid)
 {
-    struct ksu_manager_node *node, *pos, *tmp;
-    bool mark_another_manager = false;
+    struct kernelsu_state *state = ksu_current_state();
+    struct ksu_manager_node *pos, *tmp;
     bool changed = false;
+    u16 appid;
 
-    if (!ksu_is_manager_uid(uid))
+    if (!state || !ksu_is_manager_uid_in_state(state, uid))
         return;
 
-    u16 appid = uid % PER_USER_RANGE;
+    appid = uid % PER_USER_RANGE;
 
-    mutex_lock(&ksu_uid_policy_mutex);
+    mutex_lock(&state->uid_policy_mutex);
 
-    if (READ_ONCE(ksu_last_manager_appid) == appid)
-        mark_another_manager = true;
-
-    spin_lock(&ksu_manager_list_write_lock);
-
-    list_for_each_entry_safe (pos, tmp, &ksu_manager_appid_list, list) {
+    list_for_each_entry_safe (pos, tmp, &state->manager_appid_list, list) {
         if (pos->appid == appid) {
             list_del_rcu(&pos->list);
             kfree_rcu(pos, rcu);
             changed = true;
             break;
         }
-
-        if (mark_another_manager) {
-            WRITE_ONCE(ksu_last_manager_appid, pos->appid);
-            mark_another_manager = false;
-        }
     }
 
-    spin_unlock(&ksu_manager_list_write_lock);
+    if (changed && READ_ONCE(state->last_manager_appid) == appid) {
+        u16 next = KSU_INVALID_APPID;
 
-    if (mark_another_manager)
-        WRITE_ONCE(ksu_last_manager_appid, KSU_INVALID_APPID);
+        if (!list_empty(&state->manager_appid_list))
+            next = list_first_entry(&state->manager_appid_list, struct ksu_manager_node, list)->appid;
+        WRITE_ONCE(state->last_manager_appid, next);
+    }
 
     if (changed)
-        ksu_uid_policy_changed();
-    mutex_unlock(&ksu_uid_policy_mutex);
+        ksu_uid_policy_changed(state);
+    mutex_unlock(&state->uid_policy_mutex);
 
     if (changed)
-        ksu_uid_policy_notify();
-    return;
+        ksu_uid_policy_notify(state);
 }
 
 void ksu_unregister_manager_by_signature_index(u8 signature_index)
 {
-    struct ksu_manager_node *node, *pos, *tmp;
+    struct kernelsu_state *state = ksu_current_state();
+    struct ksu_manager_node *pos, *tmp;
     bool mark_another_manager = false;
     bool changed = false;
     u16 last_each_alive_appid = KSU_INVALID_APPID;
 
-    mutex_lock(&ksu_uid_policy_mutex);
-    spin_lock(&ksu_manager_list_write_lock);
+    if (!state)
+        return;
 
-    list_for_each_entry_safe (pos, tmp, &ksu_manager_appid_list, list) {
+    mutex_lock(&state->uid_policy_mutex);
+
+    list_for_each_entry_safe (pos, tmp, &state->manager_appid_list, list) {
         if (pos->signature_index == signature_index) {
-            if (pos->appid == READ_ONCE(ksu_last_manager_appid)) {
+            if (pos->appid == READ_ONCE(state->last_manager_appid)) {
                 mark_another_manager = true;
             }
 
@@ -160,51 +187,67 @@ void ksu_unregister_manager_by_signature_index(u8 signature_index)
         }
     }
 
-    spin_unlock(&ksu_manager_list_write_lock);
-
     if (mark_another_manager)
-        WRITE_ONCE(ksu_last_manager_appid, last_each_alive_appid);
+        WRITE_ONCE(state->last_manager_appid, last_each_alive_appid);
 
     if (changed)
-        ksu_uid_policy_changed();
-    mutex_unlock(&ksu_uid_policy_mutex);
+        ksu_uid_policy_changed(state);
+    mutex_unlock(&state->uid_policy_mutex);
 
     if (changed)
-        ksu_uid_policy_notify();
+        ksu_uid_policy_notify(state);
+}
+
+static bool clear_managers_locked(struct kernelsu_state *state)
+{
+    struct ksu_manager_node *pos, *tmp;
+
+    lockdep_assert_held(&state->uid_policy_mutex);
+    if (list_empty(&state->manager_appid_list))
+        return false;
+    list_for_each_entry_safe (pos, tmp, &state->manager_appid_list, list) {
+        list_del_rcu(&pos->list);
+        kfree_rcu(pos, rcu);
+    }
+    WRITE_ONCE(state->last_manager_appid, KSU_INVALID_APPID);
+    return true;
 }
 
 void ksu_unregister_all_manager(void)
 {
-    struct ksu_manager_node *node, *pos, *tmp;
-    bool changed = false;
+    struct kernelsu_state *state = ksu_current_state();
+    bool changed;
 
-    mutex_lock(&ksu_uid_policy_mutex);
-    spin_lock(&ksu_manager_list_write_lock);
+    if (!state)
+        return;
 
-    list_for_each_entry_safe (pos, tmp, &ksu_manager_appid_list, list) {
-        list_del_rcu(&pos->list);
-        kfree_rcu(pos, rcu);
-        changed = true;
-    }
-
-    spin_unlock(&ksu_manager_list_write_lock);
-
-    if (changed) {
-        WRITE_ONCE(ksu_last_manager_appid, KSU_INVALID_APPID);
-        ksu_uid_policy_changed();
-    }
-    mutex_unlock(&ksu_uid_policy_mutex);
+    mutex_lock(&state->uid_policy_mutex);
+    changed = clear_managers_locked(state);
+    if (changed)
+        ksu_uid_policy_changed(state);
+    mutex_unlock(&state->uid_policy_mutex);
 
     if (changed)
-        ksu_uid_policy_notify();
+        ksu_uid_policy_notify(state);
+}
+
+void ksu_manager_clear_state(struct kernelsu_state *state)
+{
+    mutex_lock(&state->uid_policy_mutex);
+    clear_managers_locked(state);
+    mutex_unlock(&state->uid_policy_mutex);
 }
 
 bool ksu_has_manager(void)
 {
+    struct kernelsu_state *state = ksu_current_state();
     bool empty;
 
+    if (!state)
+        return false;
+
     rcu_read_lock();
-    empty = list_empty(&ksu_manager_appid_list);
+    empty = list_empty(&state->manager_appid_list);
     rcu_read_unlock();
 
     return !empty;
@@ -212,18 +255,22 @@ bool ksu_has_manager(void)
 
 int ksu_handle_get_managers_cmd(struct ksu_get_managers_cmd __user *arg, struct ksu_get_managers_cmd *cmd)
 {
+    struct kernelsu_state *state = ksu_current_state();
     struct ksu_manager_node *pos;
     struct ksu_manager_entry *entries;
     u16 max_allowed = cmd->count;
     int count = 0;
     int copy_count;
 
+    if (!state)
+        return -EPERM;
+
     entries = kcalloc(max_allowed, sizeof(*entries), GFP_KERNEL);
     if (!entries && max_allowed)
         return -ENOMEM;
 
     rcu_read_lock();
-    list_for_each_entry_rcu (pos, &ksu_manager_appid_list, list) {
+    list_for_each_entry_rcu (pos, &state->manager_appid_list, list) {
         if (count < max_allowed) {
             entries[count].uid = pos->appid;
             entries[count].signature_index = pos->signature_index;
@@ -248,13 +295,19 @@ int ksu_handle_get_managers_cmd(struct ksu_get_managers_cmd __user *arg, struct 
 
 int ksu_get_manager_signature_index_by_appid(u16 appid)
 {
+    struct kernelsu_state *state = ksu_current_state();
     struct ksu_manager_node *pos;
 
+    if (!state)
+        return -ENODATA;
+
     rcu_read_lock();
-    list_for_each_entry_rcu (pos, &ksu_manager_appid_list, list) {
+    list_for_each_entry_rcu (pos, &state->manager_appid_list, list) {
         if (pos->appid == appid) {
+            int index = pos->signature_index;
+
             rcu_read_unlock();
-            return pos->signature_index;
+            return index;
         }
     }
     rcu_read_unlock();

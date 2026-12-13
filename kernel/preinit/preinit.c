@@ -169,7 +169,7 @@ static bool is_selinux_setup(struct user_arg_ptr *argv_user)
         return false;
 
 #ifdef KSU_MAYBE_RUN_IN_NON_ANDROID
-    // The global ksud boot hook may already have stopped for an earlier container.
+    // Close this namespace's one-shot window at second stage.
     if (!strcmp(buf, "second_stage"))
         ksu_preinit_release();
 #endif

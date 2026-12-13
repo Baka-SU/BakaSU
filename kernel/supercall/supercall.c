@@ -25,17 +25,25 @@
 
 struct ksu_driver_context {
     unsigned long permissions;
+    struct kernelsu_state *state;
 };
 
 static int anon_ksu_release(struct inode *inode, struct file *filp)
 {
-    kfree(filp->private_data);
+    struct ksu_driver_context *context = filp->private_data;
+
+    ksu_state_put(context->state);
+    kfree(context);
     pr_info("ksu fd released\n");
     return 0;
 }
 
 static long anon_ksu_ioctl(struct file *filp, unsigned int cmd, unsigned long arg)
 {
+    const struct ksu_driver_context *context = filp->private_data;
+
+    if (context->state != ksu_current_state())
+        return -EPERM;
     return ksu_supercall_handle_ioctl(filp, cmd, (void __user *)arg);
 }
 
@@ -48,10 +56,14 @@ static const struct file_operations anon_ksu_fops = {
 
 static int ksu_install_fd_with_permissions(unsigned int fd_flags, unsigned long permissions)
 {
+    struct kernelsu_state *state = ksu_current_state();
     struct ksu_driver_context *context;
     struct file *filp;
     const char *name;
     int fd;
+
+    if (!state)
+        return -EPERM;
 
     // alloc context
     context = kzalloc(sizeof(*context), GFP_KERNEL);
@@ -77,6 +89,9 @@ static int ksu_install_fd_with_permissions(unsigned int fd_flags, unsigned long 
         kfree(context);
         return PTR_ERR(filp);
     }
+
+    ksu_state_get(state);
+    context->state = state;
 
     // Install fd
     fd_install(fd, filp);
@@ -186,5 +201,4 @@ void __exit ksu_supercalls_exit(void)
 #ifdef CONFIG_KSU_TRACEPOINT_HOOK
     unregister_kprobe(&reboot_kp);
 #endif
-    ksu_supercall_cleanup_state();
 }

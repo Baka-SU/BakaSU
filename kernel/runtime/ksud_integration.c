@@ -84,10 +84,6 @@ static DEFINE_MUTEX(init_rc_hook_lock);
 static DEFINE_MUTEX(ksud_exec_hook_lock);
 static bool boot_hooks_stopped;
 
-#ifndef KSU_MAYBE_RUN_IN_NON_ANDROID
-static struct ksu_init_rc_state init_rc_state;
-#endif
-
 static void stop_init_rc_hook_locked(void);
 
 static long __nocfi notrace ksu_sys_read(const struct pt_regs *regs);
@@ -278,103 +274,80 @@ fail:
     return false;
 }
 
+static bool is_second_stage(struct user_arg_ptr *argv, struct user_arg_ptr *envp, bool legacy_init)
+{
+    char buf[16];
+    int n, envc;
+
+    if (check_argv(*argv, 1, "second_stage", buf, sizeof(buf)))
+        return true;
+    if (!legacy_init)
+        return false;
+    if (check_argv(*argv, 1, "--second-stage", buf, sizeof(buf)))
+        return true;
+    if (!envp || ksu_count_user_args(*argv, MAX_ARG_STRINGS) != 1)
+        return false;
+
+    envc = ksu_count_user_args(*envp, MAX_ARG_STRINGS);
+    for (n = 0; n < envc; n++) {
+        const char __user *p = get_user_arg_ptr(*envp, n);
+        char env[256];
+        long len;
+
+        if (IS_ERR_OR_NULL(p))
+            continue;
+        len = ksu_strncpy_from_user_nofault(env, p, sizeof(env));
+        if (len <= 0 || len >= sizeof(env))
+            continue;
+        if (!strcmp(env, "INIT_SECOND_STAGE=1") || !strcmp(env, "INIT_SECOND_STAGE=true"))
+            return true;
+    }
+    return false;
+}
+
 void ksu_handle_execveat_ksud(char *filename, struct user_arg_ptr *argv, struct user_arg_ptr *envp, int *flags)
 {
-    static const char app_process[] = "/system/bin/app_process";
+    struct kernelsu_state *state = ksu_current_state();
+    bool legacy_init, init, zygote;
+    char buf[16];
 
-    /* This applies to versions Android 10+ */
-    static const char system_bin_init[] = "/system/bin/init";
-    /* This applies to versions between Android 6 ~ 9  */
-    static const char old_system_init[] = "/init";
-    static bool init_second_stage_executed = false;
-    static bool first_zygote = true;
-    bool system_init, legacy_init, zygote;
-
-    if (!argv)
+    if (!state || !argv || READ_ONCE(state->zygote_started))
         return;
 
-    system_init = strstarts(filename, system_bin_init);
-    legacy_init = !strcmp(filename, old_system_init);
-    zygote = strstarts(filename, app_process);
-    if (!system_init && !legacy_init && !zygote)
+    legacy_init = !strcmp(filename, "/init");
+    init = task_pid_vnr(current) == 1 && (legacy_init || !strcmp(filename, "/system/bin/init"));
+    zygote = strstarts(filename, "/system/bin/app_process");
+    if (!init && !zygote)
         return;
 
     mutex_lock(&ksud_exec_hook_lock);
-    if (boot_hooks_stopped)
+    if (boot_hooks_stopped || state->zygote_started)
         goto out_unlock;
 
-    // https://cs.android.com/android/platform/superproject/+/android-16.0.0_r2:system/core/init/main.cpp;l=77
-    if (unlikely(system_init)) {
-        // /system/bin/init executed
-        char buf[16];
-        if (!init_second_stage_executed && check_argv(*argv, 1, "second_stage", buf, sizeof(buf))) {
-            pr_info("/system/bin/init second_stage executed via argv1 check\n");
-            ksu_preinit_release();
+    if (init && !state->second_stage_done && is_second_stage(argv, envp, legacy_init)) {
+        pr_info("init second stage executed\n");
+        ksu_preinit_release();
+        /* SELinux policy and the module credential belong to the host. */
+        if (!ksu_in_android_container()) {
             ksu_selinux_hide_handle_second_stage();
             apply_kernelsu_rules();
             cache_sid();
             setup_ksu_cred();
-            // after apply_kernelsu_rules, so that selinux_hide has its sepolicy backup
-            ksu_feature_apply_forced();
-            init_second_stage_executed = true;
+        } else if (!ksu_selinux_initialized()) {
+            WRITE_ONCE(state->android_without_policy, true);
         }
-    } else if (unlikely(legacy_init)) {
-        // /init executed
-        int argc = ksu_count_user_args(*argv, MAX_ARG_STRINGS);
-        pr_info("/init argc: %d\n", argc);
-        if (argc > 1 && !init_second_stage_executed) {
-            /* This applies to versions between Android 6 ~ 7 */
-            char buf[16];
-            if (!init_second_stage_executed && check_argv(*argv, 1, "--second-stage", buf, sizeof(buf))) {
-                pr_info("/init second_stage executed via argv1 check\n");
-
-                // This detect only happen in Android 10 +
-                // But still init it to avoid we should handle more case
-                ksu_selinux_hide_handle_second_stage();
-
-                apply_kernelsu_rules();
-                cache_sid();
-                setup_ksu_cred();
-                init_second_stage_executed = true;
-            }
-        } else if (argc == 1 && !init_second_stage_executed && envp && task_pid_vnr(current) == 1) {
-            int envc = ksu_count_user_args(*envp, MAX_ARG_STRINGS);
-            int n;
-
-            for (n = 0; n < envc; n++) {
-                const char __user *p = get_user_arg_ptr(*envp, n);
-                char env[256];
-                long len;
-
-                if (!p || IS_ERR(p))
-                    continue;
-
-                len = ksu_strncpy_from_user_nofault(env, p, sizeof(env));
-                if (len <= 0 || len >= sizeof(env))
-                    continue;
-
-                if (!strcmp(env, "INIT_SECOND_STAGE=1") || !strcmp(env, "INIT_SECOND_STAGE=true")) {
-                    pr_info("/init second_stage executed via envp check\n");
-                    ksu_selinux_hide_handle_second_stage();
-                    apply_kernelsu_rules();
-                    cache_sid();
-                    setup_ksu_cred();
-                    init_second_stage_executed = true;
-                    break;
-                }
-            }
-        }
+        ksu_feature_apply_forced();
+        state->second_stage_done = true;
     }
 
-    if (unlikely(first_zygote && zygote)) {
-        char buf[16];
-        if (check_argv(*argv, 1, "-Xzygote", buf, sizeof(buf))) {
-            pr_info("exec zygote, /data prepared, second_stage: %d\n", init_second_stage_executed);
-            ksu_preinit_release();
-            on_post_fs_data();
-            first_zygote = false;
-            ksu_stop_ksud_execve_hook();
-        }
+    if (zygote && check_argv(*argv, 1, "-Xzygote", buf, sizeof(buf))) {
+        pr_info("exec zygote, /data prepared, second_stage: %d\n", state->second_stage_done);
+        ksu_preinit_release();
+        on_post_fs_data();
+        WRITE_ONCE(state->zygote_started, true);
+#ifndef KSU_MAYBE_RUN_IN_NON_ANDROID
+        ksu_stop_ksud_execve_hook();
+#endif
     }
 
 out_unlock:
@@ -422,11 +395,9 @@ const size_t ksu_rc_len = sizeof(KERNEL_SU_RC) - 1;
 
 static struct ksu_init_rc_state *current_init_rc_state(void)
 {
-#ifdef KSU_MAYBE_RUN_IN_NON_ANDROID
-    return ksu_current_init_rc_state();
-#else
-    return &init_rc_state;
-#endif
+    struct kernelsu_state *state = ksu_current_state();
+
+    return state ? &state->init_rc : NULL;
 }
 
 static struct file *open_module_rc(const char **chosen_path)
@@ -1006,6 +977,10 @@ void ksu_boot_hooks_stop(void)
 bool ksu_is_safe_mode()
 {
     static bool safe_mode = false;
+
+    /* Physical input is host-wide. Containers cannot stop or sample it. */
+    if (ksu_in_android_container())
+        return false;
     if (safe_mode) {
         // don't need to check again, userspace may call multiple times
         return true;
@@ -1037,6 +1012,12 @@ void ksu_execve_hook_ksud(const char __user *filename, const char __user *const 
     struct user_arg_ptr argv, envp;
     long ret;
 
+#ifdef KSU_MAYBE_RUN_IN_NON_ANDROID
+    struct kernelsu_state *state = ksu_current_state();
+
+    if (!state || READ_ONCE(state->zygote_started))
+        return;
+#endif
     if (!filename)
         return;
 
@@ -1196,7 +1177,4 @@ void __exit ksu_ksud_exit(void)
     vol_detector_exit();
 #endif
     volumedown_pressed_count = 0;
-#ifndef KSU_MAYBE_RUN_IN_NON_ANDROID
-    vfree(init_rc_state.module_rc_buf);
-#endif
 }

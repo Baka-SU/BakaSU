@@ -13,7 +13,4 @@ int nuke_ext4_sysfs(const char *mnt);
 
 void ksu_handle_initrc(struct file *file);
 
-extern bool ksu_module_mounted;
-extern bool ksu_boot_completed;
-
 #endif // __KSU_H_KSUD_BOOT

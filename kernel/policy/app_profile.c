@@ -178,6 +178,10 @@ int escape_with_root_profile(void)
     }
 
     profile = ksu_get_root_profile(ksu_get_uid_t(cred->uid));
+    if (!profile) {
+        ret = -EPERM;
+        goto out_abort_creds;
+    }
 
     ksu_get_uid_t(cred->uid) = profile->uid;
     ksu_get_uid_t(cred->suid) = profile->uid;

@@ -3,11 +3,22 @@
 #include <asm/ptrace.h>
 #include <linux/types.h>
 #include "compat/kernel_compat.h"
+#include "infra/ksu_state.h"
 
-#ifdef KSU_COMPAT_USE_STATIC_KEY
+#if !defined(KSU_MAYBE_RUN_IN_NON_ANDROID) && defined(KSU_COMPAT_USE_STATIC_KEY)
 extern struct static_key_true ksu_su_compat_enabled;
+
+static inline bool ksu_su_compat_is_enabled(void)
+{
+    return static_branch_likely(&ksu_su_compat_enabled);
+}
 #else
-extern bool ksu_su_compat_enabled;
+static inline bool ksu_su_compat_is_enabled(void)
+{
+    struct kernelsu_state *state = ksu_current_state();
+
+    return state && READ_ONCE(state->su_compat_enabled);
+}
 #endif
 
 void ksu_sucompat_init(void);

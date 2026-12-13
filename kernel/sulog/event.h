@@ -9,11 +9,7 @@
 #include "uapi/sulog.h" // IWYU pragma: keep
 #include "runtime/ksud.h" // declare user_arg_ptr
 
-struct ksu_event_queue;
 struct ksu_sulog_pending_event;
-
-int ksu_sulog_events_init(void);
-void ksu_sulog_events_exit(void);
 
 #ifdef CONFIG_KSU_TRACEPOINT_HOOK
 struct ksu_sulog_pending_event *ksu_sulog_capture_root_execve_tracepoint(const char __user *filename_user,
@@ -31,7 +27,5 @@ struct ksu_sulog_pending_event *ksu_sulog_capture_sucompat_manual(const char *fi
 
 void ksu_sulog_emit_pending(struct ksu_sulog_pending_event *pending, int retval, gfp_t gfp);
 int ksu_sulog_emit_grant_root(int retval, __u32 uid, __u32 euid, gfp_t gfp);
-
-struct ksu_event_queue *ksu_sulog_get_queue(void);
 
 #endif

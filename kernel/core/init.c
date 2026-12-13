@@ -27,6 +27,7 @@
 #include "ksu.h"
 #include "core/unload.h"
 #include "infra/android_ns.h"
+#include "infra/ksu_state.h"
 #include "infra/file_wrapper.h"
 #include "selinux/selinux.h"
 #include "selinux/sepolicy.h"
@@ -265,6 +266,7 @@ int __init kernelsu_init(void)
     ksu_start_apatch_conflict_check();
 #endif
     ksu_selinux_init();
+    ksu_global_state_init();
     ksu_feature_init();
     ksu_sulog_init();
     ksu_adb_root_init();
@@ -290,7 +292,6 @@ int __init kernelsu_init(void)
         // can continue to access /data/app etc. after enforcement.
         escape_to_root_for_init();
 
-        ksu_allowlist_init();
         ksu_load_allow_list_sync(NULL);
 
         ksu_stop_ksud_execve_hook();
@@ -300,7 +301,7 @@ int __init kernelsu_init(void)
         ksu_observer_init();
         ksu_file_wrapper_init();
 
-        WRITE_ONCE(ksu_boot_completed, true);
+        WRITE_ONCE(ksu_current_state()->boot_completed, true);
         track_throne(TRACK_THRONE_FORCE_SYNCHRONOUS);
 
         ksu_feature_apply_forced();
@@ -314,8 +315,6 @@ int __init kernelsu_init(void)
         ksu_hook_init();
 
         ksu_module_blacklist_init(ksu_block_modules);
-
-        ksu_allowlist_init();
 
         ksu_throne_tracker_init();
 
@@ -355,6 +354,7 @@ void __exit kernelsu_exit(void)
         ksu_preinit_exit();
     }
 
+    ksu_android_ns_stop_gc();
     ksu_observer_exit();
 
     // Keep module text and callback state alive until all slots are restored.
@@ -370,9 +370,8 @@ void __exit kernelsu_exit(void)
     // Phase 2: Release data structures.
 
     ksu_android_ns_exit();
+    ksu_global_state_exit();
     ksu_throne_tracker_exit();
-
-    ksu_allowlist_exit();
 
     ksu_shell_su_adb_only_exit();
     ksu_selinux_hide_exit();

@@ -11,33 +11,33 @@
 #include <linux/vmalloc.h>
 
 #include "compat/kernel_compat.h"
+#include "infra/ksu_state.h"
 #include "policy/allowlist.h"
 #include "policy/uid_policy.h"
 #include "uapi/supercall.h"
 
-DEFINE_MUTEX(ksu_uid_policy_mutex);
-static atomic64_t policy_generation = ATOMIC64_INIT(1);
-static DECLARE_WAIT_QUEUE_HEAD(policy_wait);
-
 struct uid_policy_reader {
     struct mutex read_mutex;
     atomic64_t generation;
+    struct kernelsu_state *state;
 };
 
-u64 ksu_uid_policy_generation(void)
+u64 ksu_uid_policy_generation(struct kernelsu_state *state)
 {
-    return atomic64_read(&policy_generation);
+    if (!state)
+        return 0;
+    return atomic64_read(&state->policy_generation);
 }
 
-void ksu_uid_policy_changed(void)
+void ksu_uid_policy_changed(struct kernelsu_state *state)
 {
-    lockdep_assert_held(&ksu_uid_policy_mutex);
-    atomic64_inc(&policy_generation);
+    lockdep_assert_held(&state->uid_policy_mutex);
+    atomic64_inc(&state->policy_generation);
 }
 
-void ksu_uid_policy_notify(void)
+void ksu_uid_policy_notify(struct kernelsu_state *state)
 {
-    wake_up_interruptible_poll(&policy_wait, EPOLLIN | EPOLLRDNORM);
+    wake_up_interruptible_poll(&state->policy_wait, EPOLLIN | EPOLLRDNORM);
 }
 
 int ksu_uid_policy_get_snapshot(void __user *arg)
@@ -72,7 +72,7 @@ int ksu_uid_policy_get_snapshot(void __user *arg)
 
 static bool uid_policy_reader_ready(struct uid_policy_reader *reader)
 {
-    return ksu_uid_policy_generation() != atomic64_read(&reader->generation);
+    return ksu_uid_policy_generation(reader->state) != atomic64_read(&reader->generation);
 }
 
 static ssize_t uid_policy_read(struct file *file, char __user *buf, size_t count, loff_t *ppos)
@@ -81,6 +81,8 @@ static ssize_t uid_policy_read(struct file *file, char __user *buf, size_t count
     struct ksu_uid_policy_event event;
     int ret;
 
+    if (reader->state != ksu_current_state())
+        return -EPERM;
     if (!count)
         return 0;
     if (count < sizeof(event))
@@ -100,12 +102,12 @@ static ssize_t uid_policy_read(struct file *file, char __user *buf, size_t count
             ret = -EAGAIN;
             goto out;
         }
-        ret = wait_event_interruptible(policy_wait, uid_policy_reader_ready(reader));
+        ret = wait_event_interruptible(reader->state->policy_wait, uid_policy_reader_ready(reader));
         if (ret)
             goto out;
     }
 
-    event.generation = ksu_uid_policy_generation();
+    event.generation = ksu_uid_policy_generation(reader->state);
     if (copy_to_user(buf, &event, sizeof(event))) {
         ret = -EFAULT;
         goto out;
@@ -124,13 +126,18 @@ static unsigned __bitwise uid_policy_poll(struct file *file, poll_table *wait)
 {
     struct uid_policy_reader *reader = file->private_data;
 
-    poll_wait(file, &policy_wait, wait);
+    if (reader->state != ksu_current_state())
+        return EPOLLERR;
+    poll_wait(file, &reader->state->policy_wait, wait);
     return uid_policy_reader_ready(reader) ? EPOLLIN | EPOLLRDNORM : 0;
 }
 
 static int uid_policy_release(struct inode *inode, struct file *file)
 {
-    kfree(file->private_data);
+    struct uid_policy_reader *reader = file->private_data;
+
+    ksu_state_put(reader->state);
+    kfree(reader);
     return 0;
 }
 
@@ -143,13 +150,17 @@ static const struct file_operations uid_policy_fops = {
 
 int ksu_uid_policy_get_event_fd(void __user *arg)
 {
+    struct kernelsu_state *state = ksu_current_state();
     struct ksu_get_uid_policy_event_fd_cmd cmd;
     struct uid_policy_reader *reader;
     int fd;
 
+    if (!state)
+        return -EPERM;
+
     if (copy_from_user(&cmd, arg, sizeof(cmd)))
         return -EFAULT;
-    if (cmd.flags || cmd.reserved || cmd.generation > ksu_uid_policy_generation())
+    if (cmd.flags || cmd.reserved || cmd.generation > ksu_uid_policy_generation(state))
         return -EINVAL;
 
     reader = kzalloc(sizeof(*reader), GFP_KERNEL);
@@ -157,9 +168,13 @@ int ksu_uid_policy_get_event_fd(void __user *arg)
         return -ENOMEM;
     mutex_init(&reader->read_mutex);
     atomic64_set(&reader->generation, cmd.generation);
+    ksu_state_get(state);
+    reader->state = state;
 
-    fd = anon_inode_getfd("[ksu_uid_policy]", &uid_policy_fops, reader, O_RDONLY | O_CLOEXEC);
-    if (fd < 0)
+    fd = anon_inode_getfd("[ksu_uid_policy]", &uid_policy_fops, reader, O_RDONLY | O_CLOEXEC | O_NONBLOCK);
+    if (fd < 0) {
+        ksu_state_put(state);
         kfree(reader);
+    }
     return fd;
 }

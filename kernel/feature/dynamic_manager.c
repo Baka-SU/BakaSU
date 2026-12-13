@@ -19,6 +19,7 @@
 #include <crypto/sha.h>
 #endif
 
+#include "infra/ksu_state.h"
 #include "manager/throne_tracker.h"
 #include "compat/kernel_compat.h"
 #include "dynamic_manager.h"
@@ -26,30 +27,39 @@
 #include "manager/manager_identity.h"
 #include "ksu.h"
 
-// Dynamic sign configuration
-static struct dynamic_manager_config dynamic_manager = {
-    .size = 0x300,
-    .hash = "0000000000000000000000000000000000000000000000000000000000000000",
-    .is_set = 0
-};
-
 bool ksu_is_dynamic_manager_enabled(void)
 {
-    return dynamic_manager.is_set;
+    struct kernelsu_state *state = ksu_current_state();
+
+    if (!state)
+        return false;
+    lockdep_assert_held(&state->manager_scan_lock);
+    return state->dynamic_manager.is_set;
 }
 
 apk_sign_key_t ksu_get_dynamic_manager_sign(void)
 {
-    apk_sign_key_t sign_key = { .size = dynamic_manager.size, .sha256 = dynamic_manager.hash };
+    struct kernelsu_state *state = ksu_current_state();
+    apk_sign_key_t sign_key = { .size = 0, .sha256 = NULL };
+
+    if (state) {
+        lockdep_assert_held(&state->manager_scan_lock);
+        sign_key.size = state->dynamic_manager.size;
+        sign_key.sha256 = state->dynamic_manager.hash;
+    }
 
     return sign_key;
 }
 
 int ksu_handle_dynamic_manager(struct ksu_dynamic_manager_cmd *cmd)
 {
-    unsigned long flags;
+    struct kernelsu_state *state = ksu_current_state();
     int ret = 0;
     int i;
+
+    if (!state) {
+        return -EPERM;
+    }
 
     if (!cmd) {
         return -EINVAL;
@@ -72,17 +82,19 @@ int ksu_handle_dynamic_manager(struct ksu_dynamic_manager_cmd *cmd)
             }
         }
 
-        if (dynamic_manager.is_set) {
+        mutex_lock(&state->manager_scan_lock);
+        if (state->dynamic_manager.is_set) {
             ksu_unregister_manager_by_signature_index(KSU_SIGNATURE_INDEX_DYNAMIC_MANAGER);
         }
 
-        dynamic_manager.size = cmd->size;
+        state->dynamic_manager.size = cmd->size;
         // userspace always put an char[64] to our
         // we just use memcpy to copy memory, and flag [64] to \0 by ourselves
-        memcpy(dynamic_manager.hash, cmd->hash, 64);
-        dynamic_manager.hash[64] = '\0';
+        memcpy(state->dynamic_manager.hash, cmd->hash, 64);
+        state->dynamic_manager.hash[64] = '\0';
 
-        dynamic_manager.is_set = 1;
+        state->dynamic_manager.is_set = 1;
+        mutex_unlock(&state->manager_scan_lock);
 
         if (cmd->operation == DYNAMIC_MANAGER_OP_SET_SYNCHRONOUS)
             track_throne(TRACK_THRONE_FORCE_SYNCHRONOUS);
@@ -92,21 +104,25 @@ int ksu_handle_dynamic_manager(struct ksu_dynamic_manager_cmd *cmd)
         break;
 
     case DYNAMIC_MANAGER_OP_GET:
-        if (dynamic_manager.is_set) {
-            cmd->size = dynamic_manager.size;
+        mutex_lock(&state->manager_scan_lock);
+        if (state->dynamic_manager.is_set) {
+            cmd->size = state->dynamic_manager.size;
 
             // only copy [64] is enough, userspace will handle that
-            memcpy(cmd->hash, dynamic_manager.hash, 64);
+            memcpy(cmd->hash, state->dynamic_manager.hash, 64);
             ret = 0;
         } else {
             ret = -ENODATA;
         }
+        mutex_unlock(&state->manager_scan_lock);
         break;
     case DYNAMIC_MANAGER_OP_WIPE:
-        dynamic_manager.is_set = 0;
+        mutex_lock(&state->manager_scan_lock);
+        state->dynamic_manager.is_set = 0;
         ret = 0;
         ksu_unregister_manager_by_signature_index(KSU_SIGNATURE_INDEX_DYNAMIC_MANAGER);
-        pr_info("dynamic manager kernel settings reseted");
+        mutex_unlock(&state->manager_scan_lock);
+        pr_info("dynamic manager kernel settings reset\n");
         break;
 
     default:

@@ -7,6 +7,7 @@
 #include <linux/version.h>
 #ifdef CONFIG_KSU_DEBUG
 #include <linux/moduleparam.h>
+#include "infra/ksu_state.h"
 #endif
 #include <crypto/hash.h>
 #if LINUX_VERSION_CODE >= KERNEL_VERSION(5, 11, 0)
@@ -367,23 +368,42 @@ clean:
 }
 
 #ifdef CONFIG_KSU_DEBUG
-int ksu_debug_manager_appid = -1;
-
-static int set_expected_size(const char *val, const struct kernel_param *kp)
+static int set_debug_manager(const char *val, const struct kernel_param *kp)
 {
-    int rv = param_set_uint(val, kp);
+    struct kernelsu_state *state = ksu_current_state();
+    unsigned int appid;
+    int ret;
+
+    /* Module parameters can be parsed before the state has been initialized. */
+    if (!state || !state->manager_appid_list.next)
+        return -EPERM;
+    ret = kstrtouint(val, 0, &appid);
+    if (ret)
+        return ret;
+
+    mutex_lock(&state->manager_scan_lock);
     ksu_unregister_manager_by_signature_index(KSU_SIGNATURE_INDEX_KSU_DEBUG);
-    ksu_register_manager(ksu_debug_manager_appid, KSU_SIGNATURE_INDEX_KSU_DEBUG);
-    pr_info("ksu_manager_appid set to %d\n", ksu_debug_manager_appid);
-    return rv;
+    ksu_register_manager(appid, KSU_SIGNATURE_INDEX_KSU_DEBUG);
+    WRITE_ONCE(state->debug_manager_appid, appid);
+    mutex_unlock(&state->manager_scan_lock);
+    return 0;
 }
 
-static struct kernel_param_ops expected_size_ops = {
-    .set = set_expected_size,
-    .get = param_get_uint,
+static int get_debug_manager(char *buf, const struct kernel_param *kp)
+{
+    struct kernelsu_state *state = ksu_current_state();
+
+    if (!state)
+        return -EPERM;
+    return scnprintf(buf, PAGE_SIZE, "%u\n", READ_ONCE(state->debug_manager_appid));
+}
+
+static const struct kernel_param_ops debug_manager_ops = {
+    .set = set_debug_manager,
+    .get = get_debug_manager,
 };
 
-module_param_cb(ksu_debug_manager_appid, &expected_size_ops, &ksu_debug_manager_appid, S_IRUSR | S_IWUSR);
+module_param_cb(ksu_debug_manager_appid, &debug_manager_ops, NULL, S_IRUSR | S_IWUSR);
 
 #endif
 

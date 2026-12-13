@@ -1,4 +1,5 @@
 #include "policy/feature.h"
+#include "infra/android_ns.h"
 #include "klog.h" // IWYU pragma: keep
 
 #include <linux/version.h>
@@ -27,8 +28,6 @@ static const char *const feature_names[KSU_FEATURE_MAX] = {
 // (before kernelsu_init), read-only afterwards.
 static u64 forced_values[KSU_FEATURE_MAX];
 static DECLARE_BITMAP(forced_mask, KSU_FEATURE_MAX);
-// Forced features whose value has not been applied successfully yet
-static DECLARE_BITMAP(forced_pending, KSU_FEATURE_MAX);
 
 static int parse_feature_id(const char *name, u32 *id)
 {
@@ -90,7 +89,6 @@ static int force_feature_param_set(const char *val, const struct kernel_param *k
 
         forced_values[id] = value;
         set_bit(id, forced_mask);
-        set_bit(id, forced_pending);
         pr_info("feature: %s (id=%u) forced to %llu\n", feature_names[id], id, value);
     }
 
@@ -169,7 +167,9 @@ out:
 
 static bool feature_supported(const struct ksu_feature_handler *handler)
 {
-    return handler && (!handler->is_supported || handler->is_supported());
+    if (!handler || (handler->feature_id == KSU_FEATURE_SELINUX_HIDE && ksu_in_android_container()))
+        return false;
+    return !handler->is_supported || handler->is_supported();
 }
 
 int ksu_get_feature(u32 feature_id, u64 *value, bool *supported)
@@ -263,15 +263,24 @@ bool ksu_feature_is_forced(u32 feature_id)
     return feature_id < KSU_FEATURE_MAX && test_bit(feature_id, forced_mask);
 }
 
+void ksu_feature_copy_forced_mask(unsigned long *dst)
+{
+    bitmap_copy(dst, forced_mask, KSU_FEATURE_MAX);
+}
+
 void ksu_feature_apply_forced(void)
 {
+    struct kernelsu_state *state = ksu_current_state();
     const struct ksu_feature_handler *handler;
     unsigned int id;
     int ret;
 
+    if (!state)
+        return;
+
     mutex_lock(&feature_mutex);
 
-    for_each_set_bit (id, forced_pending, KSU_FEATURE_MAX) {
+    for_each_set_bit (id, state->forced_feature_pending, KSU_FEATURE_MAX) {
         handler = feature_handlers[id];
         if (!feature_supported(handler) || !handler->set_handler) {
             continue;
@@ -283,7 +292,7 @@ void ksu_feature_apply_forced(void)
             continue;
         }
 
-        clear_bit(id, forced_pending);
+        clear_bit(id, state->forced_feature_pending);
         pr_info("feature: applied forced %s=%llu\n", feature_names[id], forced_values[id]);
     }
 

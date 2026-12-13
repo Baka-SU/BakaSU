@@ -31,6 +31,7 @@
 #include "manager/manager_identity.h"
 #include "selinux/selinux.h"
 #include "infra/android_ns.h"
+#include "infra/ksu_state.h"
 #include "infra/file_wrapper.h"
 #ifdef CONFIG_KSU_TRACEPOINT_HOOK
 #include "hook/tp_marker.h"
@@ -138,16 +139,10 @@ static int do_get_info_legacy(void __user *arg)
 
 static int do_report_event(void __user *arg)
 {
-    static unsigned long boot_complete;
-#ifdef KSU_MAYBE_RUN_IN_NON_ANDROID
-    unsigned long *services_started = ksu_current_android_services_state();
-#else
-    static unsigned long native_services_started;
-    unsigned long *services_started = &native_services_started;
-#endif
+    struct kernelsu_state *state = ksu_current_state();
     struct ksu_report_event_cmd cmd;
 
-    if (!services_started)
+    if (!state)
         return -EPERM;
 
     if (copy_from_user(&cmd, arg, sizeof(cmd))) {
@@ -157,7 +152,7 @@ static int do_report_event(void __user *arg)
     switch (cmd.event) {
     case EVENT_POST_FS_DATA:
         // Reset for emulated soft reboot
-        clear_bit(0, services_started);
+        clear_bit(0, &state->services_started);
         if (ksu_late_loaded) {
             pr_info("post-fs-data skipped (late load)\n");
         } else {
@@ -165,7 +160,7 @@ static int do_report_event(void __user *arg)
         }
         break;
     case EVENT_BOOT_COMPLETED: {
-        if (!test_and_set_bit(0, &boot_complete)) {
+        if (!test_and_set_bit(0, &state->boot_complete_reported)) {
             if (ksu_late_loaded) {
                 pr_info("boot_complete skipped (late load)\n");
             } else {
@@ -184,7 +179,7 @@ static int do_report_event(void __user *arg)
         break;
     }
     case EVENT_SERVICES: {
-        if (test_and_set_bit(0, services_started)) {
+        if (test_and_set_bit(0, &state->services_started)) {
             pr_info("services already started, skipping\n");
             return 0;
         }
@@ -201,6 +196,9 @@ static int do_report_event(void __user *arg)
 static int do_set_sepolicy(void __user *arg)
 {
     struct ksu_set_sepolicy_cmd cmd;
+
+    if (ksu_in_android_container())
+        return -EOPNOTSUPP;
 
     if (copy_from_user(&cmd, arg, sizeof(cmd))) {
         return -EFAULT;
@@ -374,7 +372,7 @@ static int do_get_manager_appid(void __user *arg)
     struct ksu_get_manager_appid_cmd cmd;
 
 #ifndef CONFIG_KSU_DISABLE_MANAGER
-    cmd.appid = ksu_last_manager_appid;
+    cmd.appid = ksu_get_last_manager_appid();
 #else
     cmd.appid = 0;
 #endif
@@ -558,7 +556,7 @@ static int do_manage_mark(void __user *arg)
     case KSU_MARK_MARK: {
 #ifdef CONFIG_KSU_TRACEPOINT_HOOK
         if (cmd.pid == 0) {
-            ksu_mark_all_process();
+            ksu_set_namespace_mark(true);
         } else {
             ret = ksu_set_task_mark(cmd.pid, true);
             if (ret < 0) {
@@ -576,7 +574,7 @@ static int do_manage_mark(void __user *arg)
     case KSU_MARK_UNMARK: {
 #ifdef CONFIG_KSU_TRACEPOINT_HOOK
         if (cmd.pid == 0) {
-            ksu_unmark_all_process();
+            ksu_set_namespace_mark(false);
         } else {
             ret = ksu_set_task_mark(cmd.pid, false);
             if (ret < 0) {
@@ -619,6 +617,10 @@ static int do_nuke_ext4_sysfs(void __user *arg)
     char mnt[256];
     long ret;
 
+    /* The superblock sysfs entry is shared with the host. */
+    if (ksu_in_android_container())
+        return -EOPNOTSUPP;
+
     if (copy_from_user(&cmd, arg, sizeof(cmd)))
         return -EFAULT;
 
@@ -645,10 +647,7 @@ static int do_nuke_ext4_sysfs(void __user *arg)
     return nuke_ext4_sysfs(mnt);
 }
 
-struct list_head mount_list = LIST_HEAD_INIT(mount_list);
-DECLARE_RWSEM(mount_list_lock);
-
-static int ksu_umount_list_getsize(struct ksu_manage_try_umount_cmd *cmd, bool legacy)
+static int ksu_umount_list_getsize(struct kernelsu_state *state, struct ksu_manage_try_umount_cmd *cmd, bool legacy)
 {
     // check for pointer first
     if (!cmd->arg)
@@ -657,8 +656,8 @@ static int ksu_umount_list_getsize(struct ksu_manage_try_umount_cmd *cmd, bool l
     struct mount_entry *entry;
     size_t total_size = 0; // size of list in bytes
 
-    down_read(&mount_list_lock);
-    list_for_each_entry (entry, &mount_list, list) {
+    down_read(&state->mount_list_lock);
+    list_for_each_entry (entry, &state->mount_list, list) {
         total_size = total_size + strlen(entry->umountable) + 1; // + 1 for \0
 
         if (!legacy) {
@@ -666,7 +665,7 @@ static int ksu_umount_list_getsize(struct ksu_manage_try_umount_cmd *cmd, bool l
             total_size += sizeof(unsigned int);
         }
     }
-    up_read(&mount_list_lock);
+    up_read(&state->mount_list_lock);
 
     // debug
     pr_info("cmd_manage_try_umount: total_size: %zu\n", total_size);
@@ -677,7 +676,7 @@ static int ksu_umount_list_getsize(struct ksu_manage_try_umount_cmd *cmd, bool l
     return 0;
 }
 
-static int ksu_umount_list_getlist(struct ksu_manage_try_umount_cmd *cmd, bool legacy)
+static int ksu_umount_list_getlist(struct kernelsu_state *state, struct ksu_manage_try_umount_cmd *cmd, bool legacy)
 {
     if (!cmd->arg)
         return -EFAULT;
@@ -686,13 +685,13 @@ static int ksu_umount_list_getlist(struct ksu_manage_try_umount_cmd *cmd, bool l
     char __user *user_buf = (char __user *)(uintptr_t)cmd->arg;
     size_t len;
 
-    down_read(&mount_list_lock);
+    down_read(&state->mount_list_lock);
 
-    list_for_each_entry (entry, &mount_list, list) {
+    list_for_each_entry (entry, &state->mount_list, list) {
         len = strlen(entry->umountable) + 1; // +1 for \0
 
         if (copy_to_user(user_buf, entry->umountable, len)) {
-            up_read(&mount_list_lock);
+            up_read(&state->mount_list_lock);
             return -EFAULT;
         }
         user_buf += len;
@@ -701,41 +700,34 @@ static int ksu_umount_list_getlist(struct ksu_manage_try_umount_cmd *cmd, bool l
             // non-legacy mode, includes flags too.
             // userspace can use a struct to receive data because the memory layout is fully consistent.
             if (copy_to_user(user_buf, &entry->flags, sizeof(entry->flags))) {
-                up_read(&mount_list_lock);
+                up_read(&state->mount_list_lock);
                 return -EFAULT;
             }
             user_buf += sizeof(entry->flags);
         }
     }
 
-    up_read(&mount_list_lock);
+    up_read(&state->mount_list_lock);
     return 0;
 }
 
 static int manage_try_umount(void __user *arg)
 {
+    struct kernelsu_state *state = ksu_current_state();
     struct mount_entry *new_entry, *entry, *tmp;
     struct ksu_manage_try_umount_cmd cmd;
     char buf[256] = { 0 };
+
+    if (!state)
+        return -EPERM;
 
     if (copy_from_user(&cmd, arg, sizeof cmd))
         return -EFAULT;
 
     switch (cmd.mode) {
-    case KSU_UMOUNT_WIPE: {
-        struct mount_entry *entry, *tmp;
-        down_write(&mount_list_lock);
-        list_for_each_entry_safe (entry, tmp, &mount_list, list) {
-            pr_info("wipe_umount_list: removing entry: %s\n", entry->umountable);
-            list_del(&entry->list);
-            kfree(entry->umountable);
-            kfree(entry);
-        }
-        up_write(&mount_list_lock);
-
+    case KSU_UMOUNT_WIPE:
+        ksu_umount_list_clear_state(state);
         return 0;
-    }
-
     case KSU_UMOUNT_ADD: {
         long len = strncpy_from_user(buf, (const char __user *)(uintptr_t)cmd.arg, 256);
         if (len <= 0)
@@ -753,14 +745,14 @@ static int manage_try_umount(void __user *arg)
             return -ENOMEM;
         }
 
-        down_write(&mount_list_lock);
+        down_write(&state->mount_list_lock);
 
         // disallow dupes
         // if this gets too many, we can consider moving this whole task to a kthread
-        list_for_each_entry (entry, &mount_list, list) {
+        list_for_each_entry (entry, &state->mount_list, list) {
             if (!strcmp(entry->umountable, buf)) {
                 pr_info("cmd_manage_try_umount: %s is already here!\n", buf);
-                up_write(&mount_list_lock);
+                up_write(&state->mount_list_lock);
                 kfree(new_entry->umountable);
                 kfree(new_entry);
                 return -EEXIST;
@@ -775,8 +767,8 @@ static int manage_try_umount(void __user *arg)
             new_entry->flags = 0;
 
         // debug
-        list_add(&new_entry->list, &mount_list);
-        up_write(&mount_list_lock);
+        list_add(&new_entry->list, &state->mount_list);
+        up_write(&state->mount_list_lock);
         pr_info("cmd_manage_try_umount: %s added!\n", buf);
 
         return 0;
@@ -790,8 +782,8 @@ static int manage_try_umount(void __user *arg)
 
         buf[sizeof(buf) - 1] = '\0';
 
-        down_write(&mount_list_lock);
-        list_for_each_entry_safe (entry, tmp, &mount_list, list) {
+        down_write(&state->mount_list_lock);
+        list_for_each_entry_safe (entry, tmp, &state->mount_list, list) {
             if (!strcmp(entry->umountable, buf)) {
                 pr_info("cmd_manage_try_umount: entry removed: %s\n", entry->umountable);
                 list_del(&entry->list);
@@ -799,17 +791,17 @@ static int manage_try_umount(void __user *arg)
                 kfree(entry);
             }
         }
-        up_write(&mount_list_lock);
+        up_write(&state->mount_list_lock);
 
         return 0;
     }
     // this way userspace can deduce the memory it has to prepare.
     case KSU_UMOUNT_GETSIZE_LEGACY: {
-        return ksu_umount_list_getsize(&cmd, true);
+        return ksu_umount_list_getsize(state, &cmd, true);
     }
 
     case KSU_UMOUNT_GETSIZE_NEW: {
-        return ksu_umount_list_getsize(&cmd, false);
+        return ksu_umount_list_getsize(state, &cmd, false);
     }
 
     // WARNING! this is straight up pointerwalking.
@@ -818,11 +810,11 @@ static int manage_try_umount(void __user *arg)
     // userspace has to send pointer to memory or pointer to a VLA.
     // userspace also has to process the flat blob itself and zero init properly.
     case KSU_UMOUNT_GETLIST_LEGACY: {
-        return ksu_umount_list_getlist(&cmd, true);
+        return ksu_umount_list_getlist(state, &cmd, true);
     }
 
     case KSU_UMOUNT_GETLIST_NEW: {
-        return ksu_umount_list_getlist(&cmd, false);
+        return ksu_umount_list_getlist(state, &cmd, false);
     }
     default: {
         pr_err("cmd_manage_try_umount: invalid operation %u\n", cmd.mode);
@@ -841,14 +833,17 @@ static int do_set_init_pgrp(void __user *arg)
     struct pid *pids[PIDTYPE_MAX] = { 0 };
 #endif
 
+    rcu_read_lock();
     write_lock_irq(&tasklist_lock);
     struct task_struct *p = current->group_leader;
-    struct pid *init_group = task_pgrp(&init_task);
+    struct task_struct *init = ksu_in_android_container() ? find_task_by_vpid(1) : &init_task;
+    struct pid *init_group;
 
     err = -EPERM;
-    if (task_session(p) != task_session(&init_task))
+    if (!init || task_session(p) != task_session(init))
         goto out;
 
+    init_group = task_pgrp(init);
     err = 0;
     if (task_pgrp(p) != init_group) {
 #if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 15, 0)
@@ -860,6 +855,7 @@ static int do_set_init_pgrp(void __user *arg)
 
 out:
     write_unlock_irq(&tasklist_lock);
+    rcu_read_unlock();
 #if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 15, 0)
     free_pids(pids);
 #endif
@@ -1434,15 +1430,15 @@ void __init ksu_supercall_dump_commands(void)
     }
 }
 
-void ksu_supercall_cleanup_state(void)
+void ksu_umount_list_clear_state(struct kernelsu_state *state)
 {
     struct mount_entry *entry, *tmp;
 
-    down_write(&mount_list_lock);
-    list_for_each_entry_safe (entry, tmp, &mount_list, list) {
+    down_write(&state->mount_list_lock);
+    list_for_each_entry_safe (entry, tmp, &state->mount_list, list) {
         list_del(&entry->list);
         kfree(entry->umountable);
         kfree(entry);
     }
-    up_write(&mount_list_lock);
+    up_write(&state->mount_list_lock);
 }

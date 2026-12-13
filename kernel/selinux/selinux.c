@@ -33,12 +33,18 @@ u32 ksu_file_sid __read_mostly = 0;
 #ifdef KSU_MAYBE_RUN_IN_NON_ANDROID
 // An empty cache is normal during first-stage init, including on Android hosts.
 // Wait for Android's second stage before using the no-policy fallbacks.
-static bool android_without_policy __read_mostly;
-
 static bool use_android_fallback(const struct task_struct *task)
 {
-    return READ_ONCE(android_without_policy) && !ksu_selinux_initialized() &&
-           ksu_is_task_android_ns((struct task_struct *)task);
+    struct kernelsu_state *state;
+    bool fallback;
+
+    if (ksu_selinux_initialized())
+        return false;
+    rcu_read_lock();
+    state = ksu_task_state_rcu(task);
+    fallback = state && READ_ONCE(state->android_without_policy);
+    rcu_read_unlock();
+    return fallback;
 }
 #endif
 
@@ -155,8 +161,10 @@ void cache_sid(void)
     // kernel initial SID. Never cache those as Android process identities.
     if (!ksu_selinux_initialized()) {
 #ifdef KSU_MAYBE_RUN_IN_NON_ANDROID
-        if (task_pid_vnr(current) == 1 && ksu_is_current_android_ns()) {
-            WRITE_ONCE(android_without_policy, true);
+        struct kernelsu_state *state = ksu_current_state();
+
+        if (task_pid_vnr(current) == 1 && state) {
+            WRITE_ONCE(state->android_without_policy, true);
             pr_info("Android second stage without SELinux policy, using process fallbacks\n");
         }
 #endif

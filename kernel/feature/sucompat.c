@@ -53,35 +53,35 @@
 #define SU_PATH "/system/bin/su"
 #define SH_PATH "/system/bin/sh"
 
-#ifdef KSU_COMPAT_USE_STATIC_KEY
+#if !defined(KSU_MAYBE_RUN_IN_NON_ANDROID) && defined(KSU_COMPAT_USE_STATIC_KEY)
 DEFINE_STATIC_KEY_TRUE(ksu_su_compat_enabled);
-#else
-bool ksu_su_compat_enabled __read_mostly = true;
 #endif
 
 static int su_compat_feature_get(u64 *value)
 {
-#ifdef KSU_COMPAT_USE_STATIC_KEY
-    if (static_key_enabled(&ksu_su_compat_enabled))
-        *value = 1;
-    else
-        *value = 0;
-#else
-    *value = ksu_su_compat_enabled ? 1 : 0;
-#endif
+    struct kernelsu_state *state = ksu_current_state();
+
+    if (!state)
+        return -EPERM;
+
+    *value = READ_ONCE(state->su_compat_enabled) ? 1 : 0;
     return 0;
 }
 
 static int su_compat_feature_set(u64 value)
 {
+    struct kernelsu_state *state = ksu_current_state();
     bool enable = value != 0;
-#ifdef KSU_COMPAT_USE_STATIC_KEY
+
+    if (!state)
+        return -EPERM;
+
+    WRITE_ONCE(state->su_compat_enabled, enable);
+#if !defined(KSU_MAYBE_RUN_IN_NON_ANDROID) && defined(KSU_COMPAT_USE_STATIC_KEY)
     if (enable)
         static_branch_enable(&ksu_su_compat_enabled);
     else
         static_branch_disable(&ksu_su_compat_enabled);
-#else
-    ksu_su_compat_enabled = enable;
 #endif
     pr_info("su_compat: set to %d\n", enable);
     return 0;
@@ -124,7 +124,6 @@ static bool is_ksud_exists()
     return true;
 }
 
-extern bool ksu_kernel_umount_enabled;
 
 #ifdef CONFIG_KSU_TRACEPOINT_HOOK
 #include <linux/file.h>
@@ -330,17 +329,9 @@ static inline int do_ksu_handle_execveat_sucompat(int *fd, const char *filename,
     struct path kpath;
     bool is_allowed = ksu_is_allow_uid_for_current(ksu_get_uid_t(current_uid()));
 
-#ifdef KSU_COMPAT_USE_STATIC_KEY
-    // Yep, maybe someusers love turn off sucompat <- idk how they managed to keep using it
-    // But for mostly users, sucompat is enabled, so unlikely here
-    if (!static_branch_unlikely(&ksu_su_compat_enabled)) {
+    if (!ksu_su_compat_is_enabled()) {
         return -EINVAL;
     }
-#else
-    if (!ksu_su_compat_enabled) {
-        return -EINVAL;
-    }
-#endif
 
     if (!is_allowed)
         return -EINVAL;
@@ -540,7 +531,7 @@ int ksu_handle_faccessat(int *dfd, struct filename **filename, int *mode, int *_
         return 0;
     }
 
-    if (!static_branch_unlikely(&ksu_su_compat_enabled)) {
+    if (!ksu_su_compat_is_enabled()) {
         return 0;
     }
 
@@ -577,15 +568,9 @@ int ksu_handle_faccessat(int *dfd, const char __user **filename_user, int *mode,
         return 0;
     }
 
-#ifdef KSU_COMPAT_USE_STATIC_KEY
-    if (!static_branch_unlikely(&ksu_su_compat_enabled)) {
+    if (!ksu_su_compat_is_enabled()) {
         return 0;
     }
-#else
-    if (!ksu_su_compat_enabled) {
-        return 0;
-    }
-#endif
 
     if (!ksu_is_allow_uid_for_current(ksu_get_uid_t(current_uid())))
         return 0;
@@ -622,7 +607,7 @@ int ksu_handle_stat(int *dfd, struct filename **filename, int *flags)
         return 0;
     }
 
-    if (!static_branch_unlikely(&ksu_su_compat_enabled)) {
+    if (!ksu_su_compat_is_enabled()) {
         return 0;
     }
 
@@ -664,17 +649,9 @@ int ksu_handle_stat(int *dfd, const char __user **filename_user, int *flags)
         return 0;
     }
 
-#ifdef KSU_COMPAT_USE_STATIC_KEY
-    // Yep, maybe someusers love turn off sucompat <- idk how they managed to keep using it
-    // But for mostly users, sucompat is enabled, so unlikely here
-    if (!static_branch_unlikely(&ksu_su_compat_enabled)) {
+    if (!ksu_su_compat_is_enabled()) {
         return 0;
     }
-#else
-    if (!ksu_su_compat_enabled) {
-        return 0;
-    }
-#endif
 
     if (unlikely(!filename_user)) {
         return 0;

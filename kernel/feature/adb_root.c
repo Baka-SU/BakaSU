@@ -17,6 +17,7 @@
 
 #include "adb_root.h"
 #include "arch.h"
+#include "infra/ksu_state.h"
 #include "policy/feature.h"
 #include "selinux/selinux.h"
 #ifndef CONFIG_KSU_TRACEPOINT_HOOK
@@ -26,10 +27,20 @@
 
 #include "klog.h" // IWYU pragma: keep
 
-#ifdef KSU_COMPAT_USE_STATIC_KEY
+#if !defined(KSU_MAYBE_RUN_IN_NON_ANDROID) && defined(KSU_COMPAT_USE_STATIC_KEY)
 DEFINE_STATIC_KEY_FALSE(ksu_adb_root);
+
+static inline bool ksu_adb_root_is_enabled(void)
+{
+    return static_branch_unlikely(&ksu_adb_root);
+}
 #else
-bool ksu_adb_root __read_mostly = false;
+static inline bool ksu_adb_root_is_enabled(void)
+{
+    struct kernelsu_state *state = ksu_current_state();
+
+    return state && unlikely(READ_ONCE(state->adb_root_enabled));
+}
 #endif
 
 static const char kAdbd[] = "/adbd";
@@ -217,9 +228,7 @@ static long do_ksu_adb_root_handle_execve(const char __user *filename_user, stru
 
 long ksu_adb_root_handle_execve_tracepoint(struct pt_regs *regs)
 {
-    // Tracepoint Syscall Redirect hook always in GKI2
-    // So there no need to check for modern static key interface
-    if (static_branch_unlikely(&ksu_adb_root)) {
+    if (ksu_adb_root_is_enabled()) {
         return do_ksu_adb_root_handle_execve((const char __user *)PT_REGS_SYSCALL_PARM1_USER_PTR(regs), regs,
                                              (unsigned long *)&PT_REGS_NATIVE_PARM3(regs));
     }
@@ -228,7 +237,7 @@ long ksu_adb_root_handle_execve_tracepoint(struct pt_regs *regs)
 
 long ksu_adb_root_handle_execveat_tracepoint(struct pt_regs *regs)
 {
-    if (static_branch_unlikely(&ksu_adb_root)) {
+    if (ksu_adb_root_is_enabled()) {
         return do_ksu_adb_root_handle_execve((const char __user *)PT_REGS_USER_PTR(regs, 2), regs,
                                              (unsigned long *)&PT_REGS_NATIVE_SYSCALL_PARM4(regs));
     }
@@ -257,40 +266,39 @@ static long do_ksu_adb_root_handle_execve(const char *filename, struct user_arg_
 
 long ksu_adb_root_handle_execve_manual(const char *filename, struct user_arg_ptr *envp)
 {
-#ifdef KSU_COMPAT_USE_STATIC_KEY
-    if (static_branch_unlikely(&ksu_adb_root)) {
+    if (ksu_adb_root_is_enabled()) {
         return do_ksu_adb_root_handle_execve(filename, envp);
     }
-#else
-    if (unlikely(ksu_adb_root)) {
-        return do_ksu_adb_root_handle_execve(filename, envp);
-    }
-#endif
     return 0;
 }
 #endif
 
 static int kernel_adb_root_feature_get(u64 *value)
 {
-#ifdef KSU_COMPAT_USE_STATIC_KEY
-    *value = static_key_enabled(&ksu_adb_root) ? 1 : 0;
-#else
-    *value = ksu_adb_root ? 1 : 0;
-#endif
+    struct kernelsu_state *state = ksu_current_state();
+
+    if (!state)
+        return -EPERM;
+
+    *value = READ_ONCE(state->adb_root_enabled) ? 1 : 0;
     return 0;
 }
 
 static int kernel_adb_root_feature_set(u64 value)
 {
+    struct kernelsu_state *state = ksu_current_state();
     bool enable = value != 0;
-#ifdef KSU_COMPAT_USE_STATIC_KEY
+
+    if (!state)
+        return -EPERM;
+
+    WRITE_ONCE(state->adb_root_enabled, enable);
+#if !defined(KSU_MAYBE_RUN_IN_NON_ANDROID) && defined(KSU_COMPAT_USE_STATIC_KEY)
     if (enable) {
         static_key_enable(&ksu_adb_root.key);
     } else {
         static_key_disable(&ksu_adb_root.key);
     }
-#else
-    ksu_adb_root = enable;
 #endif
     pr_info("adb_root: set to %d\n", enable);
     return 0;

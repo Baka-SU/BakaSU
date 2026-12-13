@@ -6,15 +6,26 @@
 #include <linux/types.h>
 
 #include "feature/shell_su_adb_only.h"
+#include "infra/ksu_state.h"
 #include "policy/feature.h"
 #include "selinux/selinux.h"
 
 #include "klog.h" // IWYU pragma: keep
 
-#ifdef KSU_COMPAT_USE_STATIC_KEY
+#if !defined(KSU_MAYBE_RUN_IN_NON_ANDROID) && defined(KSU_COMPAT_USE_STATIC_KEY)
 static DEFINE_STATIC_KEY_FALSE(ksu_shell_su_adb_only);
+
+static inline bool ksu_shell_su_adb_only_is_enabled(void)
+{
+    return static_branch_unlikely(&ksu_shell_su_adb_only);
+}
 #else
-bool ksu_shell_su_adb_only __read_mostly = false;
+static inline bool ksu_shell_su_adb_only_is_enabled(void)
+{
+    struct kernelsu_state *state = ksu_current_state();
+
+    return state && unlikely(READ_ONCE(state->shell_su_adb_only_enabled));
+}
 #endif
 
 // Deny instead of walking an unbounded chain of ancestors
@@ -42,40 +53,39 @@ static bool has_trusted_ancestor(void)
 
 bool ksu_shell_su_allowed_for_current(void)
 {
-#ifdef KSU_COMPAT_USE_STATIC_KEY
-    if (!static_branch_unlikely(&ksu_shell_su_adb_only)) {
+    if (!ksu_shell_su_adb_only_is_enabled()) {
         return true;
     }
-#else
-    if (!ksu_shell_su_adb_only) {
-        return true;
-    }
-#endif
 
     return has_trusted_ancestor();
 }
 
 static int shell_su_adb_only_feature_get(u64 *value)
 {
-#ifdef KSU_COMPAT_USE_STATIC_KEY
-    *value = static_key_enabled(&ksu_shell_su_adb_only) ? 1 : 0;
-#else
-    *value = ksu_shell_su_adb_only ? 1 : 0;
-#endif
+    struct kernelsu_state *state = ksu_current_state();
+
+    if (!state)
+        return -EPERM;
+
+    *value = READ_ONCE(state->shell_su_adb_only_enabled) ? 1 : 0;
     return 0;
 }
 
 static int shell_su_adb_only_feature_set(u64 value)
 {
+    struct kernelsu_state *state = ksu_current_state();
     bool enable = value != 0;
-#ifdef KSU_COMPAT_USE_STATIC_KEY
+
+    if (!state)
+        return -EPERM;
+
+    WRITE_ONCE(state->shell_su_adb_only_enabled, enable);
+#if !defined(KSU_MAYBE_RUN_IN_NON_ANDROID) && defined(KSU_COMPAT_USE_STATIC_KEY)
     if (enable) {
         static_branch_enable(&ksu_shell_su_adb_only);
     } else {
         static_branch_disable(&ksu_shell_su_adb_only);
     }
-#else
-    ksu_shell_su_adb_only = value;
 #endif
     pr_info("shell_su_adb_only: set to %d\n", enable);
     return 0;

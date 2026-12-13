@@ -6,6 +6,7 @@
 #include <linux/printk.h>
 #include <linux/version.h>
 
+#include "infra/android_ns.h"
 #include "policy/allowlist.h"
 #include "policy/feature.h"
 #include "klog.h" // IWYU pragma: keep
@@ -14,27 +15,27 @@
 #include "manager/manager_observer.h"
 #include "manager/throne_tracker.h"
 
-bool ksu_module_mounted __read_mostly = false;
-bool ksu_boot_completed __read_mostly = false;
-
 void on_post_fs_data(void)
 {
-    static DEFINE_MUTEX(lock);
-    static bool done = false;
+    struct kernelsu_state *state = ksu_current_state();
 
-    mutex_lock(&lock);
-    if (done) {
+    if (!state)
+        return;
+
+    mutex_lock(&state->post_fs_data_lock);
+    if (state->post_fs_data_done) {
         pr_info("on_post_fs_data already done\n");
         goto out_unlock;
     }
-    done = true;
+    state->post_fs_data_done = true;
     pr_info("on_post_fs_data!\n");
 
     ksu_load_allow_list();
     ksu_observer_init();
-    // sanity check, this may influence the performance
-    ksu_stop_input_hook_runtime();
-    ksu_selinux_hide_handle_post_fs_data();
+    if (!ksu_in_android_container()) {
+        ksu_stop_input_hook_runtime();
+        ksu_selinux_hide_handle_post_fs_data();
+    }
 
     // retry forced features which failed at second stage
     ksu_feature_apply_forced();
@@ -44,7 +45,7 @@ void on_post_fs_data(void)
     track_throne(0);
 
 out_unlock:
-    mutex_unlock(&lock);
+    mutex_unlock(&state->post_fs_data_lock);
 }
 
 #if defined(CONFIG_EXT4_FS) && (LINUX_VERSION_CODE >= KERNEL_VERSION(4, 4, 0) || defined(KSU_HAS_MODERN_EXT4))
@@ -85,14 +86,25 @@ int nuke_ext4_sysfs(const char *mnt)
 
 void on_module_mounted(void)
 {
+    struct kernelsu_state *state = ksu_current_state();
+
+    if (!state)
+        return;
+
     pr_info("on_module_mounted!\n");
-    ksu_module_mounted = true;
+    WRITE_ONCE(state->module_mounted, true);
 }
 
 void on_boot_completed(void)
 {
-    WRITE_ONCE(ksu_boot_completed, true);
+    struct kernelsu_state *state = ksu_current_state();
+
+    if (!state)
+        return;
+
+    WRITE_ONCE(state->boot_completed, true);
     pr_info("on_boot_completed!\n");
     track_throne(TRACK_THRONE_PRUNE_ONLY);
-    ksu_selinux_hide_drop_backup_if_unused();
+    if (!ksu_in_android_container())
+        ksu_selinux_hide_drop_backup_if_unused();
 }

@@ -6,33 +6,25 @@
 #include <linux/fsnotify_backend.h>
 #include <linux/sched.h>
 #include <linux/slab.h>
+#include <linux/mutex.h>
 #include <linux/rculist.h>
 #include <linux/task_work.h>
 #include <linux/version.h>
 #include "compat/kernel_compat.h"
 #include "core/unload.h"
+#include "infra/ksu_state.h"
 #include "klog.h" // IWYU pragma: keep
+#include "manager/manager_observer.h"
 #include "manager/throne_tracker.h"
 
-#define MASK_SYSTEM (FS_CREATE | FS_MOVE | FS_EVENT_ON_CHILD)
-
-struct watch_dir {
-    const char *path;
-    u32 mask;
-    struct path kpath;
-    struct inode *inode;
-    struct fsnotify_mark *mark;
-};
-
-static struct fsnotify_group *g;
-#if KSU_CAN_UNLOAD
-static DECLARE_COMPLETION(observer_released);
+static DEFINE_MUTEX(observer_lock);
 
 static void ksu_free_observer(struct fsnotify_group *group)
 {
-    complete(&observer_released);
+    struct kernelsu_state *state = group->private;
+
+    complete(&state->observer_released);
 }
-#endif
 
 static void ksu_track_throne_tw_func(struct callback_head *cb)
 {
@@ -71,13 +63,15 @@ static void ksu_defer_track_throne(void)
             kfree(cb);
         }
     }
-    pr_warn("defer track_throne failed, run it inline\n");
-    track_throne(TRACK_THRONE_FORCE_SYNCHRONOUS);
+    pr_warn_ratelimited("could not defer package scan\n");
 }
 
 static int ksu_handle_inode_event(struct fsnotify_mark *mark, u32 mask, struct inode *inode, struct inode *dir,
                                   const struct qstr *file_name, u32 cookie)
 {
+    /* Two containers may have marks on the same backing inode. */
+    if (mark->group->private != ksu_current_state())
+        return 0;
     if (!file_name)
         return 0;
     if (mask & FS_ISDIR)
@@ -97,99 +91,83 @@ static void ksu_free_mark(struct fsnotify_mark *mark)
 static const struct fsnotify_ops ksu_ops = {
     .handle_inode_event = ksu_handle_inode_event,
     .free_mark = ksu_free_mark,
-#if KSU_CAN_UNLOAD
     .free_group_priv = ksu_free_observer,
-#endif
 };
 
-static int add_mark_on_inode(struct inode *inode, u32 mask, struct fsnotify_mark **out)
+static void destroy_observer(struct kernelsu_state *state, struct fsnotify_group *group)
 {
-    struct fsnotify_mark *m;
-
-    m = kzalloc(sizeof(*m), GFP_KERNEL);
-    if (!m)
-        return -ENOMEM;
-
-    fsnotify_init_mark(m, g);
-    m->mask = mask;
-
-    if (fsnotify_add_inode_mark(m, inode, 0)) {
-        fsnotify_put_mark(m);
-        return -EINVAL;
-    }
-    *out = m;
-    return 0;
+    fsnotify_destroy_group(group);
+    /* The last mark can drop its reference asynchronously. */
+    wait_for_completion(&state->observer_released);
 }
 
-static int watch_one_dir(struct watch_dir *wd)
+void ksu_observer_unwatch_state(struct kernelsu_state *state)
 {
-    int ret = kern_path(wd->path, LOOKUP_FOLLOW, &wd->kpath);
-    if (ret) {
-        pr_info("path not ready: %s (%d)\n", wd->path, ret);
-        return ret;
-    }
-    wd->inode = d_inode(wd->kpath.dentry);
-    ihold(wd->inode);
+    struct fsnotify_group *group;
 
-    ret = add_mark_on_inode(wd->inode, wd->mask, &wd->mark);
-    if (ret) {
-        pr_err("Add mark failed for %s (%d)\n", wd->path, ret);
-        path_put(&wd->kpath);
-        iput(wd->inode);
-        wd->inode = NULL;
-        return ret;
-    }
-    pr_info("watching %s\n", wd->path);
-    return 0;
+    mutex_lock(&observer_lock);
+    group = state->pkg_observer;
+    state->pkg_observer = NULL;
+    if (group)
+        destroy_observer(state, group);
+    mutex_unlock(&observer_lock);
 }
-
-static void unwatch_one_dir(struct watch_dir *wd)
-{
-    if (wd->mark) {
-        fsnotify_destroy_mark(wd->mark, g);
-        fsnotify_put_mark(wd->mark);
-        wd->mark = NULL;
-    }
-    if (wd->inode) {
-        iput(wd->inode);
-        wd->inode = NULL;
-    }
-    if (wd->kpath.dentry) {
-        path_put(&wd->kpath);
-        memset(&wd->kpath, 0, sizeof(wd->kpath));
-    }
-}
-
-static struct watch_dir g_watch = { .path = "/data/system", .mask = MASK_SYSTEM };
 
 int ksu_observer_init(void)
 {
+    struct kernelsu_state *state = ksu_current_state();
+    struct fsnotify_group *group;
+    struct fsnotify_mark *mark;
+    struct path path;
     int ret = 0;
 
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 0, 0)
-    g = fsnotify_alloc_group(&ksu_ops, 0);
-#else
-    g = fsnotify_alloc_group(&ksu_ops);
-#endif
-    if (IS_ERR(g))
-        return PTR_ERR(g);
+    if (!state)
+        return -EPERM;
 
-    ret = watch_one_dir(&g_watch);
-    pr_info("%s done.\n", __func__);
-    return 0;
+    mutex_lock(&observer_lock);
+    if (state->pkg_observer)
+        goto out;
+    ret = kern_path("/data/system", LOOKUP_FOLLOW, &path);
+    if (ret)
+        goto out;
+
+    mark = kzalloc(sizeof(*mark), GFP_KERNEL);
+    if (!mark) {
+        ret = -ENOMEM;
+        goto put_path;
+    }
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 0, 0)
+    group = fsnotify_alloc_group(&ksu_ops, 0);
+#else
+    group = fsnotify_alloc_group(&ksu_ops);
+#endif
+    if (IS_ERR(group)) {
+        ret = PTR_ERR(group);
+        kfree(mark);
+        goto put_path;
+    }
+
+    group->private = state;
+    fsnotify_init_mark(mark, group);
+    mark->mask = FS_CREATE | FS_MOVE | FS_EVENT_ON_CHILD;
+    ret = fsnotify_add_inode_mark(mark, d_inode(path.dentry), 0);
+    /* The group owns the attached mark and the mark pins the inode. */
+    fsnotify_put_mark(mark);
+    if (ret)
+        destroy_observer(state, group);
+    else
+        state->pkg_observer = group;
+
+put_path:
+    path_put(&path);
+out:
+    mutex_unlock(&observer_lock);
+    if (ret)
+        pr_warn("cannot watch /data/system: %d\n", ret);
+    return ret;
 }
 
 void __exit __nocfi ksu_observer_exit(void)
 {
-    if (IS_ERR_OR_NULL(g))
-        return;
-
-    unwatch_one_dir(&g_watch);
-    // Wait for mark callbacks before module code is freed.
-    fsnotify_destroy_group(g);
-#if KSU_CAN_UNLOAD
-    if (ksu_unloadable)
-        wait_for_completion(&observer_released);
-#endif
-    pr_info("%s: done.\n", __func__);
+    ksu_state_for_each(ksu_observer_unwatch_state);
 }

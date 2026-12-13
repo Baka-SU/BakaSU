@@ -282,16 +282,10 @@ static bool is_uid_exist(uid_t uid, char *package, void *data)
     return exist;
 }
 
-struct track_throne_struct {
-    unsigned int flags;
-};
-
-void do_track_throne(void *data)
+static void do_track_throne(void *data)
 {
-    struct track_throne_struct *tts = (struct track_throne_struct *)data;
-    unsigned int flags = tts->flags;
-    kfree(tts);
-
+    struct kernelsu_state *state = ksu_current_state();
+    unsigned int flags = (unsigned long)data;
     struct list_head uid_list;
     struct uid_data *np, *n;
     struct file *fp;
@@ -300,7 +294,11 @@ void do_track_throne(void *data)
     loff_t line_start = 0;
     char buf[KSU_MAX_PACKAGE_NAME];
 
-    // init uid list head
+    if (!state)
+        return;
+
+    /* Hold the same lock as dynamic signature updates for the entire scan. */
+    mutex_lock(&state->manager_scan_lock);
     INIT_LIST_HEAD(&uid_list);
 
     const struct cred *old_cred = override_creds(ksu_cred);
@@ -390,6 +388,7 @@ out:
         kfree(np);
     }
     revert_creds(old_cred);
+    mutex_unlock(&state->manager_scan_lock);
 #ifdef CONFIG_KSU_SUSFS_PRIORITY_UID_FILTER
     // Refresh after tracking completes, including deferred scans.
     susfs_parse_priority_app_strings();
@@ -402,17 +401,12 @@ out:
 
 void track_throne(unsigned int flags)
 {
-    struct track_throne_struct *tts = kzalloc(sizeof(struct track_throne_struct), GFP_KERNEL);
-    tts->flags = flags;
+    void *data = (void *)(unsigned long)flags;
 
-    if (flags & TRACK_THRONE_FORCE_SYNCHRONOUS) {
-        // usecase:
-        // renameat & userspace call
-
-        do_track_throne(tts);
-    } else {
-        ksu_run_in_init_if_possible(do_track_throne, tts);
-    }
+    if (flags & TRACK_THRONE_FORCE_SYNCHRONOUS)
+        do_track_throne(data);
+    else
+        ksu_run_in_init_if_possible(do_track_throne, data);
 }
 
 // for 6.8- kernel, we can use LSM hook in manual hook

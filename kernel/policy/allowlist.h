@@ -7,6 +7,7 @@
 
 struct ksu_get_uid_policy_snapshot_cmd;
 struct ksu_uid_policy;
+struct kernelsu_state;
 
 #define PER_USER_RANGE 100000
 #define WEBVIEW_ZYGOTE_UID 1053
@@ -15,14 +16,11 @@ struct ksu_uid_policy;
 #define FIRST_ISOLATED_UID 99000
 #define LAST_ISOLATED_UID 99999
 
-void ksu_allowlist_init(void);
-
-void ksu_allowlist_exit(void);
-
 void ksu_load_allow_list(void);
 void ksu_load_allow_list_sync(void *unused);
 
 // Check if the uid is in allow list
+bool ksu_is_allow_uid_in_state(struct kernelsu_state *state, uid_t uid);
 bool __ksu_is_allow_uid(uid_t uid);
 #define ksu_is_allow_uid(uid) unlikely(__ksu_is_allow_uid(uid))
 
@@ -39,7 +37,7 @@ bool __ksu_is_allow_uid_for_current(uid_t uid);
 bool ksu_get_allow_list(int *array, u16 length, u16 *out_length, u16 *out_total, bool allow);
 
 void ksu_prune_allowlist(bool (*is_uid_exist)(uid_t, char *, void *), void *data);
-void ksu_persistent_allow_list();
+void ksu_persistent_allow_list(void);
 
 // should be called with rcu read lock
 struct app_profile *ksu_get_app_profile(uid_t uid);
@@ -65,6 +63,6 @@ static inline bool is_isolated_process(uid_t uid)
     return appid >= FIRST_ISOLATED_UID && appid <= LAST_ISOLATED_UID;
 }
 
-#endif
-
 extern bool allow_shell;
+
+#endif
