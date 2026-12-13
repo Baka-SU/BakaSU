@@ -26,7 +26,8 @@ jobs:
           - android14-6.1
           - android15-6.6
           - android16-6.12
-          - android17-6.18
+          - android17-6.18-kg5
+          - android17-6.18-kg6
         arch:
           - arm64
           - x86_64
