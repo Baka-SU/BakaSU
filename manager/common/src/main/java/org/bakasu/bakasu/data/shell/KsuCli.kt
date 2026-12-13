@@ -21,10 +21,12 @@ import kotlinx.coroutines.withContext
 import org.bakasu.bakasu.BuildConfig
 import org.bakasu.bakasu.Natives
 import org.bakasu.bakasu.R
+import org.bakasu.bakasu.data.flash.parseKmiFromBoot
 import org.bakasu.bakasu.data.module.registry.DownloadVerificationException
 import org.bakasu.bakasu.data.module.registry.RegistryDownloadStore
 import org.bakasu.bakasu.data.module.registry.copyForInstall
 import org.bakasu.bakasu.domain.model.LkmSelection
+import org.bakasu.bakasu.parseKmi
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -467,7 +469,9 @@ class KsuCliRepository(context: Context) {
             }
 
             LkmSelection.KmiNone -> {
-                // do nothing
+                if (bootFile != null && !ota) {
+                    parseKmiFromBoot(bootFile)?.let { cmd += " --kmi $it" }
+                }
             }
         }
 
@@ -530,6 +534,8 @@ class KsuCliRepository(context: Context) {
     }
 
     suspend fun getCurrentKmi(): String = withContext(Dispatchers.IO) {
+        parseKmi(Os.uname().release)?.let { return@withContext it }
+        // ksud also checks module metadata when uname lacks an Android release.
         val shell = getRootShell()
         val cmd = "boot-info current-kmi"
         ShellUtils.fastCmd(shell, "${getKsuDaemonPath()} $cmd")
