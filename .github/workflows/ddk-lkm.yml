@@ -91,6 +91,7 @@ jobs:
       with:
         name: aarch64-${{ inputs.kmi }}-lkm
         path: /github/workspace/out/aarch64/${{ inputs.kmi }}_kernelsu.ko
+        if-no-files-found: error
 
     - name: Build kernelsu.ko for x64
       if: ${{ inputs.arch == 'x86_64' }}
@@ -177,3 +178,4 @@ jobs:
       with:
         name: x86_64-${{ inputs.kmi }}-lkm
         path: /github/workspace/out/x86_64/${{ inputs.kmi }}_kernelsu.ko
+        if-no-files-found: error
