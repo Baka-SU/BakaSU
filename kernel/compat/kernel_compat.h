@@ -447,6 +447,7 @@ __weak long copy_from_kernel_nofault(void *dst, const void *src, size_t size)
 // f**k old compiler, thx for your notices, but better don't notice next time
 #ifndef __GCC4_has_attribute___fallthrough__
 #define __GCC4_has_attribute___fallthrough__ 0
+#define __GCC4_has_attribute_musttail 0
 #endif
 
 #ifndef __has_attribute

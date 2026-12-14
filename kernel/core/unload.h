@@ -1,6 +1,7 @@
 #ifndef KSU_UNLOAD_H
 #define KSU_UNLOAD_H
 
+#include "compat/kernel_compat.h"
 #include <linux/types.h>
 #include <linux/version.h>
 
@@ -10,11 +11,9 @@
 #define KSU_CAN_UNLOAD 0
 #endif
 
-#ifdef __has_attribute
 #if __has_attribute(musttail)
 #define KSU_HAS_MUSTTAIL 1
 #define KSU_MUSTTAIL __attribute__((musttail))
-#endif
 #endif
 
 #ifndef KSU_HAS_MUSTTAIL
