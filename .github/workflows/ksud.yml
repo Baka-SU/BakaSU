@@ -76,15 +76,38 @@ jobs:
         run: |
           rustup toolchain install nightly --profile minimal --component rust-src
 
-      - uses: Swatinem/rust-cache@v2
+      # Keep cargo-ndk and downloaded crates reusable across nightly updates.
+      - name: Cache Cargo tools and dependencies
+        if: inputs.use_cache
+        uses: Swatinem/rust-cache@v2
         with:
-          prefix-key: ksud-${{ inputs.target }}
+          prefix-key: ksud-cargo-${{ inputs.target }}
+          key: ${{ hashFiles('userspace/ksud/Cargo.lock') }}
           workspaces: userspace/ksud
-          cache-directories: userspace/ksuinit/target
-          cache-targets: true
+          cache-targets: false
           add-job-id-key: false
           add-rust-environment-hash-key: false
           save-if: ${{ github.event_name != 'pull_request' }}
+
+      - name: Identify ksud build toolchain
+        if: inputs.use_cache
+        id: toolchain
+        env:
+          PREFIX: ksud-target-${{ runner.os }}-${{ runner.arch }}-${{ inputs.target }}-repack-${{ inputs.repack_lkm }}
+        run: |
+          rustc_commit=$(rustc +nightly -vV | awk '/^commit-hash:/ {print $2}')
+          ndk_version=$(awk '/^Pkg.Revision/ {print $3}' "$ANDROID_NDK_HOME/source.properties")
+          echo "prefix=$PREFIX-$rustc_commit-$ndk_version" >> "$GITHUB_OUTPUT"
+
+      # Keep host build scripts and RISC-V's build-std crates alongside the Android outputs.
+      - name: Restore ksud build cache
+        if: inputs.use_cache
+        id: ksud-cache
+        uses: actions/cache/restore@v6.1.0
+        with:
+          path: userspace/ksud/target
+          key: ${{ steps.toolchain.outputs.prefix }}-${{ hashFiles('userspace/ksud/Cargo.*', 'userspace/ksuinit/Cargo.toml', '.github/riscv64-cargo.toml') }}
+          restore-keys: ${{ steps.toolchain.outputs.prefix }}-
 
       - name: Setup cargo-ndk
         if: ${{ inputs.target != 'riscv64-linux-android' }}
@@ -117,6 +140,13 @@ jobs:
             cd userspace/ksud/
             cargo ndk b -P 26 -t ${{ inputs.target }} -r -Z build-std-features="optimize_for_size" -Z trim-paths "${build_args[@]}"
           fi
+
+      - name: Save ksud build cache
+        if: inputs.use_cache && github.event_name != 'pull_request' && steps.ksud-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6.1.0
+        with:
+          path: userspace/ksud/target
+          key: ${{ steps.ksud-cache.outputs.cache-primary-key }}
 
       - name: Upload intermediate ksud
         if: inputs.repack_lkm
