@@ -130,3 +130,6 @@ jobs:
       - name: Check Manager Lint
         run: |
           ./gradlew lintDebug
+
+      - name: Run Manager Unit Tests
+        run: ./gradlew :app:testDebugUnitTest

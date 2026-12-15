@@ -20,6 +20,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.bakasu.bakasu.data.file.ModuleFileRepository
+import org.bakasu.bakasu.data.module.actions.ActionsUpdates
 import org.bakasu.bakasu.data.shell.KsuCliRepository
 import org.bakasu.bakasu.domain.model.FlashOperation
 import org.bakasu.bakasu.domain.model.FlashOperationUpdate
@@ -33,6 +34,7 @@ class FlashRepository(
     private val applicationScope: CoroutineScope,
     private val moduleFileRepository: ModuleFileRepository,
     private val ksuCliRepository: KsuCliRepository,
+    private val actionsUpdates: ActionsUpdates,
 ) {
     private val workerState = HorizonKernelState()
     private val mutableSession = MutableStateFlow(KernelFlashSession())
@@ -132,13 +134,29 @@ class FlashRepository(
                         onStderr,
                     )
 
-                    is FlashOperation.Module -> ksuCliRepository.flashModule(
-                        application,
-                        operation.uri.toUri(),
-                        onFinish,
-                        onStdout,
-                        onStderr,
-                    )
+                    is FlashOperation.Module -> {
+                        val uri = operation.uri.toUri()
+                        try {
+                            actionsUpdates.verifyForFlash(uri) { ksuCliRepository.listModules(requireSuccess = true) }
+                            val moduleId = runCatching { moduleFileRepository.extractModuleId(operation.uri) }.getOrNull()
+                            ksuCliRepository.flashModule(
+                                application,
+                                uri,
+                                { showReboot, code ->
+                                    if (code == 0) {
+                                        runCatching { actionsUpdates.recordFlash(uri, moduleId) }.onFailure {
+                                            onStderr("CI build tracking could not be saved; installation itself succeeded")
+                                        }
+                                    }
+                                    onFinish(showReboot, code)
+                                },
+                                onStdout,
+                                onStderr,
+                            )
+                        } finally {
+                            actionsUpdates.releasePrepared(uri)
+                        }
+                    }
 
                     FlashOperation.Restore -> ksuCliRepository.restoreBoot(
                         onFinish,

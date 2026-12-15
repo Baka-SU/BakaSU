@@ -206,12 +206,16 @@ class KsuCliRepository(context: Context) {
         Log.w(TAG, "install result: $result, cost: ${SystemClock.elapsedRealtime() - start}ms")
     }
 
-    fun listModules(): String {
+    fun listModules(): String = listModules(requireSuccess = false)
+
+    fun listModules(requireSuccess: Boolean): String {
         val shell = getRootShell()
 
-        val out = shell.newJob()
-            .add("${getKsuDaemonPath()} module list").to(ArrayList(), null).exec().out
-        return out.joinToString("\n").ifBlank { "[]" }
+        val result = shell.newJob()
+            .add("${getKsuDaemonPath()} module list").to(ArrayList(), null).exec()
+        val out = result.out.joinToString("\n")
+        if (requireSuccess) check(result.isSuccess && out.isNotBlank()) { "Unable to list installed modules" }
+        return out.ifBlank { "[]" }
     }
 
     fun getModuleCount(): Int {
