@@ -44,7 +44,11 @@
 #define KSU_PUD_TO_PHYS(pud) ((unsigned long)pud_pfn(pud) << PAGE_SHIFT)
 #endif
 #ifndef KSU_PMD_TO_PHYS
+#if defined(CONFIG_ARM_LPAE) || defined(pmd_pfn)
 #define KSU_PMD_TO_PHYS(pmd) ((unsigned long)pmd_pfn(pmd) << PAGE_SHIFT)
+#else
+#define KSU_PMD_TO_PHYS(pmd) ((unsigned long)(pmd_val(pmd) & SECTION_MASK))
+#endif
 #endif
 #ifndef KSU_PTE_TO_PHYS
 #define KSU_PTE_TO_PHYS(pte) ((unsigned long)pte_pfn(pte) << PAGE_SHIFT)
