@@ -322,8 +322,8 @@ static long __nocfi ksu_syscall_dispatcher(const struct pt_regs *regs)
     }
 
     return -ENOSYS;
-compat:
 #ifdef CONFIG_COMPAT
+compat:
     if (regs->syscallno != ksu_compat_dispatcher_nr)
         return -ENOSYS;
 
@@ -342,8 +342,6 @@ compat:
             return fn(orig_nr, regs);
     }
 
-    return -ENOSYS;
-#else
     return -ENOSYS;
 #endif
 }
@@ -511,8 +509,8 @@ reset_compat_syscall:
     }
     compat_hooked_count = 0;
     mutex_unlock(&hooked_entries_lock);
-#endif
 clear_state:
+#endif
     // Now that the syscall table is restored, clear internal state.
     // At this point the tracepoint is already unregistered and synchronized
     // (done by ksu_syscall_hook_manager_exit before calling us), so no new
