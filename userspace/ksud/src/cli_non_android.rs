@@ -60,7 +60,7 @@ pub fn run() -> Result<()> {
         Commands::BootPatchV2(patch) => crate::lkm_image::patch_boot(&patch),
 
         Commands::SupportedKmis => {
-            let kmi = crate::assets::list_supported_kmi();
+            let kmi = crate::assets::list_supported_kmi()?;
             for kmi in &kmi {
                 println!("{kmi}");
             }

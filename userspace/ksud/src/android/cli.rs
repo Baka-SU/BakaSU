@@ -871,7 +871,7 @@ pub fn run() -> Result<()> {
                 return Ok(());
             }
             BootInfo::SupportedKmis => {
-                let kmi = crate::assets::list_supported_kmi();
+                let kmi = crate::assets::list_supported_kmi()?;
                 for kmi in &kmi {
                     println!("{kmi}");
                 }

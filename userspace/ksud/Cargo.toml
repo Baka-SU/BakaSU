@@ -5,6 +5,10 @@ edition = "2024"
 
 # See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
 
+[features]
+# CI appends the LKM archive after the Android release binary has been stripped.
+repack-lkm = []
+
 [dependencies]
 anyhow = "1"
 clap = { version = "4", features = ["derive"] }

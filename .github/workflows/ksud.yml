@@ -13,6 +13,11 @@ on:
         required: false
         type: boolean
         default: true
+      repack_lkm:
+        description: Build an intermediate ksud that reads LKMs appended after compilation
+        required: false
+        type: boolean
+        default: false
       pack_ksuinit:
         required: false
         type: boolean
@@ -32,14 +37,23 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Download artifacts
+      - name: Download LKM artifacts
+        if: inputs.pack_lkm && !inputs.repack_lkm
         uses: actions/download-artifact@v8
+        with:
+          pattern: '*-android*-lkm'
 
-      - name: Prepare LKM fies
-        if: ${{ inputs.pack_lkm }}
+      - name: Prepare LKM files
+        if: inputs.pack_lkm && !inputs.repack_lkm
         run: |
           cp aarch64-android*-lkm/*_kernelsu.ko ./userspace/ksud/bin/aarch64/
           cp x86_64-android*-lkm/*_kernelsu.ko ./userspace/ksud/bin/x86_64/
+
+      - name: Download ksuinit artifacts
+        if: inputs.pack_ksuinit
+        uses: actions/download-artifact@v8
+        with:
+          pattern: ksuinit-*
 
       - name: Prepare ksuinit
         if: ${{ inputs.pack_ksuinit }}
@@ -62,15 +76,38 @@ jobs:
         run: |
           rustup toolchain install nightly --profile minimal --component rust-src
 
-      - uses: Swatinem/rust-cache@v2
+      # Keep cargo-ndk and downloaded crates reusable across nightly updates.
+      - name: Cache Cargo tools and dependencies
+        if: inputs.use_cache
+        uses: Swatinem/rust-cache@v2
         with:
-          prefix-key: ksud-${{ inputs.target }}
+          prefix-key: ksud-cargo-${{ inputs.target }}
+          key: ${{ hashFiles('userspace/ksud/Cargo.lock') }}
           workspaces: userspace/ksud
-          cache-directories: userspace/ksuinit/target
-          cache-targets: true
+          cache-targets: false
           add-job-id-key: false
           add-rust-environment-hash-key: false
           save-if: ${{ github.event_name != 'pull_request' }}
+
+      - name: Identify ksud build toolchain
+        if: inputs.use_cache
+        id: toolchain
+        env:
+          PREFIX: ksud-target-${{ runner.os }}-${{ runner.arch }}-${{ inputs.target }}-repack-${{ inputs.repack_lkm }}
+        run: |
+          rustc_commit=$(rustc +nightly -vV | awk '/^commit-hash:/ {print $2}')
+          ndk_version=$(awk '/^Pkg.Revision/ {print $3}' "$ANDROID_NDK_HOME/source.properties")
+          echo "prefix=$PREFIX-$rustc_commit-$ndk_version" >> "$GITHUB_OUTPUT"
+
+      # Keep host build scripts and RISC-V's build-std crates alongside the Android outputs.
+      - name: Restore ksud build cache
+        if: inputs.use_cache
+        id: ksud-cache
+        uses: actions/cache/restore@v6.1.0
+        with:
+          path: userspace/ksud/target
+          key: ${{ steps.toolchain.outputs.prefix }}-${{ hashFiles('userspace/ksud/Cargo.*', 'userspace/ksuinit/Cargo.toml', '.github/riscv64-cargo.toml') }}
+          restore-keys: ${{ steps.toolchain.outputs.prefix }}-
 
       - name: Setup cargo-ndk
         if: ${{ inputs.target != 'riscv64-linux-android' }}
@@ -90,17 +127,40 @@ jobs:
             export KSU_PACKAGE_NAME="com.resukisu.resukisu.dev"
           fi
 
-          if [ "${{ inputs.target }}" == "riscv64-linux-android" ]; then
-            source .github/scripts/setup-rust-build.sh riscv64-linux-android 35
-            cd userspace/ksud/ 
-            cargo +nightly build -Z build-std=std,panic_abort --target "$TRIPLE" --release --manifest-path ./Cargo.toml --config ../../.github/riscv64-cargo.toml
-          else
-            cd userspace/ksud/
-            cargo ndk b -P 26 -t ${{ inputs.target }} -r -Z build-std-features="optimize_for_size" -Z trim-paths
+          build_args=()
+          if [ "${{ inputs.repack_lkm }}" == "true" ]; then
+            build_args+=(--features repack-lkm)
           fi
 
+          if [ "${{ inputs.target }}" == "riscv64-linux-android" ]; then
+            source .github/scripts/setup-rust-build.sh riscv64-linux-android 35
+            cd userspace/ksud/
+            cargo +nightly build -Z build-std=std,panic_abort --target "$TRIPLE" --release --config ../../.github/riscv64-cargo.toml "${build_args[@]}"
+          else
+            cd userspace/ksud/
+            cargo ndk b -P 26 -t ${{ inputs.target }} -r -Z build-std-features="optimize_for_size" -Z trim-paths "${build_args[@]}"
+          fi
+
+      - name: Save ksud build cache
+        if: inputs.use_cache && github.event_name != 'pull_request' && steps.ksud-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6.1.0
+        with:
+          path: userspace/ksud/target
+          key: ${{ steps.ksud-cache.outputs.cache-primary-key }}
+
+      - name: Upload intermediate ksud
+        if: inputs.repack_lkm
+        uses: actions/upload-artifact@v7
+        with:
+          name: unpacked-ksud-${{ inputs.target }}
+          path: userspace/ksud/target/${{ inputs.target }}/release/ksud
+          if-no-files-found: error
+          retention-days: 1
+
       - name: Upload ksud artifact
+        if: ${{ !inputs.repack_lkm }}
         uses: actions/upload-artifact@v7
         with:
           name: ksud-${{ inputs.target }}
           path: userspace/ksud/target/**/release/ksud*
+          if-no-files-found: error

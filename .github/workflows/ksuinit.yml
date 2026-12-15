@@ -7,6 +7,7 @@ on:
         type: string
         default: ubuntu-latest
 jobs:
+
   build-aarch64:
     runs-on: ${{ inputs.os }}
     steps:
@@ -20,10 +21,11 @@ jobs:
         rustup target add aarch64-linux-android
 
     - name: Setup NDK
-      uses: nttld/setup-ndk@v1
+      uses: Baka-SU/setup-ndk@main
       id: setup-ndk
       with:
         ndk-version: r29
+        local-cache: true
 
     - name: Setup aarch64 rust cache
       uses: Swatinem/rust-cache@v2
@@ -65,10 +67,11 @@ jobs:
         rustup target add armv7-linux-androideabi
 
     - name: Setup NDK
-      uses: nttld/setup-ndk@v1
+      uses: Baka-SU/setup-ndk@main
       id: setup-ndk
       with:
         ndk-version: r29
+        local-cache: true
 
     - name: Setup armv7 rust cache
       uses: Swatinem/rust-cache@v2
@@ -110,10 +113,11 @@ jobs:
         rustup target add x86_64-linux-android
 
     - name: Setup NDK
-      uses: nttld/setup-ndk@v1
+      uses: Baka-SU/setup-ndk@main
       id: setup-ndk
       with:
         ndk-version: r29
+        local-cache: true
 
     - name: Setup x86_64 rust cache
       uses: Swatinem/rust-cache@v2
@@ -153,10 +157,11 @@ jobs:
       run: rustup toolchain install nightly --profile minimal --component rust-src
 
     - name: Setup NDK
-      uses: nttld/setup-ndk@v1
+      uses: Baka-SU/setup-ndk@main
       id: setup-ndk
       with:
         ndk-version: r29
+        local-cache: true
 
     - name: Setup riscv64 rust cache
       uses: Swatinem/rust-cache@v2

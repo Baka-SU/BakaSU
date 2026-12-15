@@ -9,6 +9,7 @@ on:
       - '.github/workflows/ddk-lkm.yml'
       - '.github/workflows/ksud.yml'
       - '.github/workflows/ksuinit.yml'
+      - '.github/scripts/repack-ksud.py'
       - '.github/riscv64-cargo.toml'
       - 'manager/**'
       - 'kernel/**'
@@ -85,7 +86,7 @@ jobs:
     uses: ./.github/workflows/ksuinit.yml
 
   build-ksud:
-    needs: [build-lkm, build-ksuinit]
+    needs: build-ksuinit
     strategy:
       matrix:
         target:
@@ -98,6 +99,44 @@ jobs:
     with:
       target: ${{ matrix.target }}
       os: ${{ matrix.os }}
+      pack_lkm: false
+      repack_lkm: ${{ matrix.target != 'riscv64-linux-android' }}
+
+  repack-ksud:
+    needs: [build-ksud, build-lkm]
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        include:
+          - target: aarch64-linux-android
+            arch: aarch64
+          # ARMv7 userspace can run on an ARM64 kernel.
+          - target: armv7-linux-androideabi
+            arch: aarch64
+          - target: x86_64-linux-android
+            arch: x86_64
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: unpacked-ksud-${{ matrix.target }}
+          path: target/${{ matrix.target }}/release
+
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: ${{ matrix.arch }}-android*-lkm
+          path: modules
+          merge-multiple: true
+
+      - name: Repack ksud with LKMs
+        run: python3 .github/scripts/repack-ksud.py target/${{ matrix.target }}/release/ksud modules
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ksud-${{ matrix.target }}
+          path: target
+          if-no-files-found: error
 
   build-manager:
     needs: [prepare]
@@ -163,6 +202,8 @@ jobs:
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-read-only: ${{ github.event_name == 'pull_request' }}
 
       - name: Build APK
         run: |
@@ -177,7 +218,7 @@ jobs:
           fi
 
           manager_build_type="${{ matrix.build_type }}"
-          ./gradlew ":${{ matrix.build_variant }}:assemble${manager_build_type^}" "${build_args[@]}"
+          ./gradlew --build-cache ":${{ matrix.build_variant }}:assemble${manager_build_type^}" "${build_args[@]}"
 
       - name: Upload artifact
         uses: actions/upload-artifact@v7
@@ -193,8 +234,8 @@ jobs:
           if-no-files-found: ignore
 
   repack-manager:
-    if: always() && needs.build-manager.result == 'success' && needs.build-ksud.result == 'success'
-    needs: [build-manager, build-ksud, prepare]
+    if: always() && needs.build-manager.result == 'success' && needs.repack-ksud.result == 'success'
+    needs: [build-manager, repack-ksud, prepare]
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -287,6 +328,7 @@ jobs:
           fi
 
       - name: Repack and resign
+        # Cargo already stripped the release binaries. Stripping again drops the LKM archive.
         run: |
           python3 repack_apk_multi.py repack \
             -b ${{ matrix.build_type }} \
@@ -299,7 +341,7 @@ jobs:
             -A "$SIGN_KEY_ALIAS" \
             -P "$SIGN_KEYSTORE_PASSWORD" \
             -S "$SIGN_KEY_PASSWORD" \
-            --strip
+            --no-strip
 
       - name: Delete gradle build
         uses: GeekyEggo/delete-artifact@v6

@@ -123,10 +123,12 @@ jobs:
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-read-only: ${{ github.event_name == 'pull_request' }}
 
       - name: Check Manager Format
         run: ./gradlew spotlessCheck --no-configuration-cache
 
       - name: Check Manager Lint
         run: |
-          ./gradlew :common:lintDebug :mobile:lintDebug :wear:lintDebug
+          ./gradlew --build-cache :common:lintDebug :mobile:lintDebug :wear:lintDebug
