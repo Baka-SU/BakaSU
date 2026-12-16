@@ -41,12 +41,13 @@ jobs:
         mv ksuinit-x86_64/ksuinit ./userspace/ksud/bin/x86_64/
         mv ksuinit-riscv64/ksuinit ./userspace/ksud/bin/riscv64/
         
-    - name: Setup rustup
-      run: |
-        rustup update stable
-        if [[ ${{ inputs.target }} == *"-apple-darwin" ]]; then
-          rustup target add ${{ inputs.target }}
-        fi
+    - name: Setup Rust toolchain
+      uses: dtolnay/rust-toolchain@stable
+      with:
+        toolchain: nightly
+        targets: ${{ inputs.target }}
+        components: rust-src
+
     - uses: Swatinem/rust-cache@v2
       with:
         workspaces: userspace/ksud
