@@ -92,12 +92,10 @@ class RegistryClient(
             if (modules.buildId == index.buildId) {
                 val catalog = RegistryCatalog(index, modules.modules, fromCache = false)
                 current = catalog
-                runCatching {
-                    cache.write(
-                        CATALOG_KEY,
-                        RegistryParser.DEFAULT_JSON.encodeToString(CachedCatalog.serializer(), CachedCatalog(indexText, modulesText)),
-                    )
-                }
+                cache.write(
+                    CATALOG_KEY,
+                    RegistryParser.DEFAULT_JSON.encodeToString(CachedCatalog.serializer(), CachedCatalog(indexText, modulesText)),
+                )
                 return catalog
             }
             lastError = BuildMismatchException("index ${index.buildId} != modules ${modules.buildId}")
@@ -121,12 +119,7 @@ class RegistryClient(
         return text to detail
     }
 
-    /**
-     * Loads a module detail consistent with the catalog. Throws [ModuleNotInIndexException]
-     * when the module is not part of the current index.
-     */
     fun loadDetail(id: String): DetailLoad {
-        // A catalog loaded right here is as fresh as a re-read would be.
         var refreshed = current == null
         val catalog = catalog()
         val summary = catalog.find(id) ?: throw ModuleNotInIndexException(id)
@@ -136,7 +129,6 @@ class RegistryClient(
                 writeDetail(id, text)
                 return DetailLoad(catalog, detail)
             }
-            // The site was redeployed in between: re-read index + list once, never mix builds.
             refreshed = true
             val fresh = synchronized(lock) { fetchCatalog() }
             val freshSummary = fresh.find(id) ?: throw ModuleNotInIndexException(id)
@@ -150,8 +142,6 @@ class RegistryClient(
         } catch (e: ModuleNotInIndexException) {
             throw e
         } catch (e: Exception) {
-            // The detail may be gone because the module was removed in a newer build: re-read
-            // index + list once. Offline, the cached fallback below still applies.
             if (!refreshed) {
                 val fresh = runCatching { synchronized(lock) { fetchCatalog() } }.getOrNull()
                 if (fresh != null) {
@@ -166,8 +156,6 @@ class RegistryClient(
                     }
                 }
             }
-            // A refresh above may already have advanced the catalog: only fall back to a cached
-            // detail of the build the client is on now, for a module that is still listed there.
             val latest = current ?: catalog
             if (latest.find(id) == null) throw e
             val cached = readCachedDetail(id)?.takeIf { it.buildId == latest.buildId && it.id == id }
@@ -176,13 +164,12 @@ class RegistryClient(
         }
     }
 
-    /** Loads the README HTML, or null if the module has none. Falls back to a cached copy of the same build. */
     fun loadReadme(detail: ApiModuleDetail): Readme? {
         val path = detail.readme ?: return null
         val key = "readme-${detail.id}"
         return try {
             val html = fetcher.fetch(resolve(path))
-            runCatching { cache.write(key, detail.buildId + "\n" + html) }
+            cache.write(key, detail.buildId + "\n" + html)
             Readme(html)
         } catch (e: Exception) {
             val cached = runCatching { cache.read(key) }.getOrNull() ?: throw e
@@ -193,7 +180,7 @@ class RegistryClient(
     }
 
     private fun writeDetail(id: String, text: String) {
-        runCatching { cache.write("detail-$id", text) }
+        cache.write("detail-$id", text)
     }
 
     private fun readCachedDetail(id: String): ApiModuleDetail? = runCatching {

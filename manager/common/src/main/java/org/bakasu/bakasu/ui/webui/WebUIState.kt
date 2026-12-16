@@ -25,7 +25,7 @@ sealed class WebUIEvent {
     data class ShowFileChooser(val intent: Intent) : WebUIEvent()
 }
 
-class WebUIState {
+class WebUIState(val isWearWebView: Boolean = false) {
     var webView: WebView? = null
     var webViewInterface: WebViewInterface? = null
     var downloadInterface: WebUIDownloadInterface? = null

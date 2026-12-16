@@ -28,10 +28,10 @@ import org.bakasu.bakasu.domain.model.defaultSulogEventFilters
 import org.bakasu.bakasu.domain.model.filterSulogEntries
 import org.bakasu.bakasu.domain.usecase.CleanSulogUseCase
 import org.bakasu.bakasu.domain.usecase.EnableSulogUseCase
-import org.bakasu.bakasu.domain.usecase.GetStringSetPreferenceUseCase
+import org.bakasu.bakasu.domain.usecase.GetAppPreferencesUseCase
 import org.bakasu.bakasu.domain.usecase.ObserveSulogStateUseCase
 import org.bakasu.bakasu.domain.usecase.RefreshSulogUseCase
-import org.bakasu.bakasu.domain.usecase.SetStringSetPreferenceUseCase
+import org.bakasu.bakasu.domain.usecase.UpdateAppPreferencesUseCase
 
 data class SulogScreenState(
     val isLoading: Boolean = true,
@@ -98,15 +98,15 @@ class SulogViewModel(
     private val refreshSulog: RefreshSulogUseCase,
     private val setSulogEnabled: EnableSulogUseCase,
     private val cleanSulog: CleanSulogUseCase,
-    getStringSetPreference: GetStringSetPreferenceUseCase,
-    private val setStringSetPreference: SetStringSetPreferenceUseCase,
+    getPreferences: GetAppPreferencesUseCase,
+    private val updatePreferences: UpdateAppPreferencesUseCase,
     private val savedState: SavedStateHandle,
 ) : ViewModel() {
     private val sourceState = observeState()
     private val enabling = MutableStateFlow(false)
     private val search = savedState.getStateFlow("log-search", "")
     private val filters = MutableStateFlow(
-        getStringSetPreference(PREF_SULOG_FILTERS)
+        getPreferences().sulogFilters
             .mapNotNull { raw -> SulogEventFilter.entries.firstOrNull { it.name == raw } }
             .toSet()
             .ifEmpty(::defaultSulogEventFilters),
@@ -170,7 +170,7 @@ class SulogViewModel(
                 filters.value = filters.value.toMutableSet().apply {
                     if (!add(action.filter)) remove(action.filter)
                 }
-                setStringSetPreference(PREF_SULOG_FILTERS, filters.value.map { it.name }.toSet())
+                updatePreferences { it.copy(sulogFilters = filters.value.map { filter -> filter.name }.toSet()) }
             }
 
             is SulogUiAction.SelectFile -> refresh(action.path, SulogLoading.OPERATION)
@@ -246,9 +246,5 @@ class SulogViewModel(
         }
         job.start()
         return job
-    }
-
-    private companion object {
-        const val PREF_SULOG_FILTERS = "sulog_filters"
     }
 }

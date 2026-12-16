@@ -39,6 +39,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -173,7 +174,7 @@ fun InstallConfirmationDialog(
                         text = if (zipFiles.size == 1) {
                             stringResource(R.string.confirm_installation)
                         } else {
-                            stringResource(R.string.confirm_multiple_installation, zipFiles.size)
+                            pluralStringResource(R.plurals.confirm_multiple_installation, zipFiles.size, zipFiles.size)
                         },
                         style = MaterialTheme.typography.headlineSmall,
                     )

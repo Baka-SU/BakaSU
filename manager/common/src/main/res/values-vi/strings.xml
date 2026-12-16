@@ -196,7 +196,9 @@
     <string name="error_code">Error code</string>
     <string name="check_log">Vui lòng kiểm tra nhật ký</string>
     <string name="installing_module">Mô-đun đang được cài đặt %1$d/%2$d</string>
-    <string name="module_failed_count">%d Thất bại khi cài đặt một mô-đun mới</string>
+    <plurals name="module_failed_count">
+        <item quantity="other">%d Thất bại khi cài đặt một mô-đun mới</item>
+    </plurals>
     <string name="warning_of_meta_module_title">Yêu cầu Siêu Mô-đun</string>
     <string name="warning_of_meta_module_summary">Mô-đun này muốn gắn kết /system, mà được xử lý bởi siêu mô-đun. Không có nó, mô-đun có thể không hoạt động</string>
     <string name="sort_usage_freq">Tần suất sử dụng</string>
@@ -238,7 +240,9 @@
     <string name="sus_loop_paths_description_text">Đường dẫn Vòng lặp được đổi tên thành SUS_PATH mỗi khi một ứng dụng không phải root hoặc dịch vụ cô lập được khởi động. Điều này giúp giải quyết vấn đề đường dẫn đã thêm có thể trở nên không hợp lệ do trạng thái inode được đặt lại hoặc inode được tạo lại trong Kernel</string>
     <string name="home_hook_type">Loại Hook</string>
     <string name="confirm_installation">Xác nhận cài đặt</string>
-    <string name="confirm_multiple_installation">Xác nhận cài đặt (%d files)</string>
+    <plurals name="confirm_multiple_installation">
+        <item quantity="other">Xác nhận cài đặt (%d tệp)</item>
+    </plurals>
     <string name="install_confirm">Cài đặt</string>
     <string name="unknown_package">Không xác định</string>
     <string name="unknown_kernel">Kernel không xác định</string>
@@ -261,7 +265,9 @@
     <string name="umount_path_added">Đã thêm đường dẫn</string>
     <string name="umount_path_removed">Đường dẫn đã bị xóa</string>
     <string name="operation_failed">Thao tác thất bại</string>
-    <string name="group_contains_apps">Chứa %d ứng dụng</string>
+    <plurals name="group_contains_apps">
+        <item quantity="other">Chứa %d ứng dụng</item>
+    </plurals>
     <string name="home_seccomp_status">Trạng thái Seccomp</string>
     <string name="seccomp_status_not_supported">Không hỗ trợ</string>
     <string name="seccomp_status_disabled">Vô hiệu hóa</string>
@@ -289,7 +295,7 @@
     <string name="jailbreak_flash_warning">Bạn đang ở **chế độ Jailbreak**. Việc flash một phân vùng trên một thiết bị với một **bootloader bị khóa** sẽ phá vỡ AVB (Android Verified Boot) và có thể khiến thiết bị **thất bại khi khởi động**.\n\nHãy đảm bảo rằng bootloader của bạn đã được mở khóa trước khi tiến hành!</string>
     <string name="jailbreak_flash_warning_countdown">Tiếp tục (%1$d)</string>
     <string name="settings_auto_jailbreak">Tự động jailbreak</string>
-    <string name="settings_auto_jailbreak_summary">Tự động sử dụng Magica để nâng cấp quyền khi phát hiện chế độ SELinux linh hoạt (Permissive SELinux) trong quá trình khởi động. Yêu cầu cấp quyền tự khởi động cho ứng dụng này.</string>
+    <string name="settings_auto_jailbreak_summary">Tự động sử dụng %1$s để nâng cấp quyền khi phát hiện chế độ SELinux linh hoạt (Permissive SELinux) trong quá trình khởi động. Yêu cầu cấp quyền tự khởi động cho ứng dụng này.</string>
     <string name="settings_adb_root_summary">Chạy daemon adbd với quyền root</string>
     <string name="settings_selinux_hide">Ẩn sửa đổi SELinux</string>
     <string name="settings_selinux_hide_summary">Ngăn chặn các ứng dụng khỏi phát hiện các sửa đổi SELinux</string>
@@ -468,7 +474,9 @@
     <string name="require_kernel_version_gki">Yêu cầu cập nhật kernel</string>
     <string name="readme">Readme</string>
     <string name="release">Các bản phát hành</string>
-    <string name="assert_support_content">%1$s,%2$d lượt tải xuống</string>
+    <plurals name="assert_support_content">
+        <item quantity="other">%1$s, %2$d lượt tải xuống</item>
+    </plurals>
     <string name="local">cục bộ</string>
     <string name="remote">từ xa</string>
     <string name="susfs_redirect_important_notes">Các lưu ý quan trọng:\n• Cả đường dẫn đích và đường dẫn được chuyển hướng đều phải tồn tại trước khi thêm một mục.\n• Bạn phải cấu hình quyền SELinux cho cả hai đường dẫn.\n• Việc chuyển hướng chỉ ảnh hưởng đến các tiến trình khớp với cơ chế UID được chọn.</string>
@@ -590,7 +598,9 @@
     <string name="repo_module_unavailable">Không khả dụng từ kho này</string>
     <string name="repo_document_error">Không thể tải README</string>
     <string name="repo_no_readme">Không có README nào khả dụng</string>
-    <string name="repo_download_count">%1$d lượt tải xuống</string>
+    <plurals name="repo_download_count">
+        <item quantity="other">%1$d lượt tải xuống</item>
+    </plurals>
     <string name="repo_download">Tải xuống</string>
     <string name="repo_download_asset">Tải xuống %1$s</string>
     <string name="repo_changelog_error">Không thể tải nhật ký thay đổi</string>

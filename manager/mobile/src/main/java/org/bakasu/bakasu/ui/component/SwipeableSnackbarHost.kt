@@ -5,10 +5,8 @@ import androidx.compose.material3.SnackbarData
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SwipeToDismissBox
-import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import org.bakasu.bakasu.ui.util.LocalSnackbarHost
 
@@ -18,25 +16,13 @@ fun SwipeableSnackbarHost(
     hostState: SnackbarHostState = LocalSnackbarHost.current,
     snackbar: @Composable (SnackbarData) -> Unit = { Snackbar(it) },
 ) {
-    val state = rememberSwipeToDismissBoxState()
-
-    SwipeToDismissBox(
-        state = state,
-        backgroundContent = {},
-        onDismiss = {
-            hostState.currentSnackbarData?.dismiss()
-        },
-    ) {
-        SnackbarHost(
-            modifier = modifier,
-            hostState = hostState,
-            snackbar = snackbar,
-        )
-    }
-
-    LaunchedEffect(hostState.currentSnackbarData) {
-        if (hostState.currentSnackbarData == null) return@LaunchedEffect
-
-        state.snapTo(SwipeToDismissBoxValue.Settled)
+    SnackbarHost(modifier = modifier, hostState = hostState) { data ->
+        SwipeToDismissBox(
+            state = rememberSwipeToDismissBoxState(),
+            backgroundContent = {},
+            onDismiss = { data.dismiss() },
+        ) {
+            snackbar(data)
+        }
     }
 }

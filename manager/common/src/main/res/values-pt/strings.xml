@@ -189,7 +189,11 @@
     <string name="error_code">Código de erro</string>
     <string name="check_log">Por favor, verifique o log</string>
     <string name="installing_module">Módulo sendo instalado %1$d/%2$d</string>
-    <string name="module_failed_count">%d Falha ao instalar um novo módulo</string>
+    <plurals name="module_failed_count">
+        <item quantity="one">Falha ao instalar %d módulo</item>
+        <item quantity="many">Falha ao instalar %d módulos</item>
+        <item quantity="other">Falha ao instalar %d módulos</item>
+    </plurals>
     <string name="settings_sucompat">Redirecionar binário su</string>
     <string name="settings_sucompat_summary">Permite que apps com permissão de Superutilizador no Perfil da App obtenham um shell de superutilizador executando /system/bin/su; eficaz apenas para novos processos.</string>
     <string name="settings_kernel_umount">Desmontar kernel</string>

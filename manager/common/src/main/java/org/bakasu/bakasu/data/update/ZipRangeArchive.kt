@@ -140,7 +140,7 @@ class ZipRangeArchive(
         try {
             archiveClient.newCall(newRequest(url).build()).execute().use { response ->
                 if (!response.isSuccessful) throw IOException("HTTP ${response.code}")
-                val body = response.body ?: throw IOException("Empty body")
+                val body = response.body
                 val total = body.contentLength()
                 body.byteStream().use { input ->
                     FileOutputStream(archive).use { output ->
@@ -173,8 +173,7 @@ class ZipRangeArchive(
                 )
                 zipFile.getInputStream(zipEntry).use { input ->
                     writeVerified(input, target, entry) { progress ->
-                        FULL_ARCHIVE_DOWNLOAD_PROGRESS +
-                            ((progress * (100 - FULL_ARCHIVE_DOWNLOAD_PROGRESS)) / 100)
+                        onProgress(FULL_ARCHIVE_DOWNLOAD_PROGRESS + progress * (100 - FULL_ARCHIVE_DOWNLOAD_PROGRESS) / 100)
                     }
                 }
             }
@@ -185,8 +184,7 @@ class ZipRangeArchive(
 
     private fun listFullArchiveEntries(url: String): List<ZipEntryMetadata> = archiveClient.newCall(newRequest(url).build()).execute().use { response ->
         if (!response.isSuccessful) throw IOException("HTTP ${response.code}")
-        val body = response.body ?: throw IOException("Empty body")
-        body.byteStream().use { input ->
+        response.body.byteStream().use { input ->
             ZipInputStream(input).use { zip ->
                 buildList {
                     while (true) {
@@ -267,8 +265,7 @@ class ZipRangeArchive(
             ?: throw IOException("Invalid Content-Range")
         val startOffset = match.groupValues[1].toLongOrNull()
             ?: throw IOException("Invalid Content-Range")
-        val body = response.body ?: throw IOException("Empty body")
-        RangeBytes(body.bytes(), startOffset)
+        RangeBytes(response.body.bytes(), startOffset)
     }
 
     private fun withRangeStream(
@@ -277,8 +274,7 @@ class ZipRangeArchive(
         block: (InputStream) -> Unit,
     ) {
         withRangeResponse(url, range) { response ->
-            val body = response.body ?: throw IOException("Empty body")
-            body.byteStream().use(block)
+            response.body.byteStream().use(block)
         }
     }
 

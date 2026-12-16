@@ -8,6 +8,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import org.bakasu.bakasu.data.AppSettingsRepository
+import org.bakasu.bakasu.domain.model.CardPreferences
 
 @Stable
 class CardConfig(
@@ -56,17 +57,6 @@ class CardConfig(
         internal set
     var isUserLightModeEnabled by mutableStateOf(false)
         internal set
-
-    // 配置键名
-    private object Keys {
-        const val CARD_ALPHA = "card_alpha"
-        const val CUSTOM_BACKGROUND_ENABLED = "custom_background_enabled"
-        const val FLASH_CARD_BACKGROUND_ENABLED = "flash_card_background_enabled"
-        const val IS_SHADOW_ENABLED = "is_shadow_enabled"
-        const val IS_CUSTOM_ALPHA_SET = "is_custom_alpha_set"
-        const val IS_USER_DARK_MODE_ENABLED = "is_user_dark_mode_enabled"
-        const val IS_USER_LIGHT_MODE_ENABLED = "is_user_light_mode_enabled"
-    }
 
     fun updateAlpha(alpha: Float, isCustom: Boolean = true) {
         cardAlpha = alpha.coerceIn(0f, 1f)
@@ -124,26 +114,28 @@ class CardConfig(
     }
 
     fun save() {
-        val prefs = settings
-        prefs.putFloat(Keys.CARD_ALPHA, cardAlpha)
-        prefs.putBoolean(Keys.CUSTOM_BACKGROUND_ENABLED, isCustomBackgroundEnabled)
-        prefs.putBoolean(Keys.FLASH_CARD_BACKGROUND_ENABLED, isFlashCardBackgroundEnabled)
-        prefs.putBoolean(Keys.IS_SHADOW_ENABLED, isShadowEnabled)
-        prefs.putBoolean(Keys.IS_CUSTOM_ALPHA_SET, isCustomAlphaSet)
-        prefs.putBoolean(Keys.IS_USER_DARK_MODE_ENABLED, isUserDarkModeEnabled)
-        prefs.putBoolean(Keys.IS_USER_LIGHT_MODE_ENABLED, isUserLightModeEnabled)
+        settings.cards.update {
+            CardPreferences(
+                alpha = cardAlpha,
+                customBackground = isCustomBackgroundEnabled,
+                flashBackground = isFlashCardBackgroundEnabled,
+                shadow = isShadowEnabled,
+                customAlpha = isCustomAlphaSet,
+                darkMode = isUserDarkModeEnabled,
+                lightMode = isUserLightModeEnabled,
+            )
+        }
     }
 
     fun load() {
-        val prefs = settings
-        cardAlpha = prefs.getFloat(Keys.CARD_ALPHA, 1f).coerceIn(0f, 1f)
-        isCustomBackgroundEnabled = prefs.getBoolean(Keys.CUSTOM_BACKGROUND_ENABLED, false)
-        isFlashCardBackgroundEnabled =
-            prefs.getBoolean(Keys.FLASH_CARD_BACKGROUND_ENABLED, true)
-        isShadowEnabled = prefs.getBoolean(Keys.IS_SHADOW_ENABLED, true)
-        isCustomAlphaSet = prefs.getBoolean(Keys.IS_CUSTOM_ALPHA_SET, false)
-        isUserDarkModeEnabled = prefs.getBoolean(Keys.IS_USER_DARK_MODE_ENABLED, false)
-        isUserLightModeEnabled = prefs.getBoolean(Keys.IS_USER_LIGHT_MODE_ENABLED, false)
+        val cards = settings.cards.value
+        cardAlpha = cards.alpha
+        isCustomBackgroundEnabled = cards.customBackground
+        isFlashCardBackgroundEnabled = cards.flashBackground
+        isShadowEnabled = cards.shadow
+        isCustomAlphaSet = cards.customAlpha
+        isUserDarkModeEnabled = cards.darkMode
+        isUserLightModeEnabled = cards.lightMode
 
         // 应用阴影设置
         updateShadow(isShadowEnabled, if (isShadowEnabled) cardElevation else 0.dp)

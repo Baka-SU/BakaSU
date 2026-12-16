@@ -20,14 +20,14 @@ import org.bakasu.bakasu.domain.model.ModuleCatalogResult
 import org.bakasu.bakasu.domain.model.ModuleReleaseAsset
 import org.bakasu.bakasu.domain.model.RepositoryFailure
 import org.bakasu.bakasu.domain.model.RepositorySource
-import org.bakasu.bakasu.domain.usecase.GetBooleanPreferenceUseCase
+import org.bakasu.bakasu.domain.usecase.GetAppPreferencesUseCase
 import org.bakasu.bakasu.domain.usecase.GetCatalogModuleUseCase
 import org.bakasu.bakasu.domain.usecase.IsCatalogModuleCurrentUseCase
 import org.bakasu.bakasu.domain.usecase.ObserveCatalogModulesUseCase
 import org.bakasu.bakasu.domain.usecase.ObserveRepositorySourcesUseCase
 import org.bakasu.bakasu.domain.usecase.RefreshModuleCatalogUseCase
-import org.bakasu.bakasu.domain.usecase.SetBooleanPreferenceUseCase
 import org.bakasu.bakasu.domain.usecase.TransliterateTextUseCase
+import org.bakasu.bakasu.domain.usecase.UpdateAppPreferencesUseCase
 
 enum class CatalogContent(@param:StringRes val resId: Int? = null) {
     LOADING,
@@ -66,8 +66,8 @@ sealed interface ModuleRepoUiAction {
 class ModuleRepoViewModel(
     private val observeModules: ObserveCatalogModulesUseCase,
     private val refreshCatalog: RefreshModuleCatalogUseCase,
-    getBooleanPreference: GetBooleanPreferenceUseCase,
-    private val setBooleanPreference: SetBooleanPreferenceUseCase,
+    getPreferences: GetAppPreferencesUseCase,
+    private val updatePreferences: UpdateAppPreferencesUseCase,
     private val transliterateText: TransliterateTextUseCase,
     private val observeSources: ObserveRepositorySourcesUseCase,
     private val getModule: GetCatalogModuleUseCase,
@@ -94,7 +94,7 @@ class ModuleRepoViewModel(
         if (changed) updateSearch("")
     }
     private val sortStarsFirst = MutableStateFlow(
-        getBooleanPreference("module_repo_sort_star_first", false),
+        getPreferences().sortStarsFirst,
     )
     private val refreshRequest = MutableStateFlow<Pair<String, Boolean>?>(null)
     private var refreshJob: Job? = null
@@ -121,7 +121,7 @@ class ModuleRepoViewModel(
         refreshRequest,
     ) { catalog, failures, request ->
         val refreshing = request != null && request.first == catalog.repositoryUrl
-        catalog.copy(isRefreshing = refreshing, isPullRefreshing = refreshing && request?.second == true, failures = failures)
+        catalog.copy(isRefreshing = refreshing, isPullRefreshing = refreshing && request.second, failures = failures)
     }.stateIn(
         viewModelScope,
         SharingStarted.WhileSubscribed(),
@@ -168,7 +168,7 @@ class ModuleRepoViewModel(
     }
 
     fun setSortStargazerCountFirst(enabled: Boolean) {
-        setBooleanPreference("module_repo_sort_star_first", enabled)
+        updatePreferences { it.copy(sortStarsFirst = enabled) }
         sortStarsFirst.value = enabled
     }
 

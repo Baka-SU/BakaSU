@@ -63,6 +63,7 @@ import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.fastFilter
 import androidx.compose.ui.util.fastFirstOrNull
+import androidx.core.graphics.withTranslation
 import kotlin.math.roundToInt
 import org.bakasu.bakasu.ui.overscroll.EdgeEffectCompat.absorbToRelaxIfNeeded
 import org.bakasu.bakasu.ui.overscroll.EdgeEffectCompat.distanceCompat
@@ -367,10 +368,7 @@ private class StretchOverscrollNode(
             renderNode.endRecording()
             // Now we can draw the larger RenderNode inside the actual canvas - but we need to
             // translate it back by the amount we previously offset by inside the larger RenderNode.
-            val restore = canvas.save()
-            canvas.translate(-left, -top)
-            canvas.drawRenderNode(renderNode)
-            canvas.restoreToCount(restore)
+            canvas.withTranslation(-left, -top) { drawRenderNode(renderNode) }
         }
     }
 
@@ -384,7 +382,6 @@ private class StretchOverscrollNode(
         clearPublishedCompensation()
         compensationState = null
         layoutCoordinates = null
-        super.onDetach()
     }
 
     private fun clearPublishedCompensation() {
@@ -776,14 +773,12 @@ internal class AndroidEdgeEffectOverscrollEffect(
         velocity: Velocity,
         performFling: suspend (Velocity) -> Velocity,
     ) {
-        // Early return
-        if (containerSize.isEmpty()) {
-            performFling(velocity)
-            return
-        }
+        val canStretch = !containerSize.isEmpty()
         // Relax existing stretches before performing fling
         val consumedX =
-            if (edgeEffectWrapper.isLeftStretched() && velocity.x < 0f) {
+            if (!canStretch) {
+                0f
+            } else if (edgeEffectWrapper.isLeftStretched() && velocity.x < 0f) {
                 edgeEffectWrapper
                     .getOrCreateLeftEffect()
                     .absorbToRelaxIfNeeded(velocity.x, containerSize.width, density)
@@ -795,7 +790,9 @@ internal class AndroidEdgeEffectOverscrollEffect(
                 0f
             }
         val consumedY =
-            if (edgeEffectWrapper.isTopStretched() && velocity.y < 0f) {
+            if (!canStretch) {
+                0f
+            } else if (edgeEffectWrapper.isTopStretched() && velocity.y < 0f) {
                 edgeEffectWrapper
                     .getOrCreateTopEffect()
                     .absorbToRelaxIfNeeded(velocity.y, containerSize.height, density)
@@ -811,6 +808,7 @@ internal class AndroidEdgeEffectOverscrollEffect(
 
         val remainingVelocity = velocity - consumed
         val consumedByVelocity = performFling(remainingVelocity)
+        if (!canStretch) return
         val leftForOverscroll = remainingVelocity - consumedByVelocity
 
         scrollCycleInProgress = false

@@ -58,6 +58,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
@@ -251,7 +252,6 @@ fun FlashScreen(flashIt: FlashIt) {
                     viewModel.dispatch(ModuleUiAction.MarkNeedRefresh)
                 }
                 if (showReboot) {
-                    text += "\n\n\n"
                     showFloatAction = true
 
                     // 如果是内部安装，显示重启按钮后不自动返回
@@ -350,7 +350,6 @@ fun FlashScreen(flashIt: FlashIt) {
                     viewModel.dispatch(ModuleUiAction.MarkNeedRefresh)
                 }
                 if (showReboot) {
-                    text += "\n\n\n"
                     showFloatAction = true
                 }
 
@@ -613,7 +612,7 @@ fun ModuleInstallProgressBar(
                         Spacer(modifier = Modifier.width(4.dp))
 
                         Text(
-                            text = stringResource(R.string.module_failed_count, failedModules.size),
+                            text = pluralStringResource(R.plurals.module_failed_count, failedModules.size, failedModules.size),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.error,
                         )
@@ -621,7 +620,6 @@ fun ModuleInstallProgressBar(
 
                     Spacer(modifier = Modifier.height(4.dp))
 
-                    // 失败模块列表
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -643,74 +641,6 @@ fun ModuleInstallProgressBar(
             }
         }
     }
-}
-
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
-@Composable
-private fun TopBar(
-    status: FlashingStatus,
-    moduleStatus: ModuleInstallStatus = ModuleInstallStatus(),
-    onBack: () -> Unit,
-    onSave: () -> Unit = {},
-    scrollBehavior: TopAppBarScrollBehavior,
-) {
-    val themeConfig: ThemeConfig = koinInject()
-    val cardConfig: CardConfig = koinInject()
-    val statusColor = when (status) {
-        FlashingStatus.FLASHING -> MaterialTheme.colorScheme.primary
-        FlashingStatus.SUCCESS -> MaterialTheme.colorScheme.tertiary
-        FlashingStatus.FAILED -> MaterialTheme.colorScheme.error
-    }
-
-    LargeFlexibleTopAppBar(
-        modifier = Modifier.blurEffect(),
-        title = {
-            Text(
-                text = stringResource(status.resId),
-                color = statusColor,
-            )
-        },
-        subtitle = {
-            if (moduleStatus.failedModules.isNotEmpty()) {
-                Text(
-                    text = stringResource(
-                        R.string.module_failed_count,
-                        moduleStatus.failedModules.size,
-                    ),
-                    color = MaterialTheme.colorScheme.error,
-                )
-            }
-        },
-        navigationIcon = {
-            AppBackButton(
-                onClick = onBack,
-            )
-        },
-        colors = TopAppBarDefaults.topAppBarColors(
-            containerColor =
-                if (themeConfig.isEnableBlur) {
-                    Color.Transparent
-                } else {
-                    MaterialTheme.colorScheme.surfaceContainer.copy(cardConfig.cardAlpha)
-                },
-            scrolledContainerColor =
-                if (themeConfig.isEnableBlur) {
-                    Color.Transparent
-                } else {
-                    MaterialTheme.colorScheme.surfaceContainer.copy(cardConfig.cardAlpha)
-                },
-        ),
-        actions = {
-            IconButton(onClick = onSave) {
-                Icon(
-                    imageVector = Icons.TwoTone.Save,
-                    contentDescription = stringResource(id = R.string.save_log),
-                )
-            }
-        },
-        windowInsets = TopAppBarDefaults.windowInsets.add(WindowInsets(left = 12.dp)),
-        scrollBehavior = scrollBehavior,
-    )
 }
 
 suspend fun getModuleNameFromUri(
@@ -754,7 +684,6 @@ sealed class FlashIt : Parcelable {
     data object FlashUninstall : FlashIt()
 }
 
-// 模块更新刷写
 private suspend fun flashModuleUpdate(
     execute: ExecuteFlashOperationUseCase,
     uri: String,

@@ -82,7 +82,7 @@
     <string name="jailbreak_flash_warning">**Jailbreak modu**ndasınız. **Kilitli bootloader**a sahip bir cihazda bir bölümü flaşlarsanız AVB (Android Boot Doğrulaması) bozulup cihazınızın **boot olmamasına** neden olabilir.\n\nBaşlamadan önce bootloader kilidinizi açtığınıza emin olun!</string>
     <string name="jailbreak_flash_warning_countdown">Devam et (%1$d)</string>
     <string name="settings_auto_jailbreak">Otomatik jailbreak</string>
-    <string name="settings_auto_jailbreak_summary">Boot sırasında SELinux durumu Permissive olarak algılanırsa otomatik olarak Magica\'yı kullanıp yetkileri yükseltir. Uygulamaya otomatik başlatma izni vermeyi gerektirir.</string>
+    <string name="settings_auto_jailbreak_summary">Boot sırasında SELinux durumu Permissive olarak algılanırsa otomatik olarak %1$s\'yı kullanıp yetkileri yükseltir. Uygulamaya otomatik başlatma izni vermeyi gerektirir.</string>
     <string name="settings_adb_root_summary">Adbd arka plan hizmetini root yetkisi ile çalıştır</string>
     <string name="reboot_to_apply">Etkili olması için yeniden başlatın</string>
     <string name="module_magisk_conflict">Modüller Magisk\'le çakıştığı için kullanılamıyor!</string>
@@ -252,7 +252,10 @@
     <string name="error_code">hata kodu</string>
     <string name="check_log">Lütfen günlük kaydını kontrol edin</string>
     <string name="installing_module">Modül yükleniyor %1$d/%2$d</string>
-    <string name="module_failed_count">%d yeni modül yüklenemedi</string>
+    <plurals name="module_failed_count">
+        <item quantity="one">%d yeni modül yüklenemedi</item>
+        <item quantity="other">%d yeni modül yüklenemedi</item>
+    </plurals>
     <string name="warning_of_meta_module_title">Meta modül gerektirir</string>
     <string name="warning_of_meta_module_summary">Bu modül, meta modül tarafından yönetilen /system bölümünü bağlamak istiyor. Bu modül meta modül olmadan çalışmayabilir</string>
     <string name="sort_usage_freq">Kullanım sıklığına göre</string>
@@ -297,7 +300,10 @@
     <string name="sus_loop_paths_description_text">Döngü yolları, her kök olmayan (non-root) kullanıcı uygulaması veya yalıtılmış hizmet başlangıcında SUS_PATH olarak yeniden işaretlenir. Bu, eklenen yolların inode durumunun sıfırlanması veya çekirdekte yeniden oluşturulması gibi sorunları gidermeye yardımcı olur</string>
     <string name="home_hook_type">Hook tipi</string>
     <string name="confirm_installation">Kurulumu Onayla</string>
-    <string name="confirm_multiple_installation">Kurulumu Onayla (%d dosya)</string>
+    <plurals name="confirm_multiple_installation">
+        <item quantity="one">Kurulumu Onayla (%d dosya)</item>
+        <item quantity="other">Kurulumu Onayla (%d dosya)</item>
+    </plurals>
     <string name="install_confirm">Yükle</string>
     <string name="module_package">Modül</string>
     <string name="unknown_package">Bilinmiyor</string>
@@ -324,7 +330,10 @@
     <string name="umount_path_removed">Yol kaldırıldı</string>
     <string name="operation_failed">İşlem başarısız oldu</string>
     <string name="changes_take_effect_immediately">Tüm değişiklikler anında etkili olacaktır.</string>
-    <string name="group_contains_apps">%d uygulama içeriyor</string>
+    <plurals name="group_contains_apps">
+        <item quantity="one">%d uygulama içeriyor</item>
+        <item quantity="other">%d uygulama içeriyor</item>
+    </plurals>
     <string name="meta_module_disabled">modül bağlanılamadı, çünkü meta modül devre dışı</string>
     <string name="meta_module_removed">modül bağlanılamadı, çünkü meta modül siliniyor</string>
     <string name="no_meta_module_installed">modül bağlanılamadı, çünkü meta modül yüklenmemiş</string>
@@ -336,7 +345,10 @@
     <string name="release">Yayınlar</string>
     <string name="info">Bilgi</string>
     <string name="source_code">Kaynak kodu</string>
-    <string name="assert_support_content">%1$s,%2$d indirme</string>
+    <plurals name="assert_support_content">
+        <item quantity="one">%1$s, %2$d indirme</item>
+        <item quantity="other">%1$s, %2$d indirme</item>
+    </plurals>
     <string name="show_detail_or_hide_detail">Detayları gizle veya göster</string>
     <string name="local">yerel</string>
     <string name="remote">uzak</string>
@@ -582,7 +594,10 @@
     <string name="repo_module_unavailable">Bu depoda mevcut değil</string>
     <string name="repo_document_error">README yüklenemedi</string>
     <string name="repo_no_readme">README mevcut değil</string>
-    <string name="repo_download_count">%1$d indirme</string>
+    <plurals name="repo_download_count">
+        <item quantity="one">%1$d indirme</item>
+        <item quantity="other">%1$d indirme</item>
+    </plurals>
     <string name="repo_download">İndir</string>
     <string name="repo_download_asset">%1$s indir</string>
     <string name="repo_changelog_error">Değişiklik notları yüklenemedi</string>

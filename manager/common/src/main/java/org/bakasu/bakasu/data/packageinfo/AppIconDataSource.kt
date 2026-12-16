@@ -4,7 +4,6 @@ import android.app.Application
 import android.content.Context
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageInfo
-import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.os.Build
 import android.os.Process
@@ -37,17 +36,7 @@ class AppIconDataSource(
 
     fun findCachedPackageInfo(packageName: String): PackageInfo? = packageCache.find(packageName)
 
-    fun loadPackageInfo(packageName: String): PackageInfo? = findCachedPackageInfo(packageName) ?: runCatching {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            application.packageManager.getPackageInfo(
-                packageName,
-                PackageManager.PackageInfoFlags.of(0),
-            )
-        } else {
-            @Suppress("DEPRECATION")
-            application.packageManager.getPackageInfo(packageName, 0)
-        }
-    }.getOrNull()
+    fun loadPackageInfo(packageName: String): PackageInfo? = findCachedPackageInfo(packageName) ?: application.packageManager.findPackage(packageName)
 
     /** Loads a software bitmap suitable for WebView response encoding. */
     fun loadSync(packageName: String, sizePx: Int): Bitmap? {

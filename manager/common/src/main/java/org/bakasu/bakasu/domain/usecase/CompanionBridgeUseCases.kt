@@ -1,6 +1,6 @@
 package org.bakasu.bakasu.domain.usecase
 
-import org.bakasu.bakasu.data.webui.CompanionBridgeRepository
+import org.bakasu.bakasu.data.companion.CompanionBridgeRepository
 import org.bakasu.bakasu.domain.model.BridgeRequest
 
 class ObserveCompanionBridgeUseCase(private val repository: CompanionBridgeRepository) {
@@ -24,6 +24,7 @@ class ConfigureCompanionBridgeUseCase(private val repository: CompanionBridgeRep
     fun presented(id: String) = repository.presentRequest(id)
     fun launch(id: String, open: (BridgeRequest) -> Boolean) = repository.launchRequest(id, open)
     fun answerPermission(id: String, granted: Boolean) = repository.answerPermission(id, granted)
+    fun answerComparison(id: String, approved: Boolean) = repository.answerComparison(id, approved)
     fun cancelTransfer() = repository.cancelTransfer()
     fun dismissTransfer() = repository.dismissTransfer()
 }

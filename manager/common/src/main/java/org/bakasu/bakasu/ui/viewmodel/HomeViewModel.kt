@@ -25,14 +25,14 @@ import org.bakasu.bakasu.domain.model.HomeDashboardState
 import org.bakasu.bakasu.domain.model.HomeSystemInfo
 import org.bakasu.bakasu.domain.model.ManagerUpdateChannel
 import org.bakasu.bakasu.domain.usecase.CheckManagerUpdateUseCase
-import org.bakasu.bakasu.domain.usecase.GetBooleanPreferenceUseCase
+import org.bakasu.bakasu.domain.usecase.GetAppPreferencesUseCase
 import org.bakasu.bakasu.domain.usecase.GetHomeBasicInfoUseCase
 import org.bakasu.bakasu.domain.usecase.GetKernelStatusUseCase
 import org.bakasu.bakasu.domain.usecase.GetManagerRuntimeInfoUseCase
 import org.bakasu.bakasu.domain.usecase.GetSuSFSStatusUseCase
 import org.bakasu.bakasu.domain.usecase.IsNetworkAvailableUseCase
 import org.bakasu.bakasu.domain.usecase.RebootUseCase
-import org.bakasu.bakasu.domain.usecase.SetBooleanPreferenceUseCase
+import org.bakasu.bakasu.domain.usecase.UpdateAppPreferencesUseCase
 
 typealias HomeUiState = HomeDashboardState
 
@@ -61,8 +61,8 @@ class HomeViewModel(
     private val getSuSFSStatus: GetSuSFSStatusUseCase,
     private val getBasicInfo: GetHomeBasicInfoUseCase,
     private val isNetworkAvailable: IsNetworkAvailableUseCase,
-    private val getBooleanPreference: GetBooleanPreferenceUseCase,
-    private val setBooleanPreference: SetBooleanPreferenceUseCase,
+    private val getPreferences: GetAppPreferencesUseCase,
+    private val updatePreferences: UpdateAppPreferencesUseCase,
     private val reboot: RebootUseCase,
 ) : ViewModel() {
     val uiState = combine(
@@ -175,14 +175,19 @@ class HomeViewModel(
             }
         }.also { refreshJob = it }
     }
-    fun handleSimpleModeChange(enabled: Boolean) = updatePreference(PREF_SIMPLE_MODE, enabled) { it.copy(isSimpleMode = enabled) }
-
-    fun handleNavigationBarBadgeChange(enabled: Boolean) = updatePreference(PREF_SHOW_NAVIGATION_BAR_BADGE, enabled) {
-        it.copy(showNavigationBarBadge = enabled)
+    fun handleSimpleModeChange(enabled: Boolean) {
+        updatePreferences { it.copy(simpleMode = enabled) }
+        applyUserSettings()
     }
 
-    fun handleHomeCardIconsChange(enabled: Boolean) = updatePreference(PREF_SHOW_HOME_CARD_ICONS, enabled) {
-        it.copy(showHomeCardIcons = enabled)
+    fun handleNavigationBarBadgeChange(enabled: Boolean) {
+        updatePreferences { it.copy(showNavigationBarBadge = enabled) }
+        applyUserSettings()
+    }
+
+    fun handleHomeCardIconsChange(enabled: Boolean) {
+        updatePreferences { it.copy(showHomeCardIcons = enabled) }
+        applyUserSettings()
     }
 
     fun dispatch(action: HomeUiAction) {
@@ -206,8 +211,9 @@ class HomeViewModel(
     }
 
     private fun refreshManagerUpdates(force: Boolean) {
-        val stableEnabled = getBooleanPreference(PREF_CHECK_UPDATE, true)
-        val betaEnabled = getBooleanPreference(PREF_CHECK_BETA_UPDATE, true)
+        val preferences = getPreferences()
+        val stableEnabled = preferences.checkManagerUpdate
+        val betaEnabled = preferences.checkBetaUpdate
         if (!stableEnabled && !betaEnabled) {
             homeStateRepository.update {
                 it.copy(
@@ -244,34 +250,15 @@ class HomeViewModel(
     }
 
     private fun applyUserSettings() {
+        val preferences = getPreferences()
         homeStateRepository.update {
             it.copy(
-                isSimpleMode = getBooleanPreference(PREF_SIMPLE_MODE),
-                showNavigationBarBadge = getBooleanPreference(
-                    PREF_SHOW_NAVIGATION_BAR_BADGE,
-                    true,
-                ),
-                showHomeCardIcons = getBooleanPreference(PREF_SHOW_HOME_CARD_ICONS),
+                isSimpleMode = preferences.simpleMode,
+                showNavigationBarBadge = preferences.showNavigationBarBadge,
+                showHomeCardIcons = preferences.showHomeCardIcons,
             )
         }
     }
 
-    private fun updatePreference(
-        key: String,
-        value: Boolean,
-        reducer: (HomeUiState) -> HomeUiState,
-    ) {
-        setBooleanPreference(key, value)
-        homeStateRepository.update(reducer)
-    }
-
     private fun completedJob(): Job = Job().apply { complete() }
-
-    private companion object {
-        const val PREF_CHECK_UPDATE = "check_update"
-        const val PREF_CHECK_BETA_UPDATE = "check_beta_update"
-        const val PREF_SIMPLE_MODE = "is_simple_mode"
-        const val PREF_SHOW_NAVIGATION_BAR_BADGE = "show_navigation_bar_badge"
-        const val PREF_SHOW_HOME_CARD_ICONS = "show_home_card_icons"
-    }
 }

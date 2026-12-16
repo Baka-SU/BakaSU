@@ -4,6 +4,7 @@ import android.content.ContentResolver
 import android.content.Context
 import android.net.Uri
 import android.util.Log
+import androidx.core.content.edit
 import java.io.File
 import java.io.IOException
 import java.nio.file.Files
@@ -84,13 +85,12 @@ class ScriptRepository(
         ScriptRunHistory(object : ScriptRunStorage {
             override fun read(key: String): String? = prefs.getString(key, null)
             override fun write(key: String, value: String) {
-                prefs.edit().putString(key, value).apply()
+                prefs.edit { putString(key, value) }
             }
         })
     }
 
     fun hostInfo(): ScriptHostInfo = ScriptHostInfo(
-        // Same value as ksud's VERSION_NAME (git describe without the leading "v").
         ksuVersion = BuildConfig.VERSION_NAME.removePrefix("v"),
         ksuVersionCode = BuildConfig.VERSION_CODE,
         kernelVersionCode = Natives.version,
@@ -99,24 +99,16 @@ class ScriptRepository(
         lkmMode = Natives.isLkmMode,
     )
 
-    /** module.prop of [uri] if it is a one-shot script ZIP, otherwise (or when unreadable) null. */
     suspend fun peekOneshot(uri: Uri): ScriptManifest? = withContext(Dispatchers.IO) {
         runCatching {
             context.contentResolver.openInputStream(uri)?.use { ScriptPackage.readOneshotManifest(it) }
         }.getOrNull()
     }
 
-    /**
-     * Copies, verifies, validates and extracts the ZIP at [uri]. With [registryId] the ZIP must
-     * be a verified registry download (re-hashed here like a module install) whose module.prop
-     * id equals [registryId]. The extraction belongs to [owner], a token unique to this
-     * preparation, until [release]; releasing it earlier (even before this returns) drops it.
-     */
     suspend fun prepare(uri: Uri, registryId: String?, required: ExpectedFile?, owner: String): PreparedScript = withContext(Dispatchers.IO) {
         try {
             prepareLock.withLock { prepareLocked(uri, registryId, required, owner) }
         } finally {
-            // The token is never reused: forget an early release that found nothing to drop.
             synchronized(extractions) { released.remove(owner) }
         }
     }

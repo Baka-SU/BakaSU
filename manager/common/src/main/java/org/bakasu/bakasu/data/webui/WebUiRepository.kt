@@ -1,5 +1,6 @@
 package org.bakasu.bakasu.data.webui
 
+import android.util.Log
 import com.topjohnwu.superuser.CallbackList
 import com.topjohnwu.superuser.Shell
 import com.topjohnwu.superuser.internal.UiThreadHandler
@@ -78,7 +79,7 @@ class WebUiRepository(
         }
 
         override fun close() {
-            runCatching { shell.close() }
+            runCatching { shell.close() }.onFailure { Log.w("WebUI", "Shell close failed", it) }
         }
     }
 }

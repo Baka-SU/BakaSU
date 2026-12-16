@@ -11,7 +11,6 @@ import kotlinx.coroutines.withContext
 import okhttp3.CacheControl
 import okhttp3.Call
 import okhttp3.EventListener
-import okhttp3.OkHttpClient
 import okhttp3.Protocol
 import okhttp3.Request
 import okhttp3.Response
@@ -34,11 +33,11 @@ data class NetworkResponse(
 
 class NetworkRequestRepository(
     private val networkStatusRepository: NetworkStatusRepository,
-    private val httpClient: OkHttpClient,
+    private val httpClients: HttpClientProvider,
 ) {
     suspend fun cached(url: String): String? = withContext(Dispatchers.IO) {
-        httpClient.newCall(Request.Builder().url(url).cacheControl(CacheControl.FORCE_CACHE).build()).execute().use { response ->
-            if (response.isSuccessful) response.body?.string() else null
+        httpClients.current().newCall(Request.Builder().url(url).cacheControl(CacheControl.FORCE_CACHE).build()).execute().use { response ->
+            if (response.isSuccessful) response.body.string() else null
         }
     }
 
@@ -79,6 +78,7 @@ class NetworkRequestRepository(
                     if (forceNetwork) cacheControl(CacheControl.FORCE_NETWORK)
                 }
                 .build()
+            val httpClient = httpClients.current()
             val response = if (documentPolicy != null) {
                 httpClient.documentResponse(request, documentPolicy, callTimeoutSeconds)
             } else {
@@ -101,7 +101,7 @@ class NetworkRequestRepository(
             response.use {
                 if (!response.isSuccessful) throw HttpStatusException(response.code)
                 NetworkResponse(
-                    body = response.body?.let { body ->
+                    body = response.body.let { body ->
                         if (maxResponseBytes == null) {
                             body.string()
                         } else {

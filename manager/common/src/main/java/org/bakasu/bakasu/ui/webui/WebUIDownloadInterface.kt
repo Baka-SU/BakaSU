@@ -99,7 +99,7 @@ class WebUIDownloadInterface(private val state: WebUIState) {
             } catch (throwable: Throwable) {
                 pendingUri?.let { uri ->
                     if (uri.scheme == "content") {
-                        runCatching { context.contentResolver.delete(uri, null, null) }
+                        runCatching { context.contentResolver.delete(uri, null, null) }.onFailure(throwable::addSuppressed)
                     }
                 }
                 Log.e(TAG, "Failed to save $displayName", throwable)

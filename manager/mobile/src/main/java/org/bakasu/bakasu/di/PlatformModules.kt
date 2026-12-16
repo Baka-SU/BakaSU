@@ -1,5 +1,7 @@
 package org.bakasu.bakasu.di
 
+import org.bakasu.bakasu.data.companion.BridgeIntents
+import org.bakasu.bakasu.data.companion.MobileBridgeIntents
 import org.bakasu.bakasu.data.settings.CardAppearanceSettings
 import org.bakasu.bakasu.data.settings.MobileCardAppearanceSettings
 import org.bakasu.bakasu.data.theme.MonetCompatColorSource
@@ -21,6 +23,7 @@ import org.koin.dsl.module
 
 private val platformCoreModule = module {
     single { ManagerDevice.MOBILE }
+    singleOf(::MobileBridgeIntents) bind BridgeIntents::class
 }
 
 private val platformRepositoryModule = module {

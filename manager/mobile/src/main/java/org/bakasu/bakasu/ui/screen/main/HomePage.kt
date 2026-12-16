@@ -129,7 +129,6 @@ import org.koin.compose.viewmodel.koinViewModel
  * @date 2025/9/29.
  */
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun HomePage(
     bottomPadding: Dp,
@@ -450,7 +449,7 @@ private fun ManagerUpdateCardContent(updateInfo: ManagerUpdateInfo) {
 
     WarningCard(
         message = message,
-        color = MaterialTheme.colorScheme.inverseSurface,
+        color = MaterialTheme.colorScheme.secondaryContainer,
         icon = {
             Icon(
                 imageVector = Icons.TwoTone.Info,
@@ -477,7 +476,7 @@ fun RebootDropdownItems(
     items: Map<Int, String>,
     onReboot: (String) -> Unit,
 ) {
-    items.onEachIndexed { index, (id, reason) ->
+    items.entries.forEachIndexed { index, (id, reason) ->
         DropdownMenuItem(
             shape = MenuDefaults.itemShape(index, items.size).shape,
             text = { Text(stringResource(id)) },

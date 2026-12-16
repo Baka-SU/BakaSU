@@ -11,6 +11,7 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import java.io.File
 import org.bakasu.bakasu.data.packageinfo.InstalledPackageRepository
+import org.bakasu.bakasu.data.webui.LocalWebUiBackend
 import org.bakasu.bakasu.data.webui.WebUiBackend
 import org.bakasu.bakasu.ui.webui.file.KsuIO
 import org.bakasu.bakasu.ui.webui.pm.KsuPm
@@ -28,6 +29,9 @@ open class WebViewInterface(
     private fun postToWebView(action: (android.webkit.WebView) -> Unit) {
         mainHandler.post { state.webView?.let(action) }
     }
+
+    @JavascriptInterface
+    fun isRunningInWearOS(): Boolean = state.isWearWebView && backend is LocalWebUiBackend
 
     @JavascriptInterface
     fun exec(cmd: String): String = backend.execute(cmd).stdout

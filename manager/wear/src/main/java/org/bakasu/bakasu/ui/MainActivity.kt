@@ -1,6 +1,5 @@
 package org.bakasu.bakasu.ui
 
-import org.bakasu.bakasu.ui.wear.WearMainActivity
+import org.bakasu.bakasu.ui.wear.ManagerActivity
 
-/** Keeps launcher aliases, shortcuts and incoming intents stable across Manager variants. */
-class MainActivity : WearMainActivity()
+class MainActivity : ManagerActivity()

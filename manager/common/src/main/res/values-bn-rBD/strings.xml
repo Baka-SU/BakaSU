@@ -94,7 +94,7 @@
     <string name="jailbreak_flash_warning">আপনি **জেলব্রেক মোডে** আছেন। **লকড বুটলোডার** সহ একটি ডিভাইসে পার্টিশন ফ্ল্যাশ করলে AVB (Android Verified Boot) ভেঙে যাবে এবং ডিভাইস **বুট হতে ব্যর্থ** হতে পারে।\n\nএগিয়ে যাওয়ার আগে নিশ্চিত করুন আপনার বুটলোডার আনলকড!</string>
     <string name="jailbreak_flash_warning_countdown">চালিয়ে যান (%1$d)</string>
     <string name="settings_auto_jailbreak">স্বয়ংক্রিয় জেলব্রেক</string>
-    <string name="settings_auto_jailbreak_summary">বুটে Permissive SELinux শনাক্ত হলে স্বয়ংক্রিয়ভাবে বিশেষাধিকার বাড়াতে Magica ব্যবহার করুন। এই অ্যাপকে অটোস্টার্ট অনুমতি দিতে হবে।</string>
+    <string name="settings_auto_jailbreak_summary">বুটে Permissive SELinux শনাক্ত হলে স্বয়ংক্রিয়ভাবে বিশেষাধিকার বাড়াতে %1$s ব্যবহার করুন। এই অ্যাপকে অটোস্টার্ট অনুমতি দিতে হবে।</string>
     <string name="settings_soft_reboot">রিবুটের পরিবর্তে সফট রিস্টার্ট</string>
     <string name="settings_soft_reboot_summary">মডিউল ইনস্টল, আপডেট বা টগল করার সময় সম্পূর্ণ রিবুটের পরিবর্তে সফট রিস্টার্ট ব্যবহার করুন।</string>
     <string name="settings_adb_root_summary">adbd ডেমন রুট বিশেষাধিকার নিয়ে চালান</string>
@@ -333,7 +333,10 @@
     <string name="error_code">ত্রুটি কোড</string>
     <string name="check_log">অনুগ্রহ করে লগ পরীক্ষা করুন</string>
     <string name="installing_module">মডিউল ইনস্টল হচ্ছে %1$d/%2$d</string>
-    <string name="module_failed_count">%d নতুন মডিউল ইনস্টল করতে ব্যর্থ</string>
+    <plurals name="module_failed_count">
+        <item quantity="one">%d নতুন মডিউল ইনস্টল করতে ব্যর্থ</item>
+        <item quantity="other">%d নতুন মডিউল ইনস্টল করতে ব্যর্থ</item>
+    </plurals>
     <string name="warning_of_meta_module_title">মেটা মডিউল প্রয়োজন</string>
     <string name="warning_of_meta_module_summary">এই মডিউলটি /system মাউন্ট করতে চায়, যা মেটা মডিউল দ্বারা পরিচালিত হয়। এটি ছাড়া মডিউলটি কাজ নাও করতে পারে</string>
     <string name="sort_name">নাম</string>
@@ -383,7 +386,10 @@
     <string name="sus_loop_paths_description_text">প্রতিটি নন-রুট ইউজার অ্যাপ বা আইসোলেটেড সার্ভিস চালু হওয়ার সময় লুপ পাথগুলো SUS_PATH হিসেবে পুনরায় ফ্ল্যাগ করা হয়। এটি এমন সমস্যা সমাধানে সাহায্য করে যেখানে যোগ করা পাথের inode অবস্থা রিসেট হতে পারে বা কার্নেলে inode পুনরায় তৈরি হতে পারে</string>
     <string name="home_hook_type">হুক ধরন</string>
     <string name="confirm_installation">ইনস্টলেশন নিশ্চিত করুন</string>
-    <string name="confirm_multiple_installation">ইনস্টলেশন নিশ্চিত করুন (%d ফাইল)</string>
+    <plurals name="confirm_multiple_installation">
+        <item quantity="one">ইনস্টলেশন নিশ্চিত করুন (%d ফাইল)</item>
+        <item quantity="other">ইনস্টলেশন নিশ্চিত করুন (%d ফাইল)</item>
+    </plurals>
     <string name="install_confirm">ইনস্টল</string>
     <string name="module_package">মডিউল</string>
     <string name="kernel_package">কার্নেল</string>
@@ -414,7 +420,10 @@
     <string name="umount_path_removed">আনমাউন্ট পাথ সরানো হয়েছে</string>
     <string name="operation_failed">কাজ ব্যর্থ হয়েছে</string>
     <string name="changes_take_effect_immediately">সব পরিবর্তন সাথে সাথে কার্যকর হবে।</string>
-    <string name="group_contains_apps">%d অ্যাপ রয়েছে</string>
+    <plurals name="group_contains_apps">
+        <item quantity="one">%d অ্যাপ রয়েছে</item>
+        <item quantity="other">%d অ্যাপ রয়েছে</item>
+    </plurals>
     <string name="meta_module_disabled">মডিউল মাউন্ট করা হয়নি, কারণ মেটামডিউল নিষ্ক্রিয়</string>
     <string name="meta_module_removed">মডিউল মাউন্ট করা হয়নি, কারণ মেটামডিউল মুছে ফেলা হচ্ছে</string>
     <string name="no_meta_module_installed">মডিউল মাউন্ট করা হয়নি, কারণ মেটামডিউল ইনস্টল করা নেই</string>
@@ -428,7 +437,10 @@
     <string name="release">রিলিজসমূহ</string>
     <string name="info">তথ্য</string>
     <string name="source_code">সোর্স কোড</string>
-    <string name="assert_support_content">%1$s,%2$d ডাউনলোড</string>
+    <plurals name="assert_support_content">
+        <item quantity="one">%1$s, %2$d ডাউনলোড</item>
+        <item quantity="other">%1$s, %2$d ডাউনলোড</item>
+    </plurals>
     <string name="show_detail_or_hide_detail">বিস্তারিত দেখান বা লুকান</string>
     <string name="local">স্থানীয়</string>
     <string name="remote">রিমোট</string>
@@ -590,7 +602,10 @@
     <string name="repo_module_unavailable">এই রিপোজিটরি থেকে উপলব্ধ নয়</string>
     <string name="repo_document_error">README লোড করা যায়নি</string>
     <string name="repo_no_readme">কোনো README উপলব্ধ নেই</string>
-    <string name="repo_download_count">%1$d ডাউনলোড</string>
+    <plurals name="repo_download_count">
+        <item quantity="one">%1$d ডাউনলোড</item>
+        <item quantity="other">%1$d ডাউনলোড</item>
+    </plurals>
     <string name="repo_download">ডাউনলোড</string>
     <string name="repo_download_asset">%1$s ডাউনলোড করুন</string>
     <string name="repo_changelog_error">চেঞ্জলগ লোড করা যায়নি</string>

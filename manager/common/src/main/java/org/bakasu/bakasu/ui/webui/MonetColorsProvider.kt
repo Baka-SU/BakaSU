@@ -2,19 +2,14 @@ package org.bakasu.bakasu.ui.webui
 
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
-import com.materialkolor.scheme.DynamicScheme
+import com.materialkolor.dynamiccolor.DynamicScheme
 import kotlin.math.ln
 
-/**
- * @author rifsxd
- * @date 2025/6/2.
- */
 class MonetColorsProvider {
 
     fun getColorsCss(scheme: DynamicScheme): String {
         val surface = Color(scheme.surface)
         val surfaceTint = Color(scheme.surfaceTint)
-        // Match the 1 dp tonal elevation exported by the phone theme.
         val tonalSurface = surfaceTint.copy(alpha = (4.5f * ln(2f) + 2f) / 100f).compositeOver(surface)
         val colors = mapOf(
             "primary" to Color(scheme.primary),

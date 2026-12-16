@@ -1,19 +1,16 @@
 package org.bakasu.bakasu.data.settings
 
-import android.annotation.SuppressLint
-import android.annotation.TargetApi
 import android.content.Context
 import android.content.Intent
 import android.content.res.Configuration
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
+import androidx.core.os.ConfigurationCompat
+import androidx.core.os.LocaleListCompat
 import java.util.Locale
 import org.bakasu.bakasu.data.AppSettingsRepository
 
-/**
- * Launch system app locale settings (Android 13+)
- */
 fun launchSystemLanguageSettings(context: Context) {
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
         try {
@@ -21,68 +18,26 @@ fun launchSystemLanguageSettings(context: Context) {
                 data = Uri.fromParts("package", context.packageName, null)
             }
             context.startActivity(intent)
-        } catch (_: Exception) {
-            // Fallback to app language settings if system settings not available
-        }
+        } catch (_: Exception) {}
     }
 }
 
-/**
- * Apply saved language setting to context (for Android < 13)
- */
 class LocaleHelper(
     private val settings: AppSettingsRepository,
 ) {
     fun applyLanguage(context: Context): Context {
-        // On Android 13+, language is handled by system
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             return context
         }
 
-        val localeTag = settings.getString("app_locale", "system") ?: "system"
+        val localeTag = settings.platform.value.locale
 
-        return if (localeTag == "system") {
-            context
-        } else {
-            val locale = parseLocaleTag(localeTag)
-            setLocale(context, locale)
-        }
-    }
-
-/**
-     * Set locale for context (Android < 13)
-     */
-    @SuppressLint("ObsoleteSdkInt")
-    private fun setLocale(context: Context, locale: Locale): Context = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-        updateResources(context, locale)
-    } else {
-        updateResourcesLegacy(context, locale)
-    }
-
-    @SuppressLint("UseRequiresApi", "ObsoleteSdkInt")
-    @TargetApi(Build.VERSION_CODES.N)
-    private fun updateResources(context: Context, locale: Locale): Context {
+        if (localeTag == "system") return context
         val configuration = Configuration()
-        configuration.setLocale(locale)
-        configuration.setLayoutDirection(locale)
+        ConfigurationCompat.setLocales(configuration, LocaleListCompat.create(parseLocaleTag(localeTag)))
         return context.createConfigurationContext(configuration)
     }
 
-    @Suppress("DEPRECATION")
-    @SuppressWarnings("deprecation")
-    private fun updateResourcesLegacy(context: Context, locale: Locale): Context {
-        Locale.setDefault(locale)
-        val resources = context.resources
-        val configuration = resources.configuration
-        configuration.locale = locale
-        configuration.setLayoutDirection(locale)
-        resources.updateConfiguration(configuration, resources.displayMetrics)
-        return context
-    }
-
-/**
-     * Parse locale tag to Locale object
-     */
     private fun parseLocaleTag(tag: String): Locale = try {
         if (tag.contains("_")) {
             val parts = tag.split("_")
@@ -99,10 +54,6 @@ class LocaleHelper(
         Locale.getDefault()
     }
 
-/**
-     * Get current app locale
-     */
-    @SuppressLint("ObsoleteSdkInt")
     fun getCurrentAppLocale(context: Context): Locale? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
         try {
             val localeManager =
@@ -117,7 +68,7 @@ class LocaleHelper(
             null
         }
     } else {
-        val localeTag = settings.getString("app_locale", "system") ?: "system"
+        val localeTag = settings.platform.value.locale
         if (localeTag == "system") {
             null
         } else {

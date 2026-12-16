@@ -22,7 +22,7 @@ import org.bakasu.bakasu.domain.model.ManagerDevice
 import org.bakasu.bakasu.domain.model.MetaModuleStatus
 import org.bakasu.bakasu.domain.model.ModuleUpdateVerification
 import org.bakasu.bakasu.domain.usecase.CalculateInstalledModuleSizeUseCase
-import org.bakasu.bakasu.domain.usecase.GetBooleanPreferenceUseCase
+import org.bakasu.bakasu.domain.usecase.GetAppPreferencesUseCase
 import org.bakasu.bakasu.domain.usecase.GetModuleUpdateChangelogUseCase
 import org.bakasu.bakasu.domain.usecase.IsSoftRebootPreferredUseCase
 import org.bakasu.bakasu.domain.usecase.ObserveInstalledModulesUseCase
@@ -95,7 +95,7 @@ class ModuleViewModel(
     private val refreshInstalledModules: RefreshInstalledModulesUseCase,
     private val calculateModuleSize: CalculateInstalledModuleSizeUseCase,
     private val updateCachedModuleEnabledUseCase: UpdateCachedModuleEnabledUseCase,
-    private val getBooleanPreference: GetBooleanPreferenceUseCase,
+    private val getPreferences: GetAppPreferencesUseCase,
     private val transliterateText: TransliterateTextUseCase,
     private val setModuleEnabled: SetModuleEnabledUseCase,
     private val setModuleRemoved: SetModuleRemovedUseCase,
@@ -227,10 +227,7 @@ class ModuleViewModel(
         refreshJob = viewModelScope.launch { refreshNow(manual) }
     }
 
-    private fun isModuleUpdateCheckEnabled(): Boolean = getBooleanPreference(
-        PREF_CHECK_MODULE_UPDATE,
-        getBooleanPreference(PREF_CHECK_UPDATE, true),
-    )
+    private fun isModuleUpdateCheckEnabled(): Boolean = getPreferences().let { it.checkModuleUpdate ?: it.checkManagerUpdate }
 
     private suspend fun refreshNow(manual: Boolean) {
         refreshInstalledModules(manual, isModuleUpdateCheckEnabled())
@@ -288,11 +285,6 @@ class ModuleViewModel(
                 module.name.contains(search, ignoreCase = true) ||
                 transliterateText(module.name).contains(search, ignoreCase = true)
         }.sortedWith(comparator)
-    }
-
-    private companion object {
-        const val PREF_CHECK_MODULE_UPDATE = "check_module_update"
-        const val PREF_CHECK_UPDATE = "check_update"
     }
 }
 

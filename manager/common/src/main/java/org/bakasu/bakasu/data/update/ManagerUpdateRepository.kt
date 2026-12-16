@@ -35,7 +35,7 @@ class ManagerUpdateRepository(
     private val releaseArtifact = if (device == ManagerDevice.WEAR) "Wear-Manager-release" else "Manager-release"
 
     private val managerApkPattern = Regex(
-        "^BakaSU_(.+)_(\\d+)-(?:(mobile|normal|wear)-)?(arm64-v8a|armeabi-v7a|x86_64|riscv64|universal)-release\\.apk$",
+        "^BakaSU_(.+)_(\\d+)-(?:(mobile|wear)-)?(arm64-v8a|armeabi-v7a|x86_64|riscv64|universal)-release\\.apk$",
     )
     private val commitCountLinkPattern = Regex("""[?&]page=(\d+)>; rel="last"""")
 
@@ -148,12 +148,8 @@ class ManagerUpdateRepository(
 
     private fun parseApkName(fileName: String): ParsedApkName? {
         val match = managerApkPattern.matchEntire(fileName) ?: return null
-        // Mobile APKs keep the legacy flavorless name, and "normal" is the legacy name of
-        // the mobile flavor; both must stay selectable for mobile clients.
-        val flavor = match.groupValues[3].ifEmpty { "mobile" }
-        val matchesFlavor = flavor == device.id ||
-            (device == ManagerDevice.MOBILE && flavor == "normal")
-        if (!matchesFlavor) return null
+        val flavor = match.groupValues[3].ifEmpty { ManagerDevice.MOBILE.id }
+        if (flavor != device.id) return null
         val versionCode = match.groupValues[2].toIntOrNull() ?: return null
         return ParsedApkName(
             versionName = match.groupValues[1],

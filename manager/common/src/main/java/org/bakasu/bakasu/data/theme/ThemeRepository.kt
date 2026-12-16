@@ -6,6 +6,7 @@ import com.materialkolor.dynamiccolor.ColorSpec
 import org.bakasu.bakasu.data.AppSettingsRepository
 import org.bakasu.bakasu.domain.model.PaletteStyle
 import org.bakasu.bakasu.domain.model.coerceCompatibleWith
+import org.bakasu.bakasu.domain.model.supportedColorSpecs
 
 fun Context.resolveThemePrimaryColor(): Int = TypedValue().let {
     theme.resolveAttribute(android.R.attr.colorPrimary, it, true)
@@ -16,73 +17,57 @@ class ThemeRepository(
     private val settings: AppSettingsRepository,
     val defaultSeedColor: () -> Int,
 ) {
-    fun loadHighContrastMode(): Boolean = settings.getBoolean("high_contrast_mode", false)
+    fun loadHighContrastMode(): Boolean = settings.theme.value.highContrast
 
     fun saveHighContrastMode(enabled: Boolean) {
-        settings.putBoolean("high_contrast_mode", enabled)
+        settings.theme.update { it.copy(highContrast = enabled) }
     }
 
     fun saveThemeMode(forceDark: Boolean?) {
-        settings.putString(
-            "theme_mode",
-            when (forceDark) {
-                true -> "dark"
-                false -> "light"
-                null -> "system"
-            },
-        )
+        val mode = when (forceDark) {
+            true -> "dark"
+            false -> "light"
+            null -> "system"
+        }
+        settings.theme.update { it.copy(mode = mode) }
     }
 
-    fun loadThemeMode(): Boolean? = when (settings.getString("theme_mode", "system")) {
+    fun loadThemeMode(): Boolean? = when (settings.theme.value.mode) {
         "dark" -> true
         "light" -> false
         else -> null
     }
 
     fun saveSeedColor(seedColor: Int) {
-        settings.putInt("theme_seed_color", seedColor)
+        settings.theme.update { it.copy(seedColor = seedColor, legacyColor = null) }
     }
 
     fun loadSeedColor(): Int {
-        if (!settings.contains("theme_seed_color")) {
-            val legacyThemeName = settings.getString("theme_colors", "default")
-                ?: "default"
-            legacySeedColor(legacyThemeName)?.let { migratedSeedColor ->
-                settings.putInt("theme_seed_color", migratedSeedColor)
-                return migratedSeedColor
-            }
-            return defaultSeedColor()
-        }
-
-        return settings.getInt("theme_seed_color", defaultSeedColor())
+        val theme = settings.theme.value
+        theme.seedColor?.let { return it }
+        return theme.legacyColor?.let(::legacySeedColor)?.also(::saveSeedColor) ?: defaultSeedColor()
     }
 
     fun saveDynamicColorState(enabled: Boolean) {
-        settings.putBoolean("use_dynamic_color", enabled)
+        settings.theme.update { it.copy(dynamicColor = enabled) }
     }
 
-    fun loadDynamicColorState(): Boolean = settings.getBoolean("use_dynamic_color", true)
+    fun loadDynamicColorState(): Boolean = settings.theme.value.dynamicColor
 
     fun saveDynamicColorSpec(
         spec: ColorSpec.SpecVersion,
         currentPaletteStyle: PaletteStyle,
     ): PaletteStyle {
-        settings.putString("dynamic_color_spec", spec.name)
         val compatibleStyle = currentPaletteStyle.coerceCompatibleWith(spec)
-        if (compatibleStyle != currentPaletteStyle) {
-            settings.putString("dynamic_palette_style", compatibleStyle.name)
+        settings.theme.update {
+            it.copy(colorSpec = spec.name, paletteStyle = if (compatibleStyle != currentPaletteStyle) compatibleStyle.name else it.paletteStyle)
         }
         return compatibleStyle
     }
 
     fun loadDynamicColorSpec(): ColorSpec.SpecVersion {
-        val specName = settings.getString(
-            "dynamic_color_spec",
-            ColorSpec.SpecVersion.SPEC_2021.name,
-        )
-        return ColorSpec.SpecVersion.entries
-            .find { it.name == specName }
-            ?: ColorSpec.SpecVersion.SPEC_2021
+        val specName = settings.theme.value.colorSpec
+        return supportedColorSpecs.find { it.name == specName } ?: ColorSpec.SpecVersion.SPEC_2021
     }
 
     fun saveDynamicPaletteStyle(
@@ -90,21 +75,16 @@ class ThemeRepository(
         spec: ColorSpec.SpecVersion,
     ): PaletteStyle {
         val compatibleStyle = style.coerceCompatibleWith(spec)
-        settings.putString("dynamic_palette_style", compatibleStyle.name)
+        settings.theme.update { it.copy(paletteStyle = compatibleStyle.name) }
         return compatibleStyle
     }
 
     fun loadDynamicPaletteStyle(spec: ColorSpec.SpecVersion): PaletteStyle {
-        val styleName = settings.getString(
-            "dynamic_palette_style",
-            PaletteStyle.TonalSpot.name,
-        )
-        val storedStyle = PaletteStyle.entries
-            .find { it.name == styleName }
-            ?: PaletteStyle.TonalSpot
+        val styleName = settings.theme.value.paletteStyle
+        val storedStyle = PaletteStyle.entries.find { it.name == styleName } ?: PaletteStyle.TonalSpot
         val compatibleStyle = storedStyle.coerceCompatibleWith(spec)
         if (compatibleStyle != storedStyle) {
-            settings.putString("dynamic_palette_style", compatibleStyle.name)
+            settings.theme.update { it.copy(paletteStyle = compatibleStyle.name) }
         }
         return compatibleStyle
     }

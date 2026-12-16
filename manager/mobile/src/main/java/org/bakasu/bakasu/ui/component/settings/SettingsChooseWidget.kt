@@ -1,6 +1,5 @@
 package org.bakasu.bakasu.ui.component.settings
 
-import android.R
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -65,6 +64,7 @@ fun SettingsChooseWidget(
     range: IntRange? = null,
     selectedIndex: Int,
     maxHeight: Dp? = 400.dp,
+    contentColor: Color? = null,
     onSelectedIndexChange: (Int) -> Unit,
 ) {
     val alpha = if (enabled) 1f else 0.38f
@@ -89,6 +89,7 @@ fun SettingsChooseWidget(
         title = title,
         description = description,
         descriptionColor = descriptionColor,
+        contentColor = contentColor,
         enabled = enabled,
         isError = isError,
         onClick = {
@@ -394,11 +395,11 @@ private fun SettingsChooseDialogFrame(
                     Spacer(modifier = Modifier.weight(1f))
                 }
                 TextButton(onClick = onDismiss) {
-                    Text(text = stringResource(id = R.string.cancel))
+                    Text(text = stringResource(id = android.R.string.cancel))
                 }
                 if (showConfirmButton) {
                     TextButton(onClick = onConfirm) {
-                        Text(text = stringResource(id = R.string.ok))
+                        Text(text = stringResource(id = android.R.string.ok))
                     }
                 }
             }

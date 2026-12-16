@@ -18,7 +18,6 @@ import org.bakasu.bakasu.domain.model.ModuleReleaseAsset
 import org.bakasu.bakasu.domain.usecase.EnqueueDownloadUseCase
 import org.bakasu.bakasu.domain.usecase.ObserveDownloadUseCase
 
-/** Observes a service-owned download; leaving its route does not cancel the transfer. */
 class ModuleDownloadViewModel(
     private val enqueue: EnqueueDownloadUseCase,
     private val observe: ObserveDownloadUseCase,
@@ -38,7 +37,6 @@ class ModuleDownloadViewModel(
         mutableState.value = ModuleDownloadUiState(asset, ModuleDownloadPhase.DOWNLOADING, totalBytes = knownSize)
         job = viewModelScope.launch {
             try {
-                // The service keeps enforcing published integrity even after this page closes.
                 val id = enqueue(asset.downloadUrl, asset.name, asset.expected, module)
                 observe(id).first { task ->
                     val progress = mutableState.value.withDownload(task)

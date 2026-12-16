@@ -11,6 +11,30 @@
 #include <stdlib.h>
 #include <unistd.h>
 #include <sys/wait.h>
+#include <zstd.h>
+
+NativeBridge(transcodeZstd, jint, jbyteArray input, jbyteArray output, jboolean compress) {
+    const size_t size = GetEnvironment()->GetArrayLength(env, input);
+    const size_t capacity = GetEnvironment()->GetArrayLength(env, output);
+    jbyte *src = GetEnvironment()->GetByteArrayElements(env, input, NULL);
+    if (!src) return 0;
+    jbyte *dst = GetEnvironment()->GetByteArrayElements(env, output, NULL);
+    if (!dst) {
+        GetEnvironment()->ReleaseByteArrayElements(env, input, src, JNI_ABORT);
+        return 0;
+    }
+
+    size_t written = 0;
+    if (compress) {
+        written = ZSTD_compress(dst, capacity, src, size, 1);
+    } else if (ZSTD_findFrameCompressedSize(src, size) == size) {
+        written = ZSTD_decompress(dst, capacity, src, size);
+    }
+    if (ZSTD_isError(written)) written = 0;
+    GetEnvironment()->ReleaseByteArrayElements(env, output, dst, written ? 0 : JNI_ABORT);
+    GetEnvironment()->ReleaseByteArrayElements(env, input, src, JNI_ABORT);
+    return (jint) written;
+}
 
 #define ALLOWLIST_FILE_MAGIC 0x7f4b5355
 #define ALLOWLIST_FILE_HEADER_SIZE 8

@@ -11,7 +11,7 @@ plugins {
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.lsplugin.apksign)
     alias(libs.plugins.aboutLibraries)
-    id("cc.star0.wear.lib.cnwearoverlay") version "1.2.2" apply false
+    alias(libs.plugins.cnwearoverlay) apply false
 }
 
 apksign {
@@ -35,6 +35,9 @@ aboutLibraries {
 }
 
 android {
+    bundle {
+        language { enableSplit = false }
+    }
     compileSdk {
         version = release(rootProject.extra["androidCompileSdkVersion"] as Int) {
             minorApiLevel = rootProject.extra["androidCompileSdkMinorVersion"] as Int
@@ -58,32 +61,27 @@ androidComponents {
             parameters.patchHapticsKt.set(true)
             parameters.injectHasWearSdk.set(true)
             parameters.remapXiaomiConstants.set(true)
+            parameters.patchDynamicColor.set(false)
+            parameters.patchAmbientMode.set(false)
         }
     }
 }
 
 dependencies {
-    testImplementation("junit:junit:4.13.2")
     implementation(project(":common"))
     lintChecks(project(":lint-rules"))
-    implementation(platform(libs.koin.bom))
     implementation(libs.koin.android)
-    implementation(libs.koin.androidx.compose)
     implementation(libs.koin.compose.viewmodel)
-    implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.compose.material.icons.extended)
-    implementation(libs.androidx.compose.ui.tooling.preview)
     implementation(libs.androidx.compose.runtime.tracing)
     implementation(libs.androidx.core.splashscreen)
     implementation(libs.androidx.profileinstaller)
     implementation(libs.androidx.lifecycle.runtime.compose)
-    implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.androidx.webkit)
     implementation(libs.aboutlibraries.core)
-    implementation(libs.kotlinx.serialization.json)
+    implementation(libs.kotlinx.serialization.core)
     implementation(libs.accompanist.drawablepainter)
-    debugImplementation(libs.androidx.compose.ui.test.manifest)
     baselineProfile(project(":baselineprofile:wear"))
     implementation(libs.com.github.topjohnwu.libsu.io)
     implementation(libs.androidx.wear.compose.foundation)
@@ -91,8 +89,8 @@ dependencies {
     implementation(libs.androidx.wear.compose.navigation3)
     implementation(libs.androidx.navigation3.runtime)
     implementation(libs.androidx.navigation3.ui)
+    implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.lifecycle.viewmodel.navigation3)
-    implementation(libs.androidx.wear.input)
     implementation(files(wearOverlayRuntime.map { it.outputDir.file("cnwearoverlay-runtime.jar") }).builtBy(wearOverlayRuntime))
     implementation(files(wearOverlayRuntime.map { it.outputDir.file("cnwearoverlay-stub.jar") }).builtBy(wearOverlayRuntime))
 }

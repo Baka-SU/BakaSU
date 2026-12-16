@@ -617,7 +617,7 @@ private fun Anykernel3InstallPage(
         }
     }
 
-    val onClickNext = {
+    val onClickNext: () -> Unit = {
         (ak3InstallMethod as? InstallMethod.HorizonKernel)?.let { method ->
             method.uri?.let { uri ->
                 if (isAbDevice) {
@@ -742,9 +742,7 @@ private fun Anykernel3InstallPage(
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp, vertical = 8.dp),
                 enabled = ak3InstallMethod != null,
-                onClick = {
-                    onClickNext()
-                },
+                onClick = onClickNext,
             ) {
                 Text(
                     stringResource(id = R.string.install_next),

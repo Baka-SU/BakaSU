@@ -51,7 +51,7 @@ fun KernelFlashScreen(
     val logText = buildString {
         append(flashState.logs.joinToString("\n"))
         if (flashState.error.isNotEmpty()) append("\n${flashState.error}\n")
-        if (flashState.isCompleted) append("\n$horizonFlashComplete\n\n\n")
+        if (flashState.isCompleted) append("\n$horizonFlashComplete")
     }
 
     LaunchedEffect(viewModel) {

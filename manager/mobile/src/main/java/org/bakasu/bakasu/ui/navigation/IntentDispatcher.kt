@@ -1,6 +1,7 @@
 package org.bakasu.bakasu.ui.navigation
 
 import android.annotation.SuppressLint
+import android.content.ComponentName
 import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.LocalActivity
@@ -15,6 +16,7 @@ import kotlinx.coroutines.channels.ReceiveChannel
 import org.bakasu.bakasu.Natives
 import org.bakasu.bakasu.data.settings.SettingsPlatformRepository
 import org.bakasu.bakasu.domain.usecase.PeekOneshotScriptUseCase
+import org.bakasu.bakasu.ui.companion.WearBridgeSetupActivity
 import org.bakasu.bakasu.ui.component.InstallConfirmationDialog
 import org.bakasu.bakasu.ui.component.ZipFileDetector
 import org.bakasu.bakasu.ui.component.ZipFileInfo
@@ -59,7 +61,7 @@ fun IntentDispatcher(intentChannel: ReceiveChannel<Intent>) {
     )
 
     CollectIntentChannel(intentChannel) { intent ->
-        if (intent.component?.className == "org.bakasu.bakasu.ui.webui.WearBridgeSetupActivity") {
+        if (intent.component == ComponentName(context, WearBridgeSetupActivity::class.java)) {
             navigator.push(Route.WearBridgeSettings)
             return@CollectIntentChannel
         }

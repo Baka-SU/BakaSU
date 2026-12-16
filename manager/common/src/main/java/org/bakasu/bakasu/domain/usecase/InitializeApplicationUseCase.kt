@@ -1,9 +1,9 @@
 package org.bakasu.bakasu.domain.usecase
 
 import org.bakasu.bakasu.data.AppSettingsRepository
+import org.bakasu.bakasu.data.companion.CompanionBridgeRepository
 import org.bakasu.bakasu.data.startup.ApplicationInitializationRepository
 import org.bakasu.bakasu.data.startup.StartupRepository
-import org.bakasu.bakasu.data.webui.CompanionBridgeRepository
 
 class InitializeApplicationUseCase(
     private val settingsRepository: AppSettingsRepository,

@@ -1,6 +1,3 @@
-// Adapted from tiann/KernelSU@a8beee035fe89e5a32c825fb33c75a578e68a980.
-// Author: YuKongA. GNU GPL v3; see the repository LICENSE.
-
 package org.bakasu.bakasu.ui.component.markdown
 
 import org.commonmark.ext.autolink.AutolinkExtension

@@ -154,7 +154,7 @@
     <string name="jailbreak_flash_warning">Você está no **modo Jailbreak**. A instalação de uma partição em um dispositivo com o **bootloader bloqueado** irá quebrar o AVB (Android Verified Boot) e poderá fazer com que o dispositivo **não inicialize**.\n\nCertifique-se de que seu bootloader esteja desbloqueado antes de prosseguir!</string>
     <string name="jailbreak_flash_warning_countdown">Continuar (%1$d)</string>
     <string name="settings_auto_jailbreak">Desbloqueio automático</string>
-    <string name="settings_auto_jailbreak_summary">Use o Magica automaticamente para elevar privilégios quando o SELinux permissivo for detectado na inicialização. Requer a concessão de permissão de inicialização automática para este aplicativo.</string>
+    <string name="settings_auto_jailbreak_summary">Use o %1$s automaticamente para elevar privilégios quando o SELinux permissivo for detectado na inicialização. Requer a concessão de permissão de inicialização automática para este aplicativo.</string>
     <string name="settings_adb_root_summary">Execute o daemon adbd com privilégios de root</string>
     <string name="settings_selinux_hide">Ocultar modificação do SELinux</string>
     <string name="settings_selinux_hide_summary">Impedir que os aplicativos detectem modificações do SELinux</string>
@@ -247,9 +247,9 @@
     <string name="custom_settings">Configurações personalizadas</string>
     <string name="theme_color">Cor do tema</string>
     <string name="horizon_flash_complete">Flash completo</string>
-    <string name="horizon_preparing">Preparando...</string>
-    <string name="horizon_copying_files">Copiando arquivos...</string>
-    <string name="horizon_flashing">Instalando o kernel...</string>
+    <string name="horizon_preparing">Preparando…</string>
+    <string name="horizon_copying_files">Copiando arquivos…</string>
+    <string name="horizon_flashing">Instalando o kernel…</string>
     <string name="horizon_flash_complete_status">Flash concluído</string>
     <string name="select_slot_title">Selecione o slot Flash</string>
     <string name="slot_a">Slot A</string>
@@ -300,7 +300,11 @@
     <string name="error_code">código de erro</string>
     <string name="check_log">Por favor, verifique o log</string>
     <string name="installing_module">Módulo sendo instalado %1$d/%2$d</string>
-    <string name="module_failed_count">%d Falha ao instalar um novo módulo</string>
+    <plurals name="module_failed_count">
+        <item quantity="one">Falha ao instalar %d módulo</item>
+        <item quantity="many">Falha ao instalar %d módulos</item>
+        <item quantity="other">Falha ao instalar %d módulos</item>
+    </plurals>
     <string name="warning_of_meta_module_title">Módulo Meta necessário</string>
     <string name="warning_of_meta_module_summary">Este módulo deseja montar /system, o que é gerenciado pelo metamódulo. Sem ele, o módulo pode não funcionar</string>
     <string name="sort_usage_freq">Frequência de utilização</string>
@@ -345,7 +349,11 @@
     <string name="sus_loop_paths_description_text">Os caminhos de loop são remarcados como SUS_PATH em cada inicialização de aplicativo de usuário não root ou serviço isolado. Isso ajuda a resolver problemas em que os caminhos adicionados podem ter seu status de inode redefinido ou o inode recriado no kernel</string>
     <string name="home_hook_type">Tipo de gancho</string>
     <string name="confirm_installation">Confirmar instalação</string>
-    <string name="confirm_multiple_installation">Confirmar instalação (%d arquivos)</string>
+    <plurals name="confirm_multiple_installation">
+        <item quantity="one">Confirmar instalação (%d arquivo)</item>
+        <item quantity="many">Confirmar instalação (%d arquivos)</item>
+        <item quantity="other">Confirmar instalação (%d arquivos)</item>
+    </plurals>
     <string name="install_confirm">Instalar</string>
     <string name="module_package">Módulo</string>
     <string name="kernel_package">Kernel</string>
@@ -373,7 +381,11 @@
     <string name="umount_path_removed">Caminho de desmontagem removido</string>
     <string name="operation_failed">Operação falhou</string>
     <string name="changes_take_effect_immediately">Todas as alterações entrarão em vigor imediatamente.</string>
-    <string name="group_contains_apps">Contém %d aplicativos</string>
+    <plurals name="group_contains_apps">
+        <item quantity="one">Contém %d aplicativo</item>
+        <item quantity="many">Contém %d aplicativos</item>
+        <item quantity="other">Contém %d aplicativos</item>
+    </plurals>
     <string name="meta_module_disabled">O módulo não está montado porque o metamódulo está desativado</string>
     <string name="meta_module_removed">O módulo não está montado porque o metamódulo está sendo excluído</string>
     <string name="no_meta_module_installed">O módulo não está montado porque o metamódulo não está instalado</string>
@@ -386,7 +398,11 @@
     <string name="release">Lançamentos</string>
     <string name="info">Informações</string>
     <string name="source_code">Código-fonte</string>
-    <string name="assert_support_content">%1$s,%2$d downloads</string>
+    <plurals name="assert_support_content">
+        <item quantity="one">%1$s, %2$d download</item>
+        <item quantity="many">%1$s, %2$d downloads</item>
+        <item quantity="other">%1$s, %2$d downloads</item>
+    </plurals>
     <string name="show_detail_or_hide_detail">Mostrar ou ocultar detalhes</string>
     <string name="local">local</string>
     <string name="remote">remoto</string>
@@ -590,7 +606,11 @@
     <string name="repo_module_unavailable">Não disponível neste repositório</string>
     <string name="repo_document_error">Não foi possível carregar o arquivo README</string>
     <string name="repo_no_readme">Não há arquivo README disponível</string>
-    <string name="repo_download_count">%1$d downloads</string>
+    <plurals name="repo_download_count">
+        <item quantity="one">%1$d download</item>
+        <item quantity="many">%1$d downloads</item>
+        <item quantity="other">%1$d downloads</item>
+    </plurals>
     <string name="repo_download">Download</string>
     <string name="repo_download_asset">Download %1$s</string>
     <string name="repo_changelog_error">Não foi possível carregar o registro de alterações</string>

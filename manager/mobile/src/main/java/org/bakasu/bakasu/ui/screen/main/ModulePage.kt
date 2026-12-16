@@ -22,7 +22,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -33,7 +32,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
-import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -63,7 +61,6 @@ import androidx.compose.material.icons.twotone.PlayArrow
 import androidx.compose.material.icons.twotone.Refresh
 import androidx.compose.material.icons.twotone.Warning
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CheckableDropdownMenuItem
 import androidx.compose.material3.DropdownMenuGroup
@@ -146,6 +143,7 @@ import org.bakasu.bakasu.domain.usecase.PeekOneshotScriptUseCase
 import org.bakasu.bakasu.domain.usecase.TakeModuleUriPermissionUseCase
 import org.bakasu.bakasu.ui.component.ConfirmResult
 import org.bakasu.bakasu.ui.component.InstallConfirmationDialog
+import org.bakasu.bakasu.ui.component.ModuleActionButton
 import org.bakasu.bakasu.ui.component.SearchAppBar
 import org.bakasu.bakasu.ui.component.SearchBar
 import org.bakasu.bakasu.ui.component.SwipeableSnackbarHost
@@ -1500,30 +1498,14 @@ fun ModuleItem(
                         enter = fadeIn(),
                         exit = fadeOut(),
                     ) {
-                        Surface(
-                            modifier = Modifier
-                                .padding(vertical = 5.dp)
-                                .defaultMinSize(minWidth = 52.dp, minHeight = 32.dp)
-                                .clip(ButtonDefaults.filledTonalShape)
-                                .combinedClickable(
-                                    onClick = {
-                                        navigator.push(Route.ExecuteModuleAction(module.dirId, false))
-                                        viewModel.dispatch(ModuleUiAction.MarkNeedRefresh)
-                                    },
-                                    onLongClick = {
-                                        onModuleAddShortcut(module, ShortcutType.Action)
-                                    },
-                                ),
-                            color = ButtonDefaults.filledTonalButtonColors().containerColor,
-                            contentColor = ButtonDefaults.filledTonalButtonColors().contentColor,
+                        ModuleActionButton(
+                            onClick = {
+                                navigator.push(Route.ExecuteModuleAction(module.dirId, false))
+                                viewModel.dispatch(ModuleUiAction.MarkNeedRefresh)
+                            },
+                            onLongClick = { onModuleAddShortcut(module, ShortcutType.Action) },
                         ) {
-                            Icon(
-                                modifier = Modifier
-                                    .size(20.dp)
-                                    .padding(12.dp, 7.dp, 12.dp, 7.dp),
-                                imageVector = Icons.TwoTone.PlayArrow,
-                                contentDescription = null,
-                            )
+                            Icon(Icons.TwoTone.PlayArrow, contentDescription = stringResource(R.string.action))
                         }
                     }
                 }
@@ -1534,27 +1516,11 @@ fun ModuleItem(
                         enter = fadeIn(),
                         exit = fadeOut(),
                     ) {
-                        Surface(
-                            modifier = Modifier
-                                .padding(vertical = 5.dp)
-                                .defaultMinSize(minWidth = 52.dp, minHeight = 32.dp)
-                                .clip(ButtonDefaults.filledTonalShape)
-                                .combinedClickable(
-                                    onClick = { onClick(module) },
-                                    onLongClick = {
-                                        onModuleAddShortcut(module, ShortcutType.WebUI)
-                                    },
-                                ),
-                            color = ButtonDefaults.filledTonalButtonColors().containerColor,
-                            contentColor = ButtonDefaults.filledTonalButtonColors().contentColor,
+                        ModuleActionButton(
+                            onClick = { onClick(module) },
+                            onLongClick = { onModuleAddShortcut(module, ShortcutType.WebUI) },
                         ) {
-                            Icon(
-                                modifier = Modifier
-                                    .size(20.dp)
-                                    .padding(12.dp, 7.dp, 12.dp, 7.dp),
-                                imageVector = Icons.AutoMirrored.TwoTone.Wysiwyg,
-                                contentDescription = null,
-                            )
+                            Icon(Icons.AutoMirrored.TwoTone.Wysiwyg, contentDescription = stringResource(R.string.open))
                         }
                     }
                 }
@@ -1567,56 +1533,17 @@ fun ModuleItem(
                         enter = fadeIn(),
                         exit = fadeOut(),
                     ) {
-                        Surface(
-                            modifier = Modifier
-                                .padding(vertical = 5.dp)
-                                .defaultMinSize(minWidth = 52.dp, minHeight = 32.dp)
-                                .clip(ButtonDefaults.filledTonalShape)
-                                .clickable {
-                                    onUpdate(module)
-                                },
-                            color = ButtonDefaults.filledTonalButtonColors().containerColor,
-                            contentColor = ButtonDefaults.filledTonalButtonColors().contentColor,
-                        ) {
-                            Icon(
-                                modifier = Modifier
-                                    .size(20.dp)
-                                    .padding(12.dp, 7.dp, 12.dp, 7.dp),
-                                imageVector = Icons.TwoTone.Download,
-                                contentDescription = null,
-                            )
+                        ModuleActionButton(onClick = { onUpdate(module) }) {
+                            Icon(Icons.TwoTone.Download, contentDescription = stringResource(R.string.module_update))
                         }
                     }
                 }
 
-                Surface(
-                    modifier = Modifier
-                        .padding(vertical = 5.dp)
-                        .defaultMinSize(minWidth = 52.dp, minHeight = 32.dp)
-                        .clip(ButtonDefaults.filledTonalShape)
-                        .clickable {
-                            onUninstallClicked(module)
-                        },
-                    color = ButtonDefaults.filledTonalButtonColors().containerColor,
-                    contentColor = ButtonDefaults.filledTonalButtonColors().contentColor,
-                ) {
-                    if (!module.remove) {
-                        Icon(
-                            modifier = Modifier
-                                .size(20.dp)
-                                .padding(12.dp, 7.dp, 12.dp, 7.dp),
-                            imageVector = Icons.TwoTone.Delete,
-                            contentDescription = null,
-                        )
+                ModuleActionButton(onClick = { onUninstallClicked(module) }) {
+                    if (module.remove) {
+                        Icon(Icons.TwoTone.Refresh, contentDescription = stringResource(R.string.restore), modifier = Modifier.rotate(180f))
                     } else {
-                        Icon(
-                            modifier = Modifier
-                                .size(20.dp)
-                                .rotate(180f)
-                                .padding(12.dp, 7.dp, 12.dp, 7.dp),
-                            imageVector = Icons.TwoTone.Refresh,
-                            contentDescription = null,
-                        )
+                        Icon(Icons.TwoTone.Delete, contentDescription = stringResource(R.string.uninstall))
                     }
                 }
             }

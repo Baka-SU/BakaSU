@@ -1,6 +1,3 @@
-// Adapted from tiann/KernelSU@a8beee035fe89e5a32c825fb33c75a578e68a980.
-// Author: YuKongA. GNU GPL v3; see the repository LICENSE.
-
 package org.bakasu.bakasu.ui.component.markdown
 
 import android.graphics.Bitmap
@@ -38,8 +35,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -55,6 +52,7 @@ import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.core.graphics.createBitmap
 import com.caverock.androidsvg.SVG
 import com.caverock.androidsvg.SVGParseException
 import java.io.IOException
@@ -63,6 +61,7 @@ import java.net.URISyntaxException
 import java.nio.ByteBuffer
 import java.util.Base64
 import kotlin.math.roundToInt
+import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
@@ -87,7 +86,10 @@ internal class DocumentImage internal constructor(
     private val frameProvider: () -> DocumentImageFrame?,
 ) {
     @Composable
-    fun Content(onClick: (() -> Unit)? = null, modifier: Modifier = Modifier) {
+    fun Content(
+        modifier: Modifier = Modifier,
+        onClick: (() -> Unit)? = null,
+    ) {
         Box(
             modifier = modifier
                 .size(width, height)
@@ -157,15 +159,15 @@ internal fun rememberDocumentImage(
     documentWidth: Dp = availableWidth,
     currentColor: Color = Color.Black,
 ): DocumentImage {
-    val configuration = LocalConfiguration.current
+    val windowSize = LocalWindowInfo.current.containerDpSize
     val density = LocalDensity.current
     val dark = LocalDocumentPalette.current.dark
     val policy = LocalDocumentPolicy.current
     val resources = koinInject<WebResourceRepository>()
     val restrictedOrigin = (policy as? DocumentPolicy.SameOrigin)?.origin
     val viewport = ImageViewport(
-        width = documentWidth.value.takeIf { it.isFinite() && it > 0f } ?: configuration.screenWidthDp.toFloat(),
-        height = configuration.screenHeightDp.toFloat(),
+        width = documentWidth.value.takeIf { it.isFinite() && it > 0f } ?: windowSize.width.value,
+        height = windowSize.height.value,
         density = density.density,
         dark = dark,
     )
@@ -179,7 +181,6 @@ internal fun rememberDocumentImage(
         }
     }
     val alt = remember(element, img) {
-        // The registry may rewrite a remote picture fallback to an image-link or plain text.
         val label = if (svg == null) {
             img?.attr("alt") ?: element.text()
         } else if (svg.attr("aria-hidden") == "true") {
@@ -221,7 +222,6 @@ internal fun rememberDocumentImage(
         val dimensions = candidates.firstOrNull()?.dimensions
             ?: img?.let { imageDimensions(it, null, maxWidth, viewport.height) }
             ?: ImageDimensions(null, null)
-        // Reserve room for a line of alt text while the image is unavailable.
         val label = if (alt.isBlank()) {
             null
         } else {
@@ -239,7 +239,6 @@ internal fun rememberDocumentImage(
             maxOf(dimensions.width ?: 0f, naturalWidth + 1f).coerceIn(1f, maxWidth).dp,
             maxOf(dimensions.height ?: 0f, naturalHeight + 1f).coerceIn(1f, MAX_DISPLAY_DP).dp,
         )
-        // A frame with the same display size only invalidates the image content.
         remember(loaded, fallback, maxWidth) {
             derivedStateOf(structuralEqualityPolicy()) { loaded.value?.displaySize(maxWidth) ?: fallback }
         }.value
@@ -320,7 +319,6 @@ private fun findImageCandidates(
         val autoWidth = displayWidth.takeIf { img?.attr("loading").equals("lazy", ignoreCase = true) }
         val sourceSize = resolveImageSourceSize(source.attr("sizes"), viewport, autoWidth) ?: displayWidth
         val srcset = parseSrcset(source.attr("srcset"), sourceSize) { resolveImageReference(it, base, registryOrigin) }
-        // The img src is the implicit 1x candidate for an x-descriptor set.
         val options = if (defaultSrc != null && srcset.none { it.widthBased || it.scale == 1f }) {
             srcset + ResponsiveImage(defaultSrc, 1f, widthBased = false)
         } else {
@@ -328,8 +326,8 @@ private fun findImageCandidates(
         }
         val preference = compareBy<ResponsiveImage> { it.scale < viewport.density }
             .thenBy { if (it.scale >= viewport.density) it.scale else -it.scale }
-        for (option in options.sortedWith(preference)) {
-            if (seen.add(option.reference)) result.add(ImageCandidate(option.reference, option.scale, dimensions))
+        for ((reference, scale) in options.sortedWith(preference)) {
+            if (seen.add(reference)) result.add(ImageCandidate(reference, scale, dimensions))
         }
         if (defaultSrc != null && seen.add(defaultSrc)) {
             result.add(ImageCandidate(defaultSrc, 1f, dimensions))
@@ -367,7 +365,6 @@ private fun parseSrcset(raw: String, sourceSize: Float, resolve: (String) -> Ima
         val start = pos
         while (pos < raw.length && !raw[pos].isSrcsetSpace()) pos++
         val url = raw.substring(start, pos)
-        // Commas inside the URL are not separators (in particular, do not split up data images).
         val attributes = if (url.endsWith(',')) {
             ""
         } else {
@@ -413,7 +410,6 @@ internal fun resolveImageSourceSize(raw: String, viewport: ImageViewport, autoWi
             ',', null -> if (depth == 0) {
                 val entry = raw.substring(start, end).trim().lowercase()
                 start = end + 1
-                // The source size follows the optional media condition.
                 var sizeStart = entry.length
                 var parentheses = 0
                 while (sizeStart > 0) {
@@ -556,12 +552,12 @@ private fun String.normalizedMimeType(): String = trim().lowercase().let { if (i
 
 private fun supportedSourceType(raw: String): Boolean {
     val type = raw.normalizedMimeType()
-    return type.isEmpty() || type == SVG_MIME || (type in rasterMimeTypes && (Build.VERSION.SDK_INT < 29 || ImageDecoder.isMimeTypeSupported(type)))
+    return type.isEmpty() || type == SVG_MIME || (type in rasterMimeTypes && (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q || ImageDecoder.isMimeTypeSupported(type)))
 }
 
 private fun resolveImageReference(raw: String, base: HttpUrl?, registryOrigin: String?): ImageReference? {
     if (raw.length > MAX_DATA_URL) return null
-    val normalized = raw.trim { it <= ' ' }.replace(urlWhitespace, "")
+    val normalized = raw.trim().replace(urlWhitespace, "")
     if (normalized.startsWith("data:", ignoreCase = true)) {
         val comma = normalized.indexOf(',')
         if (comma == -1) return null
@@ -620,15 +616,31 @@ internal sealed interface DocumentImageFrame {
     ) : DocumentImageFrame
 }
 
-// The app's bounded HTTP cache retains encoded downloads. Cache decoded registry bitmaps only;
-// animated drawables have mutable callbacks and must belong to a single composition.
 private val rasterCache = object : LruCache<ImageReference.Network, DocumentImageFrame.Raster>(16 * 1024 * 1024) {
     override fun sizeOf(key: ImageReference.Network, value: DocumentImageFrame.Raster) = value.byteCount
 }
 
 private fun cachedImage(reference: ImageReference): DocumentImageFrame.Raster? = (reference as? ImageReference.Network)?.takeIf { it.registryOrigin != null }?.let(rasterCache::get)
 
-private data class ImagePayload(val bytes: ByteArray, val mimeType: String? = null)
+private data class ImagePayload(val bytes: ByteArray, val mimeType: String? = null) {
+    override fun equals(other: Any?): Boolean {
+        if (this === other) return true
+        if (javaClass != other?.javaClass) return false
+
+        other as ImagePayload
+
+        if (!bytes.contentEquals(other.bytes)) return false
+        if (mimeType != other.mimeType) return false
+
+        return true
+    }
+
+    override fun hashCode(): Int {
+        var result = bytes.contentHashCode()
+        result = 31 * result + mimeType.hashCode()
+        return result
+    }
+}
 
 private const val IMAGE_LOAD_TIMEOUT_MS = 12_000L
 private const val IMAGE_CANDIDATE_TIMEOUT_MS = 4_000L
@@ -644,12 +656,12 @@ private suspend fun loadDocumentImageCandidates(candidates: List<ImageCandidate>
         }
     }
     return imageLoadPermits.withPermit {
-        withTimeoutOrNull(IMAGE_LOAD_TIMEOUT_MS) {
+        withTimeoutOrNull(IMAGE_LOAD_TIMEOUT_MS.milliseconds) {
             for ((index, candidate) in ordered.withIndex()) {
                 val frame = if (index == ordered.lastIndex) {
                     loadDocumentImage(candidate.reference, resources, policy)
                 } else {
-                    withTimeoutOrNull(IMAGE_CANDIDATE_TIMEOUT_MS) { loadDocumentImage(candidate.reference, resources, policy) }
+                    withTimeoutOrNull(IMAGE_CANDIDATE_TIMEOUT_MS.milliseconds) { loadDocumentImage(candidate.reference, resources, policy) }
                 } ?: continue
                 return@withTimeoutOrNull LoadedDocumentImage(candidate, frame)
             }
@@ -671,7 +683,6 @@ private suspend fun loadDocumentImage(reference: ImageReference, resources: WebR
                 is ImageReference.InlineSvg -> {
                     val svg = reference.element.clone()
                     for (node in svg.select("[style]")) {
-                        // Promote supported declarations so the decoder checks their references as attributes.
                         val importantProperties = mutableSetOf<String>()
                         for (declaration in node.attr("style").splitToSequence(';')) {
                             val property = declaration.substringBefore(':').trim().lowercase()
@@ -722,7 +733,7 @@ private suspend fun loadDocumentImage(reference: ImageReference, resources: WebR
 }
 
 private fun decodeDocumentRaster(bytes: ByteArray, expectedMime: String?): DocumentImageFrame? {
-    if (Build.VERSION.SDK_INT < 28) {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) {
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
         val width = bounds.outWidth
@@ -788,7 +799,6 @@ private val cssImportant = Regex("\\s*!\\s*important$", RegexOption.IGNORE_CASE)
 private const val SVG_ID = "[^\\p{C}\\p{Z}\"'<>\\\\()]+"
 private val localSvgHref = Regex("#($SVG_ID)")
 
-// AndroidSVG parses the solid fallback separately from the local paint server.
 private val localSvgPaint = Regex(
     "url\\(\\s*(['\"]?)#($SVG_ID)\\1\\s*\\)(?:\\s*([a-z]+|#[0-9a-f]+|(?:rgba?|hsla?)\\([0-9.,%+\\s-]+\\)))?",
     RegexOption.IGNORE_CASE,
@@ -912,12 +922,12 @@ private class DocumentSvgCanvas(bitmap: Bitmap, features: SvgFeatures) : Canvas(
     private var layerCount = 0
     private var remainingSaves = MAX_SVG_EXPANSION
 
-    // AndroidSVG saves state for every element and every pattern tile it draws.
     override fun save(): Int {
         checkBudget()
         return super.save()
     }
 
+    @Deprecated("Deprecated in Java")
     @Suppress("DEPRECATION")
     override fun saveLayer(bounds: RectF?, paint: Paint?, saveFlags: Int): Int {
         checkBudget(layer = true)
@@ -928,7 +938,6 @@ private class DocumentSvgCanvas(bitmap: Bitmap, features: SvgFeatures) : Canvas(
     override fun clipPath(path: Path): Boolean {
         patternBounds?.let { bounds ->
             path.computeBounds(bounds, true)
-            // AndroidSVG may keep iterating pattern rows when a collapsed path has no columns.
             if (bounds.isEmpty || !bounds.width().isFinite() || !bounds.height().isFinite()) {
                 throw IOException("Invalid SVG pattern clip bounds")
             }
@@ -936,6 +945,7 @@ private class DocumentSvgCanvas(bitmap: Bitmap, features: SvgFeatures) : Canvas(
         return super.clipPath(path)
     }
 
+    @Deprecated("Deprecated in Java")
     @Suppress("DEPRECATION")
     override fun saveLayerAlpha(bounds: RectF?, alpha: Int, saveFlags: Int): Int {
         checkBudget(layer = true)
@@ -970,11 +980,7 @@ internal fun decodeDocumentSvg(bytes: ByteArray): DocumentImageFrame.Raster? = t
         throw IOException("Invalid SVG dimensions")
     }
     val scale = minOf(2f, MAX_RASTER_SIDE / maxOf(width, height))
-    val bitmap = Bitmap.createBitmap(
-        (width * scale).roundToInt().coerceAtLeast(1),
-        (height * scale).roundToInt().coerceAtLeast(1),
-        Bitmap.Config.ARGB_8888,
-    )
+    val bitmap = createBitmap((width * scale).roundToInt().coerceAtLeast(1), (height * scale).roundToInt().coerceAtLeast(1))
     if (viewBox == null) svg.setDocumentViewBox(0f, 0f, width, height)
     svg.setDocumentWidth("100%")
     svg.setDocumentHeight("100%")

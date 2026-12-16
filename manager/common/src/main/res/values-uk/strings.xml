@@ -82,7 +82,7 @@
     <string name="jailbreak_flash_warning">Ви перебуваєте в **режимі Jailbreak**. Прошивка розділу на пристрої із **заблокованим завантажувачем** порушить AVB (Android Verified Boot) і може призвести до **збою завантаження**.\n\nПереконайтеся, що завантажувач розблоковано, перш ніж продовжити!</string>
     <string name="jailbreak_flash_warning_countdown">Продовжити (%1$d)</string>
     <string name="settings_auto_jailbreak">Автоматичний Jailbreak</string>
-    <string name="settings_auto_jailbreak_summary">Автоматично використовувати Magica для підвищення привілеїв при виявленні дозвільного SELinux під час завантаження. Потрібно надати цьому додатку дозвіл на автозапуск.</string>
+    <string name="settings_auto_jailbreak_summary">Автоматично використовувати %1$s для підвищення привілеїв при виявленні дозвільного SELinux під час завантаження. Потрібно надати цьому додатку дозвіл на автозапуск.</string>
     <string name="settings_adb_root_summary">Запускати демон adbd з правами root</string>
     <string name="settings_selinux_hide">Приховати зміни SELinux</string>
     <string name="settings_selinux_hide_summary">Запобігти виявленню додатками змін SELinux</string>
@@ -294,7 +294,12 @@
     <string name="error_code">код помилки</string>
     <string name="check_log">Будь ласка, перевірте лог</string>
     <string name="installing_module">Встановлення модуля %1$d/%2$d</string>
-    <string name="module_failed_count">Не вдалося встановити %d новий модуль</string>
+    <plurals name="module_failed_count">
+        <item quantity="one">Не вдалося встановити %d новий модуль</item>
+        <item quantity="few">Не вдалося встановити %d нові модулі</item>
+        <item quantity="many">Не вдалося встановити %d нових модулів</item>
+        <item quantity="other">Не вдалося встановити %d нових модулів</item>
+    </plurals>
     <string name="warning_of_meta_module_title">Потрібен метамодуль</string>
     <string name="warning_of_meta_module_summary">Цей модуль хоче монтувати /system; цим займатиметься метамодуль. Без нього модуль може не працювати</string>
     <string name="sort_usage_freq">Частота використання</string>
@@ -339,7 +344,12 @@
     <string name="sus_loop_paths_description_text">Loop шляхи повторно позначаються як SUS_PATH при кожному запуску додатка звичайного користувача або ізольованого сервісу без root. Це допомагає усунути проблеми, коли додані шляхи можуть мати скинутий або заново створений статус inode в ядрі</string>
     <string name="home_hook_type">Тип хуку</string>
     <string name="confirm_installation">Підтвердити встановлення</string>
-    <string name="confirm_multiple_installation">Підтвердити встановлення (%d файлів)</string>
+    <plurals name="confirm_multiple_installation">
+        <item quantity="one">Підтвердити встановлення (%d файл)</item>
+        <item quantity="few">Підтвердити встановлення (%d файли)</item>
+        <item quantity="many">Підтвердити встановлення (%d файлів)</item>
+        <item quantity="other">Підтвердити встановлення (%d файлів)</item>
+    </plurals>
     <string name="install_confirm">Встановити</string>
     <string name="module_package">Модуль</string>
     <string name="kernel_package">Ядро</string>
@@ -367,7 +377,12 @@
     <string name="umount_path_removed">Шлях розмонтування видалено</string>
     <string name="operation_failed">Операція не вдалася</string>
     <string name="changes_take_effect_immediately">Усі зміни набудуть чинності негайно.</string>
-    <string name="group_contains_apps">Містить додатків: %d</string>
+    <plurals name="group_contains_apps">
+        <item quantity="one">Містить %d додаток</item>
+        <item quantity="few">Містить %d додатки</item>
+        <item quantity="many">Містить %d додатків</item>
+        <item quantity="other">Містить %d додатків</item>
+    </plurals>
     <string name="meta_module_disabled">модуль не змонтовано, оскільки метамодуль вимкнено</string>
     <string name="meta_module_removed">модуль не змонтовано, оскільки метамодуль видаляється</string>
     <string name="no_meta_module_installed">модуль не змонтовано, оскільки метамодуль не встановлено</string>
@@ -380,7 +395,12 @@
     <string name="release">Релізи</string>
     <string name="info">Інфо</string>
     <string name="source_code">Вихідний код</string>
-    <string name="assert_support_content">%1$s, %2$d завантажень</string>
+    <plurals name="assert_support_content">
+        <item quantity="one">%1$s, %2$d завантаження</item>
+        <item quantity="few">%1$s, %2$d завантаження</item>
+        <item quantity="many">%1$s, %2$d завантажень</item>
+        <item quantity="other">%1$s, %2$d завантажень</item>
+    </plurals>
     <string name="show_detail_or_hide_detail">Показати або приховати деталі</string>
     <string name="local">локально</string>
     <string name="remote">віддалено</string>
@@ -582,7 +602,12 @@
     <string name="repo_module_unavailable">Недоступно з цього репозиторію</string>
     <string name="repo_document_error">Не вдалося завантажити README</string>
     <string name="repo_no_readme">Немає доступних файлів README</string>
-    <string name="repo_download_count">%1$d завантажень</string>
+    <plurals name="repo_download_count">
+        <item quantity="one">%1$d завантаження</item>
+        <item quantity="few">%1$d завантаження</item>
+        <item quantity="many">%1$d завантажень</item>
+        <item quantity="other">%1$d завантажень</item>
+    </plurals>
     <string name="repo_download">Завантажити</string>
     <string name="repo_download_asset">Завантажити %1$s</string>
     <string name="repo_changelog_error">Не вдалося завантажити журнал змін</string>
@@ -677,8 +702,6 @@
     <string name="open">Відкрити</string>
     <string name="susfs_priority_uid_filter_title">Фільтр пріоритетного UID</string>
     <string name="susfs_priority_uid_filter_description">Виберіть додатки, чиї UID мають бути приховані від системних викликів пріоритету та пріоритету вводу/виводу. Стосується UID додатків 10000–19999. Зміни набувають чинності негайно та відновлюються після перезавантаження. Додатки, що мають спільний UID, зазнають змін одночасно.</string>
-    <string name="susfs_priority_uid_filter_search">Пошук додатків</string>
-    <string name="susfs_priority_uid_filter_loading">Завантаження додатків…</string>
     <string name="susfs_sus_path_uid_filter_title">Видимість шляху SUS</string>
     <string name="susfs_sus_path_uid_filter_description">Виберіть додатки, які можуть бачити шляхи, приховані SUSFS. Інші звичайні додатки не можуть бачити ці шляхи. Можна вибрати лише UID додатка 10000–19999. Зміни набувають чинності негайно та відновлюються після перезавантаження. Додатки, що мають спільний UID, зазнають змін одночасно.</string>
     <string name="susfs_uid_filter_search">Пошук додатків</string>

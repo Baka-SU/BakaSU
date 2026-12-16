@@ -83,7 +83,8 @@
     <string name="jailbreak_flash_warning">You are in **Jailbreak mode**. Flashing a partition on a device with a **locked bootloader** will break AVB (Android Verified Boot) and may cause the device to **fail to boot**.\n\nMake sure your bootloader is unlocked before proceeding!</string>
     <string name="jailbreak_flash_warning_countdown">Continue (%1$d)</string>
     <string name="settings_auto_jailbreak">Auto jailbreak</string>
-    <string name="settings_auto_jailbreak_summary">Automatically use Magica to escalate privileges when Permissive SELinux is detected at boot. Requires granting autostart permission to this app.</string>
+    <string name="magica_name" translatable="false">Magica</string>
+    <string name="settings_auto_jailbreak_summary">Automatically use %1$s to escalate privileges when Permissive SELinux is detected at boot. Requires granting autostart permission to this app.</string>
     <string name="settings_soft_reboot">Soft restart instead of reboot</string>
     <string name="settings_soft_reboot_summary">Use soft restart instead of a full reboot when installing, updating, or toggling modules.</string>
     <string name="settings_adb_root" translatable="false">ADB Root</string>
@@ -164,6 +165,25 @@
     <string name="settings_check_manager_update_summary">Auto-check for manager updates</string>
     <string name="settings_check_module_update">Check module updates</string>
     <string name="settings_check_module_update_summary">Auto-check for installed module updates</string>
+    <string name="settings_set_proxy">Proxy configuration</string>
+    <string name="proxy_type">Proxy type</string>
+    <string name="proxy_system">Use system settings</string>
+    <string name="proxy_http">HTTP</string>
+    <string name="proxy_socks5">SOCKS5</string>
+    <string name="proxy_host">Hostname or IP address</string>
+    <string name="proxy_port">Port</string>
+    <string name="proxy_authentication">Proxy authentication</string>
+    <string name="proxy_username">Username</string>
+    <string name="proxy_password">Password</string>
+    <string name="proxy_enter_credentials">Enter a username and password.</string>
+    <string name="proxy_keep_credentials">Leave both fields blank to keep the saved login.</string>
+    <string name="proxy_invalid_username">Remove colons and control characters from the username.</string>
+    <string name="proxy_invalid_password">Remove control characters from the password.</string>
+    <string name="proxy_credential_too_long">Use at most 255 UTF-8 bytes.</string>
+    <string name="proxy_save_failed">Could not save proxy settings. Your previous settings are still in use.</string>
+    <string name="proxy_invalid_host">Enter a valid hostname or IP address without a scheme or port.</string>
+    <string name="proxy_invalid_port">Enter a port from 1 to 65535.</string>
+    <string name="proxy_summary">Configure the proxy for in-app HTTP requests.</string>
     <string name="grant_root_failed">Failed to grant root!</string>
     <string name="home_pr_build_warning">This is a PR debug build. Do NOT use it in production!</string>
     <string name="action">Action</string>
@@ -200,7 +220,7 @@
     <string name="kernel_flash_complete">Kernel flashed</string>
     <string name="patch_complete">Patch completed</string>
     <string name="settings_flash_card_background">Card background in flash screen</string>
-    <string name="settings_flash_card_background_summary">Draw a card background behind the flashing log. Always on while a custom background is set</string>
+    <string name="settings_flash_card_background_summary">Show a card behind the flash log.\nAlways on when a custom background is enabled.</string>
     <string name="save_log">Save logs</string>
     <string name="log_saved">Logs saved</string>
     <string name="unknown_module">Unknown module</string>
@@ -296,11 +316,26 @@
     <string name="flash_failed_message">Flash failed</string>
     <string name="Lkm_install_methods">LKM repair/installation</string>
     <string name="GKI_install_methods">Flash AnyKernel3</string>
+    <string name="settings_group_kernel_features">Kernel Features</string>
+    <string name="settings_group_configuration">Configuration</string>
+    <string name="settings_group_manager">Manager</string>
+    <string name="settings_group_network">Network</string>
+    <string name="settings_group_miscellaneous">Miscellaneous</string>
     <string name="configuration">Configure</string>
     <string name="app_settings">Application Settings</string>
     <string name="tools">Tools</string>
     <string name="no_apps_found">Application not found</string>
     <string name="appearance_settings">Customize the toolbar</string>
+    <string name="animation_speed">Animation speed</string>
+    <string name="animation_speed_off">Off</string>
+    <string name="animation_speed_half">0.5×</string>
+    <string name="animation_speed_three_quarters">0.75×</string>
+    <string name="animation_speed_normal">1× (system default)</string>
+    <string name="animation_speed_normal_short">1×</string>
+    <string name="animation_speed_one_and_quarter">1.25×</string>
+    <string name="animation_speed_one_and_half">1.5×</string>
+    <string name="animation_speed_double">2×</string>
+    <string name="animation_speed_custom">%1$.2f×</string>
     <string name="predictive_back_settings">Predictive Back</string>
     <string name="predictive_back_animation">Predictive Back Animation</string>
     <string name="predictive_back_exit_direction">Exit Direction</string>
@@ -334,6 +369,7 @@
     <string name="dpi_size_large">Big</string>
     <string name="dpi_size_extra_large">Oversize</string>
     <string name="dpi_size_custom">Customizable</string>
+    <string name="dpi_preview">%1$s: %2$d</string>
     <string name="dpi_apply_settings">Apply DPI settings</string>
     <string name="dpi_confirm_title">Confirm DPI change</string>
     <string name="dpi_confirm_message">Are you sure you want to change the application DPI from %1$d to %2$d?</string>
@@ -344,7 +380,10 @@
     <string name="error_code">error code</string>
     <string name="check_log">Please check the log</string>
     <string name="installing_module">Module being installed %1$d/%2$d</string>
-    <string name="module_failed_count">%d Failed to install a new module</string>
+    <plurals name="module_failed_count">
+        <item quantity="one">%d module failed to install</item>
+        <item quantity="other">%d modules failed to install</item>
+    </plurals>
     <string name="warning_of_meta_module_title">Require Meta module</string>
     <string name="warning_of_meta_module_summary">This module wants to mount /system, which is handled by the meta module. Without it, the module might not work</string>
     <string name="sort_name">Name</string>
@@ -394,7 +433,10 @@
     <string name="sus_loop_paths_description_text">Loop paths are re-flagged as SUS_PATH on each non-root user app or isolated service startup. This helps address issues where added paths may have their inode status reset or inode re-created in the kernel</string>
     <string name="home_hook_type">Hook type</string>
     <string name="confirm_installation">Confirm Installation</string>
-    <string name="confirm_multiple_installation">Confirm Installation (%d files)</string>
+    <plurals name="confirm_multiple_installation">
+        <item quantity="one">Confirm Installation (%d file)</item>
+        <item quantity="other">Confirm Installation (%d files)</item>
+    </plurals>
     <string name="install_confirm">Install</string>
     <string name="module_package">Module</string>
     <string name="kernel_package">Kernel</string>
@@ -425,7 +467,10 @@
     <string name="umount_path_removed">Umount path removed</string>
     <string name="operation_failed">Operation failed</string>
     <string name="changes_take_effect_immediately">All changes will take effect immediately.</string>
-    <string name="group_contains_apps">Contains %d apps</string>
+    <plurals name="group_contains_apps">
+        <item quantity="one">Contains %d app</item>
+        <item quantity="other">Contains %d apps</item>
+    </plurals>
     <string name="meta_module_disabled">module is not mounted, because the metamodule is disabled</string>
     <string name="meta_module_removed">module is not mounted, because the metamodule is being deleted</string>
     <string name="no_meta_module_installed">module is not mounted, because the metamodule is not installed</string>
@@ -439,7 +484,10 @@
     <string name="release">Releases</string>
     <string name="info">Info</string>
     <string name="source_code">Source code</string>
-    <string name="assert_support_content">%1$s,%2$d downloads</string>
+    <plurals name="assert_support_content">
+        <item quantity="one">%1$s, %2$d download</item>
+        <item quantity="other">%1$s, %2$d downloads</item>
+    </plurals>
     <string name="show_detail_or_hide_detail">Show or hide detail</string>
     <string name="local">local</string>
     <string name="remote">remote</string>
@@ -575,7 +623,9 @@
     <string name="settings_check_beta_update">Check beta updates</string>
     <string name="settings_check_beta_update_summary">Auto-check beta builds from the main branch</string>
     <string name="enable_floating_bottom_bar">Floating bottom bar</string>
-    <string name="enable_floating_bottom_bar_summary">Show a centered floating bar. Tap or drag to switch pages.</string>
+    <string name="enable_floating_bottom_bar_summary">Use a centered floating bottom bar.</string>
+    <string name="liquid_glass_bottom_bar">Liquid Glass</string>
+    <string name="liquid_glass_bottom_bar_summary">Give the floating bottom bar an iOS-style glass effect.\nRequires blur to be enabled.</string>
     <string name="ak3_select_zip">Select an AnyKernel3 zip file to flash</string>
     <string name="install_upload_lkm_file_summary">Use a custom .ko file instead of the built-in LKM</string>
     <string name="skip_ksud">Do not install ksud</string>
@@ -606,7 +656,10 @@
     <string name="repo_module_unavailable">Unavailable from this repository</string>
     <string name="repo_document_error">Couldn\'t load README</string>
     <string name="repo_no_readme">No README available</string>
-    <string name="repo_download_count">%1$d downloads</string>
+    <plurals name="repo_download_count">
+        <item quantity="one">%1$d download</item>
+        <item quantity="other">%1$d downloads</item>
+    </plurals>
     <string name="repo_download">Download</string>
     <string name="repo_download_asset">Download %1$s</string>
     <string name="repo_changelog_error">Couldn\'t load changelog</string>
@@ -673,11 +726,11 @@
     <string name="script_last_run_version">Last run: %1$s (versionCode %2$d), exit code %3$d</string>
     <string name="script_never_run">Not run on this device yet</string>
     <string name="script_run_confirm">Run \"%s\" with root privileges now?</string>
-    <string name="script_result_success">The script finished successfully.</string>
+    <string name="script_result_success">Script completed successfully</string>
     <string name="script_result_not_applicable">This script is not applicable to this device (exit code 2).</string>
     <string name="script_result_failed">The script failed with exit code %d.</string>
     <string name="script_param_required">This field is required</string>
-    <string name="script_param_too_long">At most %d characters</string>
+    <string name="script_param_too_long">The character limit is %d</string>
     <string name="script_param_invalid_characters">Line breaks are not allowed</string>
     <string name="script_param_not_integer">Enter an integer</string>
     <string name="script_param_below_min">Must be at least %d</string>
@@ -688,8 +741,6 @@
     <string name="superuser_root_access_required">Root access is required to load applications.</string>
     <string name="superuser_service_start_failed">RootService failed to start. Retry to load applications.</string>
     <string name="superuser_packages_load_failed">Failed to load applications from RootService. Please retry.</string>
-
-    <!-- Wear OS -->
     <string name="scroll_to_top">Back to top</string>
     <string name="susfs_kstat_field_ino" translatable="false">ino</string>
     <string name="susfs_kstat_field_dev" translatable="false">dev</string>
@@ -723,16 +774,27 @@
     <string name="wear_bridge_receiving">Ready to receive requests from the watch</string>
     <string name="wear_bridge_background_help">Keep the receiver enabled. Background requests appear as notifications; tap to continue. System background reconnection is optional and depends on your phone.</string>
     <string name="wear_bridge_app_settings">Phone app settings</string>
-    <string name="wear_bridge_phone_help">Enable the receiver and grant nearby device access. Bluetooth-paired watches can then request WebUI and links. Each request needs your approval unless you choose to remember the watch.</string>
+    <string name="wear_bridge_phone_help">Enable the receiver and grant nearby device access. When pairing, compare the six-digit code and approve on both devices. You can remember the watch to skip future prompts.</string>
     <string name="wear_bridge_disconnect_message">Remove %1$s, clear its saved approval and system association, and turn off the receiver?</string>
     <string name="wear_phone_not_connected">Watch is not connected to a phone</string>
     <string name="wear_phone_result_unknown">Couldn\'t confirm the result. Check your phone.</string>
     <string name="wear_bridge_active_connection">Connected to %1$s</string>
+    <string name="wear_phone_connection_failed">Unable to connect to phone</string>
+    <string name="wear_phone_checking">Checking phone connection</string>
+    <string name="wear_bridge_connecting">Connecting to phone</string>
+    <string name="wear_bridge_confirming">Confirm on your phone</string>
+    <string name="wear_bridge_permission_short">Bluetooth permission denied</string>
+    <string name="wear_bridge_bluetooth_short">Turn on Bluetooth</string>
+    <string name="wear_bridge_pair_short">No paired phone</string>
+    <string name="wear_bridge_notification_short">Allow phone notifications</string>
     <string name="wear_bridge_not_paired">Pair a phone in Bluetooth settings.</string>
-    <string name="wear_bridge_rejected">Request declined on phone</string>
+    <string name="wear_bridge_rejected">Request declined</string>
     <string name="wear_bridge_receiver">Receive watch requests</string>
     <string name="wear_bridge_remember">Allow this watch without asking next time</string>
-    <string name="wear_bridge_allow_once">Allow this request</string>
+    <string name="wear_bridge_allow_once">Codes match, allow</string>
+    <string name="wear_bridge_pairing_code">Pairing code: %1$s</string>
+    <string name="wear_bridge_compare_code">Approve on both devices only if the codes match.</string>
+    <string name="wear_bridge_wait_for_watch">Waiting for approval on your watch…</string>
     <string name="wear_bridge_request_title">Request from your watch</string>
     <string name="wear_bridge_request_from">Device: %1$s</string>
     <string name="wear_bridge_request_webui">Open this module WebUI? Its files and commands will be handled by the watch.</string>
@@ -746,8 +808,8 @@
     <string name="wear_bridge_receiver_waiting">Ready. Waiting for a watch request.</string>
     <string name="wear_bridge_my_watch">My watch</string>
     <string name="wear_bridge_no_watch">No watch added yet</string>
-    <string name="wear_bridge_connect_steps">First, pair your phone and watch over Bluetooth.\n1. Turn on the receiver on this phone.\n2. Send a WebUI or link request from the watch Manager.\n3. Approve the request on this phone.</string>
-    <string name="wear_bridge_remember_summary">When off, each request needs your approval.</string>
+    <string name="wear_bridge_connect_steps">First, pair your phone and watch over Bluetooth.\n1. Turn on the receiver on this phone.\n2. Send a WebUI or link request from the watch Manager.\n3. Compare the six-digit code and approve on both devices if it matches.</string>
+    <string name="wear_bridge_remember_summary">When off, each request needs approval on both devices.</string>
     <string name="wear_bridge_permissions_background">Permissions and background access</string>
     <string name="wear_bridge_nearby_permission">Nearby devices</string>
     <string name="wear_bridge_phone_permission_required">Allow nearby device access to receive requests from your watch.</string>
@@ -760,27 +822,24 @@
     <string name="wear_bridge_background_failed">Could not set up background reconnection. Please try again.</string>
     <string name="wear_bridge_device_management">Device management</string>
     <string name="wear_theme_color_applied">Theme color applied.</string>
-    <string name="module_load_failed">Could not read installed modules. Refresh and try again.</string>
     <string name="susfs_priority_uid_filter_title">Priority UID filter</string>
     <string name="susfs_priority_uid_filter_description">Select apps whose UIDs should be hidden from priority and I/O priority syscalls. Applies to app UIDs 10000–19999. Changes take effect immediately and are restored after reboot. Apps sharing a UID are affected together.</string>
-    <string name="susfs_priority_uid_filter_search">Search apps</string>
-    <string name="susfs_priority_uid_filter_loading">Loading apps…</string>
     <string name="susfs_sus_path_uid_filter_title">SUS path visibility</string>
     <string name="susfs_sus_path_uid_filter_description">Select apps that can see paths hidden by SUSFS. Other ordinary apps cannot see these paths. Only app UIDs 10000–19999 can be selected. Changes take effect immediately and are restored after reboot. Apps sharing a UID are affected together.</string>
     <string name="susfs_uid_filter_search">Search apps</string>
     <string name="susfs_uid_filter_loading">Loading apps…</string>
     <string name="project_url" translatable="false">https://github.com/Baka-SU/BakaSU</string>
     <string name="app_version" translatable="false">%1$s (%2$d)</string>
-    <string name="palette_tonal_spot">Tonal Spot</string>
-    <string name="palette_neutral">Neutral</string>
-    <string name="palette_vibrant">Vibrant</string>
-    <string name="palette_expressive">Expressive</string>
-    <string name="palette_rainbow">Rainbow</string>
-    <string name="palette_fruit_salad">Fruit Salad</string>
-    <string name="palette_monochrome">Monochrome</string>
-    <string name="palette_fidelity">Fidelity</string>
-    <string name="palette_content">Content</string>
-    <string name="color_spec_2021">Spec 2021</string>
-    <string name="color_spec_2025">Spec 2025</string>
+    <string name="palette_tonal_spot" translatable="false">Tonal Spot</string>
+    <string name="palette_neutral" translatable="false">Neutral</string>
+    <string name="palette_vibrant" translatable="false">Vibrant</string>
+    <string name="palette_expressive" translatable="false">Expressive</string>
+    <string name="palette_rainbow" translatable="false">Rainbow</string>
+    <string name="palette_fruit_salad" translatable="false">Fruit Salad</string>
+    <string name="palette_monochrome" translatable="false">Monochrome</string>
+    <string name="palette_fidelity" translatable="false">Fidelity</string>
+    <string name="palette_content" translatable="false">Content</string>
+    <string name="palette_cmf" translatable="false">CMF</string>
+    <string name="color_spec" translatable="false">Spec %1$s</string>
     <string name="telegram_group_url" translatable="false">https://t.me/BakaSU_Grp</string>
 </resources>

@@ -26,7 +26,7 @@ android {
 
     buildFeatures { buildConfig = true }
     targetProjectPath = ":wear"
-    sourceSets["main"].kotlin.srcDir("../src/main/java")
+    sourceSets["main"].kotlin.directories += "../src/main/java"
 
     compileOptions {
         sourceCompatibility = androidSourceCompatibility

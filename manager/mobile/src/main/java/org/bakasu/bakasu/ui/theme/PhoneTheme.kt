@@ -56,6 +56,8 @@ class ThemeConfig(
         }
     var isUseBackgroundSeedColor by mutableStateOf(false)
     var bottomBarStyle by mutableStateOf(BottomBarStyle.MATERIAL3_EXPRESSIVE)
+    var liquidGlassBottomBar by mutableStateOf(false)
+        internal set
     internal var preferGlassTopAppBar by mutableStateOf(false)
     val canEnableGlassTopAppBar: Boolean
         get() = isEnableBlur && customBackgroundUri != null
@@ -87,8 +89,6 @@ class ThemeConfig(
 
 private const val DefaultTopBarBlurRadius = 25
 val TopBarBlurRadiusRange = 0..60
-private const val GlassTopAppBarKey = "enable_new_top_bar"
-private const val TopBarBlurRadiusKey = "top_bar_blur_radius"
 
 @Stable
 class BackgroundRenderState {
@@ -133,18 +133,18 @@ class BackgroundManager(
 
     fun saveBackgroundDim(dim: Float) {
         config.backgroundDim = dim
-        settings.putFloat("background_dim", dim)
+        settings.background.update { it.copy(dim = dim) }
     }
 
     fun saveEnableBlur(enable: Boolean) {
         config.isEnableBlur = enable
-        settings.putBoolean("enable_blur", enable)
+        settings.background.update { it.copy(blur = enable) }
     }
 
     fun saveGlassTopAppBarEnabled(enabled: Boolean) {
         if (enabled && !config.canEnableGlassTopAppBar) return
         config.preferGlassTopAppBar = enabled
-        settings.putBoolean(GlassTopAppBarKey, enabled)
+        settings.background.update { it.copy(glassTopBar = enabled) }
     }
 
     fun updateTopBarBlurRadius(radius: Int) {
@@ -152,27 +152,27 @@ class BackgroundManager(
     }
 
     fun saveTopBarBlurRadius() {
-        settings.putInt(TopBarBlurRadiusKey, config.topBarBlurRadius)
+        settings.background.update { it.copy(topBarBlurRadius = config.topBarBlurRadius) }
     }
 
     fun saveEnableBlurExp(enable: Boolean) {
         config.isEnableBlurExp = enable
-        settings.putBoolean("enable_blur_exp", enable)
+        settings.background.update { it.copy(experimentalBlur = enable) }
     }
 
     fun saveBottomBarStyle(style: BottomBarStyle) {
         config.bottomBarStyle = style
-        settings.putInt("bottom_bar_style", style.ordinal)
+        settings.background.update { it.copy(bottomBarStyle = style.ordinal) }
+    }
+
+    fun saveLiquidGlassBottomBar(enabled: Boolean) {
+        config.liquidGlassBottomBar = enabled
+        settings.background.update { it.copy(liquidGlassBottomBar = enabled) }
     }
 
     fun saveUseBackgroundSeedColor(enable: Boolean) {
         config.isUseBackgroundSeedColor = enable
-        settings.putBoolean("use_background_seed_color", enable)
-    }
-
-    fun saveBackgroundSeedColor(color: Int) {
-        config.backgroundSeedColor = color
-        settings.putInt("cached_seed_color", color)
+        settings.background.update { it.copy(useSeedColor = enable) }
     }
 
     fun saveEnableHighContrastMode(enable: Boolean) {
@@ -192,7 +192,6 @@ class BackgroundManager(
             } ?: return false
 
             saveBackgroundUri(finalUri)
-            saveBackgroundSeedColor(0)
             config.customBackgroundUri = finalUri
             cardConfig.updateBackground(true)
             withContext(Dispatchers.IO) {
@@ -213,7 +212,6 @@ class BackgroundManager(
     fun clearCustomBackground(context: Context) {
         val previousUri = config.customBackgroundUri
         saveBackgroundUri(null)
-        saveBackgroundSeedColor(0)
         config.customBackgroundUri = null
         cardConfig.updateBackground(false)
         clearBackgroundBlurCache(context)
@@ -222,11 +220,11 @@ class BackgroundManager(
     }
 
     fun loadCustomBackground() {
-        val prefs = settings
-        val uriString = prefs.getString("custom_background", null)
+        val prefs = settings.background.value
+        val uriString = prefs.uri
 
         val newUri = uriString?.toUri()
-        config.backgroundSeedColor = if (newUri != null) prefs.getInt("cached_seed_color", 0) else 0
+        config.backgroundSeedColor = if (newUri != null) (prefs.cachedSeedColor ?: 0) else 0
 
         if (config.customBackgroundUri?.toString() != newUri?.toString()) {
             Log.d(tag, "加载自定义背景: $uriString")
@@ -235,17 +233,19 @@ class BackgroundManager(
             cardConfig.updateBackground(newUri != null)
         }
 
-        config.backgroundDim = prefs.getFloat("background_dim", 0f).coerceIn(0f, 1f)
-        config.isEnableBlur = prefs.getBoolean("enable_blur", false)
-        config.preferGlassTopAppBar = prefs.getBoolean(GlassTopAppBarKey, false)
-        config.topBarBlurRadius = prefs.getInt(TopBarBlurRadiusKey, DefaultTopBarBlurRadius).coerceIn(TopBarBlurRadiusRange)
-        config.isEnableBlurExp = prefs.getBoolean("enable_blur_exp", false)
-        config.isUseBackgroundSeedColor = prefs.getBoolean("use_background_seed_color", false)
+        config.backgroundDim = prefs.dim.coerceIn(0f, 1f)
+        config.isEnableBlur = prefs.blur
+        config.liquidGlassBottomBar = prefs.liquidGlassBottomBar
+        config.preferGlassTopAppBar = prefs.glassTopBar
+        config.topBarBlurRadius = (prefs.topBarBlurRadius ?: DefaultTopBarBlurRadius).coerceIn(TopBarBlurRadiusRange)
+        config.isEnableBlurExp = prefs.experimentalBlur
+        config.isUseBackgroundSeedColor = prefs.useSeedColor
         config.isHighContrastMode = themeRepository.loadHighContrastMode()
     }
 
     private fun saveBackgroundUri(uri: Uri?) {
-        settings.putString("custom_background", uri?.toString())
+        config.backgroundSeedColor = 0
+        settings.background.update { it.copy(uri = uri?.toString(), cachedSeedColor = null) }
     }
 
     fun clearBackgroundBlurCache(context: Context) {

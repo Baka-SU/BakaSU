@@ -42,13 +42,17 @@ class ModuleRepository(
         withContext(Dispatchers.IO) {
             mutableInstalledModules.update { it.copy(refreshing = true) }
             runCatching {
-                val previous = mutableInstalledModules.value.modules
-                val previousVersionKeys = if (manual) {
-                    emptySet()
-                } else {
-                    previous.mapTo(mutableSetOf()) { it.id + it.versionCode }
+                val previous = mutableInstalledModules.value.modules.associateBy { it.dirId }
+                val pendingChecks = mutableListOf<InstalledModule>()
+                val modules = parseModules(ksuCliRepository.listModules()).map { module ->
+                    if (module.remove || module.updateJson.isBlank()) return@map module
+                    val old = previous[module.dirId]?.takeIf { it.id == module.id && it.updateJson == module.updateJson }
+                    val changed = old == null || old.remove || old.versionCode != module.versionCode || old.update != module.update
+                    if (checkUpdates && (manual || changed)) pendingChecks += module
+
+                    val knownUpdate = old?.moduleUpdate?.takeIf { it.versionCode > module.versionCode }
+                    if (knownUpdate == null) module else module.copy(moduleUpdate = knownUpdate)
                 }
-                val modules = parseModules(ksuCliRepository.listModules())
                 val requiresMount = coroutineScope {
                     modules.map { module ->
                         async(Dispatchers.IO) {
@@ -69,27 +73,24 @@ class ModuleRepository(
                     metaModuleStatus = getMetaModuleStatus(),
                 )
 
-                if (!checkUpdates || !networkStatusRepository.isAvailable()) return@runCatching false
+                if (pendingChecks.isEmpty() || !networkStatusRepository.isAvailable()) return@runCatching false
 
                 val updateResults = coroutineScope {
-                    modules.map { module ->
-                        async(Dispatchers.IO) {
-                            val shouldCheck =
-                                module.id + module.versionCode !in previousVersionKeys ||
-                                    module.updateJson.isEmpty() ||
-                                    module.remove || module.update || !module.enabled
-                            if (shouldCheck) checkUpdate(module.updateJson, module.versionCode) else Result.success(null)
+                    pendingChecks.map { module ->
+                        async {
+                            module.dirId to checkUpdate(module.updateJson, module.versionCode)
                         }
-                    }.awaitAll()
+                    }.awaitAll().toMap()
                 }
                 mutableInstalledModules.update { current ->
                     current.copy(
-                        modules = modules.zip(updateResults) { module, result ->
-                            module.copy(moduleUpdate = result.getOrNull())
+                        modules = current.modules.map { module ->
+                            val result = updateResults[module.dirId] ?: return@map module
+                            if (result.isSuccess) module.copy(moduleUpdate = result.getOrNull()) else module
                         },
                     )
                 }
-                updateResults.any { it.exceptionOrNull() is LocalNetworkPermissionRequiredException }
+                updateResults.values.any { it.exceptionOrNull() is LocalNetworkPermissionRequiredException }
             }.onFailure {
                 mutableInstalledModules.update { current -> current.copy(refreshing = false) }
             }

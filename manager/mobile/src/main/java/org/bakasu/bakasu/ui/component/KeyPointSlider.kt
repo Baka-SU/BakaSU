@@ -24,6 +24,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
@@ -42,7 +43,7 @@ import kotlin.math.min
 
 @Composable
 fun KeyPointSlider(
-    value: Float,
+    value: () -> Float,
     onValueChange: (Float) -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
@@ -63,7 +64,7 @@ fun KeyPointSlider(
     val currentOnValueChange by rememberUpdatedState(onValueChange)
     val currentOnValueChangeFinished by rememberUpdatedState(onValueChangeFinished)
     val layoutDirection = LocalLayoutDirection.current
-    val density = LocalDensity.current
+    val thumbWidthPx = with(LocalDensity.current) { 4.dp.toPx() }
     var isDragging by remember { mutableStateOf(false) }
 
     val tickValues = remember(keyPoints, steps, valueRange) {
@@ -73,64 +74,66 @@ fun KeyPointSlider(
             valueRange = valueRange,
         )
     }
+    val tickFractions = remember(tickValues, valueRange, showKeyPoints) {
+        if (showKeyPoints) {
+            tickValues.map { it.calcFraction(valueRange.start, valueRange.endInclusive) }
+        } else {
+            emptyList()
+        }
+    }
     val shouldAlwaysSnapToTick = keyPoints == null && steps > 0
 
-    fun updateValueFromPosition(x: Float, width: Float): Float {
+    fun valueAt(x: Float, width: Float): Float {
         val rawValue = positionToValue(
             x = x,
             width = width,
             valueRange = valueRange,
             isRtl = layoutDirection == LayoutDirection.Rtl,
-            thumbWidthPx = with(density) { 4.dp.toPx() },
+            thumbWidthPx = thumbWidthPx,
         )
 
-        val snappedValue = rawValue.snapToNearestTick(
+        return rawValue.snapToNearestTick(
             valueRange = valueRange,
             ticks = tickValues,
             magnetThreshold = magnetThreshold,
             alwaysSnap = shouldAlwaysSnapToTick,
         )
-        currentOnValueChange(snappedValue)
-        return snappedValue
     }
 
     Canvas(
         modifier = modifier
             .fillMaxWidth()
             .height(48.dp)
-            .pointerInput(enabled, valueRange, tickValues, magnetThreshold, layoutDirection) {
+            .graphicsLayer()
+            .pointerInput(enabled, valueRange, tickValues, magnetThreshold, layoutDirection, thumbWidthPx, shouldAlwaysSnapToTick) {
                 if (!enabled) return@pointerInput
 
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false)
                     isDragging = true
-                    var latestValue = updateValueFromPosition(down.position.x, size.width.toFloat())
+                    val width = size.width.toFloat()
+                    var latestValue = valueAt(down.position.x, width)
+                    currentOnValueChange(latestValue)
 
                     horizontalDrag(down.id) { change: PointerInputChange ->
-                        latestValue =
-                            updateValueFromPosition(change.position.x, size.width.toFloat())
+                        val next = valueAt(change.position.x, width)
+                        if (next != latestValue) {
+                            latestValue = next
+                            currentOnValueChange(next)
+                        }
                         if (change.positionChange() != Offset.Zero) {
                             change.consume()
                         }
                     }
 
                     isDragging = false
-                    val snappedValue = latestValue.snapToNearestTick(
-                        valueRange = valueRange,
-                        ticks = tickValues,
-                        magnetThreshold = magnetThreshold,
-                        alwaysSnap = shouldAlwaysSnapToTick,
-                    )
-                    if (snappedValue != value) {
-                        currentOnValueChange(snappedValue)
-                    }
                     currentOnValueChangeFinished?.invoke()
                 }
             }
             .semantics {
                 if (!enabled) disabled()
                 progressBarRangeInfo = ProgressBarRangeInfo(
-                    current = value.coerceIn(valueRange.start, valueRange.endInclusive),
+                    current = value().coerceIn(valueRange.start, valueRange.endInclusive),
                     range = valueRange,
                     steps = steps,
                 )
@@ -141,7 +144,7 @@ fun KeyPointSlider(
                         magnetThreshold = magnetThreshold,
                         alwaysSnap = shouldAlwaysSnapToTick,
                     )
-                    if (snappedValue == value) {
+                    if (snappedValue == value()) {
                         false
                     } else {
                         currentOnValueChange(snappedValue)
@@ -152,17 +155,13 @@ fun KeyPointSlider(
             },
     ) {
         drawKeyPointSlider(
-            value = value,
+            value = value(),
             valueRange = valueRange,
             enabled = enabled,
             isRtl = layoutDirection == LayoutDirection.Rtl,
             isDragging = isDragging,
             drawStopIndicator = keyPoints == null,
-            tickFractions = if (showKeyPoints) {
-                tickValues.map { it.calcFraction(valueRange.start, valueRange.endInclusive) }
-            } else {
-                emptyList()
-            },
+            tickFractions = tickFractions,
             colors = colors,
         )
     }

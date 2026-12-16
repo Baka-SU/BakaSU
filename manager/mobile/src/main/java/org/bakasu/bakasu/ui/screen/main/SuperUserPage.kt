@@ -59,6 +59,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
@@ -524,7 +525,7 @@ private fun AppGroupItem(
         },
         title = mainApp.label,
         description = if (appGroup.apps.size > 1) {
-            stringResource(R.string.group_contains_apps, appGroup.apps.size)
+            pluralStringResource(R.plurals.group_contains_apps, appGroup.apps.size, appGroup.apps.size)
         } else {
             mainApp.displayIdentifier
         },

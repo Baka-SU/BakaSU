@@ -29,9 +29,20 @@
             <data android:mimeType="*/*" />
         </intent>
     </queries>
-    <application android:name="org.bakasu.bakasu.KernelSUApplication">
+    <uses-permission
+        android:name="${applicationId}.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
+        tools:node="remove" />
+    <permission
+        android:name="${applicationId}.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
+        tools:node="remove" />
+
+    <application
+        android:name="org.bakasu.bakasu.KernelSUApplication"
+        android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher">
         <activity
             android:name="org.bakasu.bakasu.ui.MainActivity"
+            android:taskAffinity="${applicationId}"
             android:exported="true"
             android:enabled="true"
             android:launchMode="standard"
@@ -120,7 +131,7 @@
             android:name="wear-sdk"
             android:required="false" />
         <activity
-            android:name="org.bakasu.bakasu.ui.wear.WearWebUIActivity"
+            android:name="org.bakasu.bakasu.ui.wear.WebUIActivity"
             android:autoRemoveFromRecents="true"
             android:documentLaunchMode="intoExisting"
             android:taskAffinity="${applicationId}.webui"
@@ -128,7 +139,8 @@
             android:theme="@style/Theme.KernelSU.Wear"
             android:configChanges="density|orientation|screenSize|screenLayout|smallestScreenSize|uiMode|locale|layoutDirection|fontScale|keyboard|keyboardHidden" />
         <activity
-            android:name="org.bakasu.bakasu.ui.wear.WearFilePickerActivity"
+            android:name="org.bakasu.bakasu.ui.wear.FilePickerActivity"
+            android:taskAffinity="${applicationId}"
             android:exported="false"
             android:theme="@style/Theme.KernelSU.Wear"
             android:configChanges="density|orientation|screenSize|screenLayout|smallestScreenSize|uiMode|locale|layoutDirection|fontScale|keyboard|keyboardHidden">
@@ -142,7 +154,7 @@
             </intent-filter>
         </activity>
         <provider
-            android:name="org.bakasu.bakasu.data.file.WearFileProvider"
+            android:name="org.bakasu.bakasu.data.file.FileProvider"
             android:authorities="${applicationId}.wearfiles"
             android:exported="false"
             android:grantUriPermissions="false" />

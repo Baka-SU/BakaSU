@@ -153,7 +153,7 @@
     <string name="jailbreak_flash_warning">Jesteś w **Trybie jailbreak**. Wgrywanie partycji na urządzeniu z **zablokowanym bootloaderem** uszkodzi AVB (Android Verified Boot) i może spowodować, że urządzenie **nie będzie się uruchamiać**.\n\nUpewnij się, że twój bootloader jest odblokowany zankm przejdziesz dalej!</string>
     <string name="jailbreak_flash_warning_countdown">Kontynuuj (%1$d)</string>
     <string name="settings_auto_jailbreak">Automatyczny jailbreak</string>
-    <string name="settings_auto_jailbreak_summary">Automatycznie użyj Magica aby eskalować uprawnienia, gdy zezwalający SELinux zostanie wykryty podczas uruchamiania. Wymaga udzielenia tej aplikacji uprawnienia do autostartu.</string>
+    <string name="settings_auto_jailbreak_summary">Automatycznie użyj %1$s aby eskalować uprawnienia, gdy zezwalający SELinux zostanie wykryty podczas uruchamiania. Wymaga udzielenia tej aplikacji uprawnienia do autostartu.</string>
     <string name="settings_adb_root_summary">Uruchamiaj daemon adbd z uprawnieniami root</string>
     <string name="settings_selinux_hide_reboot_required">Uruchom ponownie, aby zastosować zmiany</string>
     <string name="settings_selinux_hide_failed">Błąd: %d</string>
@@ -294,7 +294,12 @@
     <string name="error_code">Kod błędu</string>
     <string name="check_log">Sprawdź logi</string>
     <string name="installing_module">Moduł jest instalowany %1$d/%2$d</string>
-    <string name="module_failed_count">%d nie udało się zainstalować nowego modułu</string>
+    <plurals name="module_failed_count">
+        <item quantity="one">Nie udało się zainstalować %d modułu</item>
+        <item quantity="few">Nie udało się zainstalować %d modułów</item>
+        <item quantity="many">Nie udało się zainstalować %d modułów</item>
+        <item quantity="other">Nie udało się zainstalować %d modułów</item>
+    </plurals>
     <string name="warning_of_meta_module_title">Wymagany meta moduł</string>
     <string name="warning_of_meta_module_summary">Ten moduł montuje /system i wymaga meta modułu, aby działać poprawnie</string>
     <string name="sort_usage_freq">Częstotliwość używania</string>
@@ -339,7 +344,12 @@
     <string name="sus_loop_paths_description_text">Pętle ścieżek są oznaczane jako SUS_PATH przy każdym starcie aplikacji bez roota lub odizolowanej usługi. To pomaga rozwiązać problem gdzie dodane ścieżki mają swój inode zresetowany lub stworzony ponownie w jądrze</string>
     <string name="home_hook_type">Hook</string>
     <string name="confirm_installation">Potwierdź instalację</string>
-    <string name="confirm_multiple_installation">Potwierdź instalację (%d plików)</string>
+    <plurals name="confirm_multiple_installation">
+        <item quantity="one">Potwierdź instalację (%d plik)</item>
+        <item quantity="few">Potwierdź instalację (%d pliki)</item>
+        <item quantity="many">Potwierdź instalację (%d plików)</item>
+        <item quantity="other">Potwierdź instalację (%d plików)</item>
+    </plurals>
     <string name="install_confirm">Instaluj</string>
     <string name="module_package">Moduł</string>
     <string name="kernel_package">Jądro</string>
@@ -367,7 +377,12 @@
     <string name="umount_path_removed">Ścieżka odmontowania usunięta</string>
     <string name="operation_failed">Operacja nie powiodła się</string>
     <string name="changes_take_effect_immediately">Wszystkie zmiany zostaną zastosowane natychmiastowo</string>
-    <string name="group_contains_apps">Zawiera %d aplikacji</string>
+    <plurals name="group_contains_apps">
+        <item quantity="one">Zawiera %d aplikację</item>
+        <item quantity="few">Zawiera %d aplikacje</item>
+        <item quantity="many">Zawiera %d aplikacji</item>
+        <item quantity="other">Zawiera %d aplikacji</item>
+    </plurals>
     <string name="meta_module_disabled">moduł nie jest zamontowany, ponieważ meta moduł jest wyłączony</string>
     <string name="meta_module_removed">moduł nie jest zamontowany, ponieważ meta moduł jest w trakcie usuwania</string>
     <string name="no_meta_module_installed">moduł nie jest zamontowany, ponieważ meta moduł nie jest zainstalowany</string>
@@ -380,7 +395,12 @@
     <string name="release">Wydania</string>
     <string name="info">Informacje</string>
     <string name="source_code">Kod źródłowy</string>
-    <string name="assert_support_content">%1$s, %2$d pobrań</string>
+    <plurals name="assert_support_content">
+        <item quantity="one">%1$s, %2$d pobranie</item>
+        <item quantity="few">%1$s, %2$d pobrania</item>
+        <item quantity="many">%1$s, %2$d pobrań</item>
+        <item quantity="other">%1$s, %2$d pobrań</item>
+    </plurals>
     <string name="show_detail_or_hide_detail">Pokaż lub ukryj detale</string>
     <string name="local">lokalny</string>
     <string name="remote">zdalny</string>

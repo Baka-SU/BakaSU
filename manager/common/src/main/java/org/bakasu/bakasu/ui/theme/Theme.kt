@@ -10,6 +10,7 @@ import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import com.materialkolor.dynamiccolor.ColorSpec
 import org.bakasu.bakasu.domain.model.PaletteStyle
+import org.bakasu.bakasu.domain.model.coerceCompatibleWith
 import org.koin.compose.koinInject
 
 @Stable
@@ -22,7 +23,12 @@ open class SharedThemeConfig(
     var useBuiltinMonoFont by mutableStateOf(false)
     var monetCompatSeedColor by mutableIntStateOf(defaultSeedColor())
     var dynamicColorSpec by mutableStateOf(ColorSpec.SpecVersion.SPEC_2021)
-    var dynamicPaletteStyle by mutableStateOf(PaletteStyle.TonalSpot)
+    private var paletteStyle by mutableStateOf(PaletteStyle.TonalSpot)
+    var dynamicPaletteStyle: PaletteStyle
+        get() = paletteStyle.coerceCompatibleWith(dynamicColorSpec)
+        set(value) {
+            paletteStyle = value
+        }
     var isHighContrastMode by mutableStateOf(false)
 }
 

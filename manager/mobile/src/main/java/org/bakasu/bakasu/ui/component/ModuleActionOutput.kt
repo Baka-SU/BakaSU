@@ -1,8 +1,5 @@
 package org.bakasu.bakasu.ui.component
 
-import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -24,11 +21,17 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import org.bakasu.bakasu.R
@@ -46,22 +49,22 @@ fun ModuleActionOutput(
     title: String,
     onBack: () -> Unit,
     onSave: () -> Unit,
-    result: String? = null,
-    resultColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
+    completionContent: (@Composable () -> Unit)? = null,
 ) {
     val snackBarHost = LocalSnackbarHost.current
     val state = rememberLazyListState()
+    var closeButtonHeight by remember { mutableIntStateOf(0) }
+    val buttonClearance = if (running) 0.dp else with(LocalDensity.current) { closeButtonHeight.toDp() } + 16.dp
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     LaunchedEffect(Unit) {
         scrollBehavior.state.heightOffset = scrollBehavior.state.heightOffsetLimit
     }
-    BackHandler(enabled = running) {}
     Scaffold(
         topBar = {
             TopBar(
                 isActionRunning = running,
                 title = title,
-                onBack = { if (!running) onBack() },
+                onBack = onBack,
                 onSave = onSave,
                 scrollBehavior = scrollBehavior,
             )
@@ -69,6 +72,7 @@ fun ModuleActionOutput(
         floatingActionButton = {
             if (!running) {
                 ExtendedFloatingActionButton(
+                    modifier = Modifier.onSizeChanged { closeButtonHeight = it.height },
                     text = { Text(text = stringResource(R.string.close)) },
                     icon = { Icon(Icons.TwoTone.Close, contentDescription = null) },
                     onClick = onBack,
@@ -83,8 +87,8 @@ fun ModuleActionOutput(
         KeyEventBlocker {
             it.key == Key.VolumeDown || it.key == Key.VolumeUp
         }
-        LaunchedEffect(output) {
-            state.animateScrollToItem(2) // Spacer(bottom)
+        LaunchedEffect(output, buttonClearance) {
+            state.animateScrollToItem(2)
         }
         LazyColumn(
             state = state,
@@ -107,22 +111,8 @@ fun ModuleActionOutput(
                 }
             }
             item {
-                result?.let {
-                    CatalogCard(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.Center,
-                        ) {
-                            Text(
-                                it,
-                                color = resultColor,
-                                style = MaterialTheme.typography.bodyMedium,
-                                modifier = Modifier.padding(16.dp),
-                            )
-                        }
-                    }
-                }
-                Spacer(modifier = Modifier.height(innerPadding.calculateBottomPadding()))
+                if (!running) completionContent?.invoke()
+                Spacer(modifier = Modifier.height(innerPadding.calculateBottomPadding() + buttonClearance + 12.dp))
             }
         }
     }

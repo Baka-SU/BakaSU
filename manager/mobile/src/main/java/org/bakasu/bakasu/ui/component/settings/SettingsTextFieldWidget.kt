@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.BasicSecureTextField
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.InputTransformation
@@ -34,6 +35,7 @@ import androidx.compose.foundation.text.input.KeyboardActionHandler
 import androidx.compose.foundation.text.input.OutputTransformation
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.TextObfuscationMode
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -57,6 +59,7 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
@@ -188,14 +191,29 @@ fun SettingsTextFieldWidget(
             }
         },
         descriptionColumnContent = {
+            val fieldModifier = Modifier.fillMaxWidth().focusRequester(focusRequester).focusProperties {
+                canFocus = allowFocus && !isClickableMode
+            }
+            if (keyboardOptions.keyboardType == KeyboardType.Password) {
+                BasicSecureTextField(
+                    state = state,
+                    modifier = fieldModifier,
+                    enabled = enabled,
+                    readOnly = readOnly,
+                    textStyle = textStyle,
+                    cursorBrush = cursorBrush,
+                    keyboardOptions = keyboardOptions,
+                    onKeyboardAction = onKeyboardAction,
+                    interactionSource = interactionSource,
+                    inputTransformation = inputTransformation,
+                    textObfuscationMode = TextObfuscationMode.Hidden,
+                )
+                if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                return@SettingsBaseWidget
+            }
             BasicTextField(
                 state = state,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .focusRequester(focusRequester)
-                    .focusProperties {
-                        canFocus = allowFocus && !isClickableMode
-                    },
+                modifier = fieldModifier,
                 enabled = enabled,
                 readOnly = readOnly,
                 textStyle = textStyle,

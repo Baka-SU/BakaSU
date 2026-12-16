@@ -17,5 +17,4 @@
         <item name="android:windowLightStatusBar">false</item>
         <item name="android:windowLightNavigationBar" tools:targetApi="o_mr1">false</item>
     </style>
-    <style name="Theme.KernelSU.WebUI" parent="Theme.KernelSU.Wear" />
 </resources>

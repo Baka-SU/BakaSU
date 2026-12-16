@@ -1,6 +1,3 @@
-// Adapted from tiann/KernelSU@a8beee035fe89e5a32c825fb33c75a578e68a980.
-// Author: YuKongA. GNU GPL v3; see the repository LICENSE.
-
 package org.bakasu.bakasu.ui.component.markdown
 
 import androidx.compose.foundation.Canvas
@@ -99,7 +96,7 @@ internal fun DocumentText(
                     val placeholder = with(density) { Placeholder(image.width.toSp(), image.height.toSp(), vertical) }
                     val click = part.href?.let { href -> { renderer.follow(href) } }
                     InlineTextContent(placeholder) {
-                        image.Content(onClick = click, modifier = Modifier.fillMaxSize())
+                        image.Content(modifier = Modifier.fillMaxSize(), onClick = click)
                     }
                 }
             }
@@ -108,7 +105,6 @@ internal fun DocumentText(
                 val align = onlyImage?.element?.let {
                     if (it.normalName() == "picture") it.selectFirst("img") else it
                 }?.documentStyle(style)?.textAlign ?: style.textAlign
-                // Let each line reserve the height of its image placeholders when badges wrap.
                 style.copy(textAlign = align, lineHeight = TextUnit.Unspecified)
             }
             RenderInline(parts, renderer, imageStyle, objects, Modifier.fillMaxWidth(), preserveWhitespace)
@@ -169,7 +165,7 @@ private fun RenderInline(
     val annotated = remember(parts, renderer) { annotate(parts, renderer) }
     val request = renderer.requestFor(annotated.anchors.keys)
     if (annotated.text.isEmpty()) {
-        if (annotated.anchors.isNotEmpty()) Box(modifier.then(documentAnchor(request)).height(1.dp))
+        if (annotated.anchors.isNotEmpty()) Box(modifier.documentAnchor(request).height(1.dp))
         return
     }
     val inlineContent = remember(images, extra) {
@@ -187,7 +183,7 @@ private fun RenderInline(
     BasicText(
         text = annotated.text,
         modifier = (if (preserveWhitespace) modifier else modifier.fillMaxWidth())
-            .then(documentAnchor(request, bounds, waitForBounds = true))
+            .documentAnchor(request, bounds, waitForBounds = true)
             .then(
                 if (annotated.code.isEmpty()) {
                     Modifier
@@ -207,7 +203,6 @@ private fun RenderInline(
                                     val start = maxOf(range.first, layout.getLineStart(line))
                                     val end = minOf(range.last + 1, layout.getLineEnd(line, visibleEnd = true))
                                     if (start >= end) continue
-                                    // A selection path can extend to the line edge at a soft wrap.
                                     var left = Float.POSITIVE_INFINITY
                                     var right = Float.NEGATIVE_INFINITY
                                     for (offset in start until end) {
@@ -352,7 +347,6 @@ private class InlineParser(
     fun parse(nodes: List<Node>): List<InlinePart> {
         for (node in nodes) visit(node, SpanStyle(), null, 0)
         if (preserveWhitespace) {
-            // A fenced block's final line terminator must not create a phantom Compose line.
             val last = parts.indexOfLast { it !is InlinePart.Anchor }
             val tail = parts.getOrNull(last) as? InlinePart.Text
             if (tail != null && tail.value.endsWith('\n')) {
@@ -477,11 +471,11 @@ private class InlineParser(
 
     private fun appendHighlightedCode(code: String, tokens: List<SyntaxTokenSpan>, style: SpanStyle, href: String?) {
         var offset = 0
-        for (token in tokens) {
-            val cssClass = token.role.value.githubSyntaxClass() ?: continue
-            if (offset < token.start) append(code.substring(offset, token.start), style, href)
-            append(code.substring(token.start, token.endExclusive), style.withDocumentSyntax(cssClass, palette.dark), href)
-            offset = token.endExclusive
+        for ((start, endExclusive, role) in tokens) {
+            val cssClass = role.value.githubSyntaxClass() ?: continue
+            if (offset < start) append(code.substring(offset, start), style, href)
+            append(code.substring(start, endExclusive), style.withDocumentSyntax(cssClass, palette.dark), href)
+            offset = endExclusive
         }
         if (offset < code.length) append(code.substring(offset), style, href)
     }

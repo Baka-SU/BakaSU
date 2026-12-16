@@ -1,11 +1,9 @@
-// Adapted from tiann/KernelSU@a8beee035fe89e5a32c825fb33c75a578e68a980.
-// Author: YuKongA. GNU GPL v3; see the repository LICENSE.
-
 package org.bakasu.bakasu.ui.component.markdown
 
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
@@ -21,7 +19,6 @@ import org.bakasu.bakasu.domain.model.DocumentPolicy
 import org.bakasu.bakasu.domain.model.ModuleReadme
 import org.jsoup.nodes.Element
 
-/** Shared lazy block/row plan; each form factor retains ownership of its scrolling list. */
 class DocumentContentState internal constructor(
     private val document: NativeDocument,
     private val renderer: DocumentRenderer,
@@ -30,6 +27,12 @@ class DocumentContentState internal constructor(
 ) {
     val itemCount: Int get() = offsets.last()
     private val markerWidths = IdentityHashMap<Element, Pair<TextStyle, Dp>>()
+
+    fun cardShape(index: Int, radius: Dp): RoundedCornerShape {
+        val top = if (index == 0) radius else 0.dp
+        val bottom = if (index == itemCount - 1) radius else 0.dp
+        return RoundedCornerShape(topStart = top, topEnd = top, bottomStart = bottom, bottomEnd = bottom)
+    }
 
     @Composable
     fun Item(index: Int, modifier: Modifier = Modifier, horizontalPadding: Dp = 16.dp) {
@@ -46,7 +49,7 @@ class DocumentContentState internal constructor(
         }
         val padding = modifier.fillMaxWidth().padding(horizontal = horizontalPadding)
             .padding(top = if (index == 0) 16.dp else 0.dp, bottom = bottom)
-        val itemModifier = if (localIndex == 0) padding.then(documentAnchor(renderer.itemStartRequest(entryIndex))) else padding
+        val itemModifier = if (localIndex == 0) padding.documentAnchor(renderer.itemStartRequest(entryIndex)) else padding
         val measure = rememberTextMeasurer()
         val density = LocalDensity.current
         CompositionLocalProvider(LocalDocumentPolicy provides policy) {

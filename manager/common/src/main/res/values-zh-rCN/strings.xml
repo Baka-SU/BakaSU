@@ -83,7 +83,7 @@
     <string name="jailbreak_flash_warning">当前处于**越狱模式**。在**未解锁 Bootloader** 的设备上刷写分区会破坏 AVB（Android 验证启动），可能导致设备**无法开机**。\n\n请确保 Bootloader 已解锁后再继续操作！</string>
     <string name="jailbreak_flash_warning_countdown">继续 (%1$d)</string>
     <string name="settings_auto_jailbreak">自动越狱</string>
-    <string name="settings_auto_jailbreak_summary">开机检测到 Permissive SELinux 时自动使用 Magica 提权。需要授予本应用自启动权限。</string>
+    <string name="settings_auto_jailbreak_summary">开机检测到 Permissive SELinux 时自动使用 %1$s 提权。需要授予本应用自启动权限。</string>
     <string name="settings_soft_reboot">使用软重启代替重启</string>
     <string name="settings_soft_reboot_summary">安装、更新或开关模块时使用软重启代替完整重启。</string>
     <string name="settings_adb_root_summary">以 root 权限运行 adbd 守护进程</string>
@@ -162,6 +162,25 @@
     <string name="settings_check_manager_update_summary">自动检查管理器更新</string>
     <string name="settings_check_module_update">检查模块更新</string>
     <string name="settings_check_module_update_summary">自动检查已安装模块的更新</string>
+    <string name="settings_set_proxy">代理配置</string>
+    <string name="proxy_type">代理类型</string>
+    <string name="proxy_system">跟随系统设置</string>
+    <string name="proxy_http">HTTP</string>
+    <string name="proxy_socks5">SOCKS5</string>
+    <string name="proxy_host">主机名或 IP 地址</string>
+    <string name="proxy_port">端口</string>
+    <string name="proxy_authentication">代理身份验证</string>
+    <string name="proxy_username">用户名</string>
+    <string name="proxy_password">密码</string>
+    <string name="proxy_enter_credentials">请输入用户名和密码。</string>
+    <string name="proxy_keep_credentials">两项均留空可保留已保存的用户名和密码。</string>
+    <string name="proxy_invalid_username">用户名不能包含英文冒号或控制字符。</string>
+    <string name="proxy_invalid_password">密码不能包含控制字符。</string>
+    <string name="proxy_credential_too_long">按 UTF-8 编码后不能超过 255 字节。</string>
+    <string name="proxy_save_failed">无法保存代理设置，仍在使用原有设置。</string>
+    <string name="proxy_invalid_host">请输入有效的主机名或 IP 地址，不要包含协议或端口。</string>
+    <string name="proxy_invalid_port">请输入 1 到 65535 之间的端口号。</string>
+    <string name="proxy_summary">配置应用内 HTTP 请求使用的代理。</string>
     <string name="grant_root_failed">获取 root 失败！</string>
     <string name="home_pr_build_warning">当前为 PR 调试构建，请勿在生产环境中使用！</string>
     <string name="action">执行</string>
@@ -191,7 +210,7 @@
     <string name="kernel_flash_complete">内核刷写完成</string>
     <string name="patch_complete">修补完成</string>
     <string name="settings_flash_card_background">刷写界面卡片背景</string>
-    <string name="settings_flash_card_background_summary">在刷写日志下方绘制卡片背景；启用自定义背景时强制开启</string>
+    <string name="settings_flash_card_background_summary">在刷写日志下方绘制卡片背景。\n启用自定义背景时强制开启。</string>
     <string name="save_log">保存日志</string>
     <string name="log_saved">日志已保存</string>
     <string name="unknown_module">未知模块</string>
@@ -225,7 +244,9 @@
     <string name="settings_enable_glass_top_app_bar_summary">为顶栏和底栏启用渐进式模糊</string>
     <string name="settings_enable_glass_top_app_bar_warning">实验性功能，后果自负</string>
     <string name="enable_floating_bottom_bar">悬浮底栏</string>
-    <string name="enable_floating_bottom_bar_summary">使用居中的悬浮底栏，可点击或拖动切换页面。</string>
+    <string name="enable_floating_bottom_bar_summary">使用居中的悬浮底栏。</string>
+    <string name="liquid_glass_bottom_bar">液态玻璃</string>
+    <string name="liquid_glass_bottom_bar_summary">为悬浮底栏添加 iOS 风格的液态玻璃效果。\n需开启模糊。</string>
     <string name="settings_exp_draw_background_to_blur">将自定义背景渲染到模糊</string>
     <string name="settings_exp_draw_background_to_blur_description">实验性功能，后果自负</string>
     <string name="settings_config_use_custom_background_seed_color">从自定义背景图片中取色</string>
@@ -289,11 +310,26 @@
     <string name="flash_failed_message">刷写失败</string>
     <string name="Lkm_install_methods">LKM 修补/安装</string>
     <string name="GKI_install_methods">刷写 AnyKernel3</string>
+    <string name="settings_group_kernel_features">内核功能</string>
+    <string name="settings_group_configuration">配置</string>
+    <string name="settings_group_manager">管理器</string>
+    <string name="settings_group_network">网络</string>
+    <string name="settings_group_miscellaneous">杂项</string>
     <string name="configuration">配置</string>
     <string name="app_settings">应用设置</string>
     <string name="tools">工具</string>
     <string name="no_apps_found">未找到应用</string>
     <string name="appearance_settings">外观设置</string>
+    <string name="animation_speed">动画速度</string>
+    <string name="animation_speed_off">关闭</string>
+    <string name="animation_speed_half">0.5×</string>
+    <string name="animation_speed_three_quarters">0.75×</string>
+    <string name="animation_speed_normal">1×（跟随系统）</string>
+    <string name="animation_speed_normal_short">1×</string>
+    <string name="animation_speed_one_and_quarter">1.25×</string>
+    <string name="animation_speed_one_and_half">1.5×</string>
+    <string name="animation_speed_double">2×</string>
+    <string name="animation_speed_custom">%1$.2f×</string>
     <string name="predictive_back_settings">预测性返回</string>
     <string name="predictive_back_animation">预测性返回动画</string>
     <string name="predictive_back_exit_direction">退出方向</string>
@@ -326,6 +362,7 @@
     <string name="dpi_size_large">大</string>
     <string name="dpi_size_extra_large">超大</string>
     <string name="dpi_size_custom">自定义</string>
+    <string name="dpi_preview">%1$s：%2$d</string>
     <string name="dpi_apply_settings">应用 DPI 设置</string>
     <string name="dpi_confirm_title">确认更改 DPI</string>
     <string name="dpi_confirm_message">你确定要将应用 DPI 从 %1$d 更改为 %2$d 吗？</string>
@@ -336,7 +373,9 @@
     <string name="error_code">错误代码</string>
     <string name="check_log">请查看日志</string>
     <string name="installing_module">正在安装模块 %1$d/%2$d</string>
-    <string name="module_failed_count">%d 个模块安装失败</string>
+    <plurals name="module_failed_count">
+        <item quantity="other">%d 个模块安装失败</item>
+    </plurals>
     <string name="warning_of_meta_module_title">需要元模块</string>
     <string name="warning_of_meta_module_summary">这个模块需要挂载一些文件。需要安装元模块，使它正常工作</string>
     <string name="sort_name">名称</string>
@@ -386,7 +425,9 @@
     <string name="sus_loop_paths_description_text">循环路径会在每次非 root 用户应用或隔离服务启动时重新标记为 SUS_PATH。这有助于解决添加的路径可能因 inode 状态重置或内核中 inode 重新创建而失效的问题</string>
     <string name="home_hook_type">钩子类型</string>
     <string name="confirm_installation">确认安装</string>
-    <string name="confirm_multiple_installation">确认安装（%d 个文件）</string>
+    <plurals name="confirm_multiple_installation">
+        <item quantity="other">确认安装（%d 个文件）</item>
+    </plurals>
     <string name="install_confirm">确认安装</string>
     <string name="module_package">模块</string>
     <string name="kernel_package">内核</string>
@@ -417,7 +458,9 @@
     <string name="umount_path_removed">卸载路径已删除</string>
     <string name="operation_failed">操作失败</string>
     <string name="changes_take_effect_immediately">所有修改将即时生效。</string>
-    <string name="group_contains_apps">包含 %d 个应用</string>
+    <plurals name="group_contains_apps">
+        <item quantity="other">包含 %d 个应用</item>
+    </plurals>
     <string name="meta_module_disabled">模块未挂载，因为元模块已禁用</string>
     <string name="meta_module_removed">模块未挂载，因为元模块即将删除</string>
     <string name="no_meta_module_installed">模块未挂载，因为未安装元模块</string>
@@ -431,7 +474,9 @@
     <string name="release">版本</string>
     <string name="info">信息</string>
     <string name="source_code">源码</string>
-    <string name="assert_support_content">%1$s,%2$d 下载</string>
+    <plurals name="assert_support_content">
+        <item quantity="other">%1$s, %2$d 下载</item>
+    </plurals>
     <string name="show_detail_or_hide_detail">显示或隐藏详情</string>
     <string name="local">本地</string>
     <string name="remote">远程</string>
@@ -602,7 +647,9 @@
     <string name="repo_module_unavailable">此仓库中的模块不可用</string>
     <string name="repo_document_error">无法加载 README</string>
     <string name="repo_no_readme">暂无 README</string>
-    <string name="repo_download_count">%1$d 次下载</string>
+    <plurals name="repo_download_count">
+        <item quantity="other">%1$d 次下载</item>
+    </plurals>
     <string name="repo_download">下载</string>
     <string name="repo_download_asset">下载 %1$s</string>
     <string name="repo_changelog_error">无法加载更新日志</string>
@@ -667,11 +714,11 @@
     <string name="script_last_run_version">上次运行:%1$s(versionCode %2$d),退出码 %3$d</string>
     <string name="script_never_run">尚未在本设备上运行</string>
     <string name="script_run_confirm">现在以 root 权限运行“%s”?</string>
-    <string name="script_result_success">脚本执行成功。</string>
+    <string name="script_result_success">脚本执行成功</string>
     <string name="script_result_not_applicable">此脚本不适用于本设备(退出码 2)。</string>
     <string name="script_result_failed">脚本执行失败,退出码 %d。</string>
     <string name="script_param_required">此项为必填</string>
-    <string name="script_param_too_long">最多 %d 个字符</string>
+    <string name="script_param_too_long">字符数上限为 %d</string>
     <string name="script_param_invalid_characters">不允许换行</string>
     <string name="script_param_not_integer">请输入整数</string>
     <string name="script_param_below_min">不能小于 %d</string>
@@ -682,8 +729,6 @@
     <string name="superuser_root_access_required">加载应用列表需要 Root 权限。</string>
     <string name="superuser_service_start_failed">RootService 启动失败，请重试以加载应用列表。</string>
     <string name="superuser_packages_load_failed">从 RootService 加载应用列表失败，请重试。</string>
-
-    <!-- Wear OS -->
     <string name="scroll_to_top">回到顶部</string>
     <string name="wear_webui_load_failed">无法加载手表模块页面，请检查手机连接和模块 WebUI 文件。</string>
     <string name="wear_link_open_failed">无法打开链接</string>
@@ -705,16 +750,27 @@
     <string name="wear_bridge_receiving">正在接收手表的请求</string>
     <string name="wear_bridge_background_help">请保持接收服务开启。后台请求会显示通知，点击后继续；系统后台恢复为可选功能，支持情况取决于手机。</string>
     <string name="wear_bridge_app_settings">手机应用设置</string>
-    <string name="wear_bridge_phone_help">启用接收服务并授予附近设备权限后，系统已配对的手表即可请求打开 WebUI 或网页。每次请求均需确认，除非你选择记住该手表。</string>
+    <string name="wear_bridge_phone_help">启用接收服务并授予附近设备权限。配对时，请核对六位数字，在手机和手表上分别确认。记住手表后，后续请求可免确认。</string>
     <string name="wear_bridge_disconnect_message">是否移除 %1$s，清除其免确认设置与系统关联，并关闭接收服务？</string>
     <string name="wear_phone_not_connected">设备未与手机连接</string>
     <string name="wear_phone_result_unknown">未能确认手机打开结果，请查看手机。</string>
     <string name="wear_bridge_active_connection">已连接 %1$s</string>
+    <string name="wear_phone_connection_failed">无法连接手机</string>
+    <string name="wear_phone_checking">正在检查手机连接</string>
+    <string name="wear_bridge_connecting">正在连接手机</string>
+    <string name="wear_bridge_confirming">等待手机确认</string>
+    <string name="wear_bridge_permission_short">蓝牙权限被拒绝</string>
+    <string name="wear_bridge_bluetooth_short">请开启蓝牙</string>
+    <string name="wear_bridge_pair_short">尚未配对手机</string>
+    <string name="wear_bridge_notification_short">请允许手机通知</string>
     <string name="wear_bridge_not_paired">请先在蓝牙设置中配对手机。</string>
-    <string name="wear_bridge_rejected">手机已拒绝请求</string>
+    <string name="wear_bridge_rejected">请求已被拒绝</string>
     <string name="wear_bridge_receiver">接收手表请求</string>
     <string name="wear_bridge_remember">以后允许此手表免确认</string>
-    <string name="wear_bridge_allow_once">允许本次</string>
+    <string name="wear_bridge_allow_once">配对码一致，允许</string>
+    <string name="wear_bridge_pairing_code">配对码：%1$s</string>
+    <string name="wear_bridge_compare_code">请核对配对码，仅在两端一致时分别确认。</string>
+    <string name="wear_bridge_wait_for_watch">等待手表确认…</string>
     <string name="wear_bridge_request_title">来自手表的请求</string>
     <string name="wear_bridge_request_from">设备：%1$s</string>
     <string name="wear_bridge_request_webui">打开此模块 WebUI？文件读取与命令执行仍由手表处理。</string>
@@ -728,8 +784,8 @@
     <string name="wear_bridge_receiver_waiting">接收服务已就绪，等待手表请求。</string>
     <string name="wear_bridge_my_watch">我的手表</string>
     <string name="wear_bridge_no_watch">尚未添加手表</string>
-    <string name="wear_bridge_connect_steps">请先通过蓝牙配对手机与手表。\n1. 在此手机开启接收服务。\n2. 从手表 Manager 发起 WebUI 或网页打开请求。\n3. 在手机确认请求。</string>
-    <string name="wear_bridge_remember_summary">关闭后，每次打开请求都需要确认。</string>
+    <string name="wear_bridge_connect_steps">请先通过蓝牙配对手机与手表。\n1. 在此手机开启接收服务。\n2. 从手表 Manager 发起 WebUI 或网页打开请求。\n3. 核对六位配对码，一致后在手机和手表上分别确认。</string>
+    <string name="wear_bridge_remember_summary">关闭后，每次请求都需要在手机和手表上分别确认。</string>
     <string name="wear_bridge_permissions_background">权限与后台</string>
     <string name="wear_bridge_nearby_permission">附近设备权限</string>
     <string name="wear_bridge_phone_permission_required">请允许附近设备权限以接收手表请求。</string>
@@ -742,25 +798,11 @@
     <string name="wear_bridge_background_failed">无法设置后台恢复，请重试。</string>
     <string name="wear_bridge_device_management">设备管理</string>
     <string name="wear_theme_color_applied">主题颜色已应用。</string>
-    <string name="module_load_failed">无法读取已安装的模组，请刷新后重试。</string>
     <string name="susfs_priority_uid_filter_title">优先级 UID 过滤</string>
     <string name="susfs_priority_uid_filter_description">勾选需要从优先级和 I/O 优先级系统调用中隐藏 UID 的应用。仅支持 UID 10000–19999，修改立即生效并在重启后恢复。共享 UID 的应用会一同受到影响。</string>
-    <string name="susfs_priority_uid_filter_search">搜索应用</string>
-    <string name="susfs_priority_uid_filter_loading">正在加载应用…</string>
     <string name="susfs_sus_path_uid_filter_title">隐藏路径可见应用</string>
     <string name="susfs_sus_path_uid_filter_description">选择可以看见 SUSFS 隐藏路径的应用。其他普通应用无法看见这些路径。仅可选择 UID 10000–19999 的应用，修改立即生效并在重启后恢复。共享 UID 的应用会一同受到影响。</string>
     <string name="susfs_uid_filter_search">搜索应用</string>
     <string name="susfs_uid_filter_loading">正在加载应用…</string>
     <string name="local_network_permission_description">检查更新链接位于本地网络的模块需要申请本地网络权限。</string>
-    <string name="palette_tonal_spot">Tonal Spot</string>
-    <string name="palette_neutral">Neutral</string>
-    <string name="palette_vibrant">Vibrant</string>
-    <string name="palette_expressive">Expressive</string>
-    <string name="palette_rainbow">Rainbow</string>
-    <string name="palette_fruit_salad">Fruit Salad</string>
-    <string name="palette_monochrome">Monochrome</string>
-    <string name="palette_fidelity">Fidelity</string>
-    <string name="palette_content">Content</string>
-    <string name="color_spec_2021">Spec 2021</string>
-    <string name="color_spec_2025">Spec 2025</string>
 </resources>

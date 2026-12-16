@@ -156,7 +156,7 @@
     <string name="jailbreak_flash_warning">คุณกำลังอยู่ใน **โหมด Jailbreak** การแฟลชพาร์ทิชันบนอุปกรณ์ที่ **ล็อก Bootloader** ไว้จะทำให้ระบบ AVB (Android Verified Boot) ทำงานไม่ได้ และอาจส่งผลให้ **บูตเครื่องไม่ขึ้น**\n\nโปรดตรวจสอบให้แน่ใจว่า Bootloader ของคุณได้รับการปลดล็อกแล้วก่อนที่จะดำเนินการต่อ!</string>
     <string name="jailbreak_flash_warning_countdown">ดำเนินการต่อ (%1$d)</string>
     <string name="settings_auto_jailbreak">เจลเบรคอัตโนมัติ</string>
-    <string name="settings_auto_jailbreak_summary">ใช้ Magica เพื่อยกระดับสิทธิ์โดยอัตโนมัติเมื่อตรวจพบ SELinux ในโหมด Permissive ขณะบูตเครื่อง จำเป็นต้องให้สิทธิ์การเริ่มทำงานอัตโนมัติแก่แอปนี้</string>
+    <string name="settings_auto_jailbreak_summary">ใช้ %1$s เพื่อยกระดับสิทธิ์โดยอัตโนมัติเมื่อตรวจพบ SELinux ในโหมด Permissive ขณะบูตเครื่อง จำเป็นต้องให้สิทธิ์การเริ่มทำงานอัตโนมัติแก่แอปนี้</string>
     <string name="settings_adb_root_summary">รัน adbd daemon ด้วยสิทธิ์ root</string>
     <string name="settings_selinux_hide">ซ่อนการแก้ไข SELinux</string>
     <string name="settings_selinux_hide_summary">ป้องกันไม่ให้แอปพลิเคชันตรวจพบการแก้ไขปรับเปลี่ยน SELinux</string>

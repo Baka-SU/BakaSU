@@ -4,7 +4,17 @@
 
     <uses-sdk tools:overrideLibrary="top.yukonga.miuix.kmp.blur" />
 
-    <application android:name="org.bakasu.bakasu.KernelSUApplication">
+    <uses-permission
+        android:name="${applicationId}.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
+        tools:node="remove" />
+    <permission
+        android:name="${applicationId}.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
+        tools:node="remove" />
+
+    <application
+        android:name="org.bakasu.bakasu.KernelSUApplication"
+        android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher">
         <activity
             android:name="org.bakasu.bakasu.ui.MainActivity"
             android:exported="true"
@@ -129,18 +139,20 @@
 
         <!-- Opened internally after Bluetooth app authentication, never by an exported deep link. -->
         <activity
-            android:name="org.bakasu.bakasu.ui.webui.RemoteWebUIActivity"
+            android:name="org.bakasu.bakasu.ui.companion.RemoteWebUIActivity"
             android:launchMode="singleTask"
             android:autoRemoveFromRecents="true"
             android:taskAffinity="${applicationId}.webui"
             android:exported="false"
             android:theme="@style/Theme.KernelSU.WebUI"
             android:configChanges="density|orientation|screenSize|screenLayout|smallestScreenSize|uiMode|locale|layoutDirection|fontScale|keyboard|keyboardHidden" />
-        <activity android:name="org.bakasu.bakasu.ui.webui.BridgeRequestActivity" android:exported="false" android:theme="@style/Theme.KernelSU" />
-        <activity-alias
-            android:name="org.bakasu.bakasu.ui.webui.WearBridgeSetupActivity"
-            android:targetActivity="org.bakasu.bakasu.ui.ManagerActivity"
-            android:exported="false" />
+        <activity android:name="org.bakasu.bakasu.ui.companion.BridgeRequestActivity" android:exported="false" android:theme="@style/Theme.KernelSU" />
+        <activity
+            android:name="org.bakasu.bakasu.ui.companion.WearBridgeSetupActivity"
+            android:autoRemoveFromRecents="true"
+            android:exported="false"
+            android:launchMode="singleTask"
+            android:theme="@style/Theme.KernelSU.Starting" />
 
         <activity
             android:name="org.bakasu.bakasu.ui.screen.themeSettings.crop.BackgroundCropActivity"

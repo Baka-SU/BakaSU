@@ -1,6 +1,3 @@
-// Adapted from tiann/KernelSU@a8beee035fe89e5a32c825fb33c75a578e68a980.
-// Author: YuKongA. GNU GPL v3; see the repository LICENSE.
-
 package org.bakasu.bakasu.ui.component.markdown
 
 import androidx.compose.foundation.background
@@ -10,16 +7,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyItemScope
-import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
@@ -67,7 +59,6 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.net.URI
-import java.util.IdentityHashMap
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -81,22 +72,6 @@ import org.jsoup.nodes.Element
 import org.jsoup.nodes.Node
 
 internal val LocalDocumentWidth = compositionLocalOf { Dp.Unspecified }
-
-@Composable
-fun NativeDocumentContent(
-    content: String,
-    baseUrl: String?,
-    modifier: Modifier = Modifier,
-    isMarkdown: Boolean = false,
-    pendingContent: @Composable () -> Unit,
-) {
-    val document = rememberNativeDocument(content, isMarkdown, lazy = false)
-    if (document == null) {
-        Box(modifier) { pendingContent() }
-        return
-    }
-    NativeDocumentContent(document, baseUrl, modifier)
-}
 
 @Composable
 fun NativeDocumentContent(
@@ -213,10 +188,16 @@ internal fun rememberDocumentRenderer(
             follow = follow@{ target ->
                 val uri = target.toDocumentUri(baseUrl) ?: return@follow
                 val fragment = uri.fragment
-                if (fragment != null && (target.startsWith('#') || ModuleReadme("", baseUrl.orEmpty()).navigation(uri.toString(), true, true) == DocumentNavigation.ANCHOR)) {
+                if (fragment != null && (
+                        target.startsWith('#') || ModuleReadme("", baseUrl.orEmpty()).navigation(
+                            uri.toString(),
+                            hasGesture = true,
+                            mainFrame = true,
+                        ) == DocumentNavigation.ANCHOR
+                        )
+                ) {
                     val anchors = document?.anchors ?: return@follow
                     val lower = fragment.lowercase()
-                    // Only indexed id/name anchors navigate; missing headings do not invent slugs or open externally.
                     val destination = anchors[fragment] ?: anchors[lower]
                         ?: anchors["user-content-$fragment"] ?: anchors["user-content-$lower"] ?: return@follow
                     navigation?.cancel()
@@ -226,12 +207,10 @@ internal fun rememberDocumentRenderer(
                     }
                 } else {
                     val url = uri.toString()
-                    if (ModuleReadme("", baseUrl.orEmpty()).navigation(url, true, true) == DocumentNavigation.EXTERNAL) {
+                    if (ModuleReadme("", baseUrl.orEmpty()).navigation(url, hasGesture = true, mainFrame = true) == DocumentNavigation.EXTERNAL) {
                         try {
                             uriHandler.openUri(url)
-                        } catch (_: IllegalArgumentException) {
-                            // No app handles this link.
-                        }
+                        } catch (_: IllegalArgumentException) { }
                     }
                 }
             },
@@ -288,11 +267,11 @@ private fun DocumentBlock(
             val image = rememberDocumentImage(floated, renderer.baseUrl, renderer.imageSelections, maxWidth * 0.55f, LocalDocumentWidth.current)
             val imageFirst = (floated.attr("align") == "left") == (LocalLayoutDirection.current == LayoutDirection.Ltr)
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                if (imageFirst) image.Content(modifier = documentAnchor(floated, renderer))
+                if (imageFirst) image.Content(modifier = Modifier.documentAnchor(floated, renderer))
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     for (index in 1 until nodes.size) DocumentBlock(listOf(nodes[index]), renderer, style)
                 }
-                if (!imageFirst) image.Content(modifier = documentAnchor(floated, renderer))
+                if (!imageFirst) image.Content(modifier = Modifier.documentAnchor(floated, renderer))
             }
         }
         return
@@ -303,7 +282,7 @@ private fun DocumentBlock(
         return
     }
     val formatted = element.documentStyle(style)
-    val blockModifier = modifier.then(documentAnchor(element, renderer))
+    val blockModifier = modifier.then(Modifier.documentAnchor(element, renderer))
     when (element.normalName()) {
         "p", "summary" -> DocumentText(element.childNodes(), renderer, formatted, blockModifier)
 
@@ -454,7 +433,7 @@ private fun DocumentDetails(element: Element, renderer: DocumentRenderer, style:
             if (summary == null) {
                 BasicText(stringResource(R.string.info), style = style)
             } else {
-                DocumentText(summary.childNodes(), renderer, summary.documentStyle(style), Modifier.weight(1f).then(documentAnchor(summary, renderer)))
+                DocumentText(summary.childNodes(), renderer, summary.documentStyle(style), Modifier.weight(1f).documentAnchor(summary, renderer))
             }
         }
         if (expanded) DocumentBlocks(blocks, renderer, style, Modifier.padding(start = 16.dp))
@@ -469,13 +448,11 @@ internal fun LazyDocumentBlock(item: DocumentLazyItem.Block, index: Int, viewpor
     } else {
         val element = item.nodes.single() as Element
         val formatted = element.documentStyle(style)
-        val tableModifier = if (index == 0) modifier.then(documentAnchor(element, renderer)) else modifier
-        val density = LocalDensity.current
-        val tableWidth = viewportWidth
+        val tableModifier = if (index == 0) modifier.then(Modifier.documentAnchor(element, renderer)) else modifier
         TableDirection(formatted) {
             table.Item(
                 index,
-                tableWidth,
+                viewportWidth,
                 renderer.palette.border,
                 renderer.palette.alternate,
                 renderer.palette.inset,
@@ -502,7 +479,7 @@ private fun TableDirection(style: TextStyle, content: @Composable () -> Unit) {
 private fun DocumentCell(cell: Element, alignment: TextAlign, header: Boolean, renderer: DocumentRenderer, style: TextStyle) {
     val direction = if (LocalLayoutDirection.current == LayoutDirection.Rtl) TextDirection.Rtl else TextDirection.Ltr
     val cellStyle = style.copy(textAlign = alignment, textDirection = direction, fontWeight = if (header) FontWeight.SemiBold else style.fontWeight)
-    DocumentChildren(cell, renderer, cell.documentStyle(cellStyle), documentAnchor(cell, renderer))
+    DocumentChildren(cell, renderer, cell.documentStyle(cellStyle), Modifier.documentAnchor(cell, renderer))
 }
 
 @Composable
@@ -529,7 +506,7 @@ internal fun DocumentListRow(
 ) {
     val (item, marker) = entry
     Row(
-        modifier.fillMaxWidth().then(documentAnchor(item, renderer)),
+        modifier.fillMaxWidth().then(Modifier.documentAnchor(item, renderer)),
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         if (marker.isNotEmpty()) {
@@ -558,14 +535,14 @@ internal fun Element.documentStyle(style: TextStyle): TextStyle {
 }
 
 @Composable
-internal fun documentAnchor(element: Element, renderer: DocumentRenderer): Modifier {
-    if (!element.hasAttr("id")) return Modifier
+internal fun Modifier.documentAnchor(element: Element, renderer: DocumentRenderer): Modifier {
+    if (!element.hasAttr("id")) return this
     return documentAnchor(renderer.requestFor(element))
 }
 
 @Composable
-internal fun documentAnchor(request: DocumentRequest?, bounds: Rect? = null, waitForBounds: Boolean = false): Modifier {
-    if (request == null) return Modifier
+internal fun Modifier.documentAnchor(request: DocumentRequest?, bounds: Rect? = null, waitForBounds: Boolean = false): Modifier {
+    if (request == null) return this
     val requester = remember { BringIntoViewRequester() }
     var placed by remember(request) { mutableStateOf(false) }
     LaunchedEffect(request, placed, bounds) {
@@ -574,5 +551,5 @@ internal fun documentAnchor(request: DocumentRequest?, bounds: Rect? = null, wai
             request.complete()
         }
     }
-    return Modifier.bringIntoViewRequester(requester).onGloballyPositioned { placed = true }
+    return bringIntoViewRequester(requester).onGloballyPositioned { placed = true }
 }

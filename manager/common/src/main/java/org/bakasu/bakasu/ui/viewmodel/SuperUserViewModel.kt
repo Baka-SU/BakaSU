@@ -21,15 +21,13 @@ import org.bakasu.bakasu.domain.model.InstalledAppGroup
 import org.bakasu.bakasu.domain.model.SuperUserLoadFailure
 import org.bakasu.bakasu.domain.model.SuperUserState
 import org.bakasu.bakasu.domain.usecase.BackupAllowlistUseCase
-import org.bakasu.bakasu.domain.usecase.GetBooleanPreferenceUseCase
+import org.bakasu.bakasu.domain.usecase.GetAppPreferencesUseCase
 import org.bakasu.bakasu.domain.usecase.GetManagerRuntimeInfoUseCase
-import org.bakasu.bakasu.domain.usecase.GetStringPreferenceUseCase
 import org.bakasu.bakasu.domain.usecase.ImportAllowlistUseCase
 import org.bakasu.bakasu.domain.usecase.ObserveSuperUserStateUseCase
 import org.bakasu.bakasu.domain.usecase.RefreshSuperUsersUseCase
-import org.bakasu.bakasu.domain.usecase.SetBooleanPreferenceUseCase
-import org.bakasu.bakasu.domain.usecase.SetStringPreferenceUseCase
 import org.bakasu.bakasu.domain.usecase.TransliterateTextUseCase
+import org.bakasu.bakasu.domain.usecase.UpdateAppPreferencesUseCase
 
 enum class SortType(@param:StringRes val displayNameRes: Int, val persistKey: String) {
     NAME(R.string.sort_name, "NAME"),
@@ -104,25 +102,22 @@ class SuperUserViewModel(
     private val refreshSuperUsers: RefreshSuperUsersUseCase,
     private val backupAllowlistUseCase: BackupAllowlistUseCase,
     private val importAllowlistUseCase: ImportAllowlistUseCase,
-    getBooleanPreference: GetBooleanPreferenceUseCase,
-    getStringPreference: GetStringPreferenceUseCase,
-    private val setBooleanPreference: SetBooleanPreferenceUseCase,
-    private val setStringPreference: SetStringPreferenceUseCase,
+    getPreferences: GetAppPreferencesUseCase,
+    private val updatePreferences: UpdateAppPreferencesUseCase,
     private val transliterateText: TransliterateTextUseCase,
     private val getManagerRuntimeInfo: GetManagerRuntimeInfoUseCase,
     private val savedState: SavedStateHandle,
 ) : ViewModel() {
     private val sourceState = observeSuperUserState()
     private val controls = MutableStateFlow(
-        SuperUserControls(
-            search = savedState["app-search"] ?: "",
-            showSystemApps = getBooleanPreference(KEY_SHOW_SYSTEM_APPS, false),
-            sortType = SortType.fromPersistKey(
-                getStringPreference(KEY_CURRENT_SORT_TYPE, SortType.NAME.persistKey)
-                    ?: SortType.NAME.persistKey,
-            ),
-            reverseOrder = getBooleanPreference(KEY_REVERSE_ORDER, false),
-        ),
+        getPreferences().superUser.let { preferences ->
+            SuperUserControls(
+                search = savedState["app-search"] ?: "",
+                showSystemApps = preferences.showSystemApps,
+                sortType = SortType.fromPersistKey(preferences.sortType),
+                reverseOrder = preferences.reverseOrder,
+            )
+        },
     )
     private val mutableEvents = MutableSharedFlow<SuperUserUiEvent>(extraBufferCapacity = 1)
     private var refreshJob: Job? = null
@@ -196,17 +191,17 @@ class SuperUserViewModel(
             }
 
             is SuperUserUiAction.SetShowSystemApps -> {
-                setBooleanPreference(KEY_SHOW_SYSTEM_APPS, action.enabled)
+                updatePreferences { it.copy(superUser = it.superUser.copy(showSystemApps = action.enabled)) }
                 controls.value = controls.value.copy(showSystemApps = action.enabled)
             }
 
             is SuperUserUiAction.SetSort -> {
-                setStringPreference(KEY_CURRENT_SORT_TYPE, action.sortType.persistKey)
+                updatePreferences { it.copy(superUser = it.superUser.copy(sortType = action.sortType.persistKey)) }
                 controls.value = controls.value.copy(sortType = action.sortType)
             }
 
             is SuperUserUiAction.SetReverseOrder -> {
-                setBooleanPreference(KEY_REVERSE_ORDER, action.enabled)
+                updatePreferences { it.copy(superUser = it.superUser.copy(reverseOrder = action.enabled)) }
                 controls.value = controls.value.copy(reverseOrder = action.enabled)
             }
 
@@ -280,12 +275,6 @@ class SuperUserViewModel(
         group.hasCustomProfile -> 2
         group.uid in managerUids -> 3
         else -> 4
-    }
-
-    private companion object {
-        const val KEY_SHOW_SYSTEM_APPS = "show_system_apps"
-        const val KEY_CURRENT_SORT_TYPE = "current_sort_type"
-        const val KEY_REVERSE_ORDER = "reverse_order"
     }
 }
 

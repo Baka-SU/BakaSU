@@ -15,6 +15,7 @@ import org.bakasu.bakasu.BuildConfig
 import org.bakasu.bakasu.data.AppSettingsRepository
 import org.bakasu.bakasu.data.application.ApplicationControlRepository
 import org.bakasu.bakasu.data.application.DynamicManagerRepository
+import org.bakasu.bakasu.data.companion.CompanionBridgeRepository
 import org.bakasu.bakasu.data.count.CountRepository
 import org.bakasu.bakasu.data.download.DownloadRepository
 import org.bakasu.bakasu.data.file.ModuleFileRepository
@@ -30,7 +31,8 @@ import org.bakasu.bakasu.data.module.ModulePreferencesRepository
 import org.bakasu.bakasu.data.module.ModuleReleaseRepository
 import org.bakasu.bakasu.data.module.ModuleRepository
 import org.bakasu.bakasu.data.module.RepositorySourceStore
-import org.bakasu.bakasu.data.module.registry.KernelSuRegistryRepository
+import org.bakasu.bakasu.data.module.registry.RegistryRepository
+import org.bakasu.bakasu.data.network.HttpClientProvider
 import org.bakasu.bakasu.data.network.NetworkRequestRepository
 import org.bakasu.bakasu.data.network.NetworkStatusRepository
 import org.bakasu.bakasu.data.network.WebResourceRepository
@@ -42,6 +44,7 @@ import org.bakasu.bakasu.data.packageinfo.SuperUserRepository
 import org.bakasu.bakasu.data.profile.ProfileRepository
 import org.bakasu.bakasu.data.profile.ProfileTemplateRepository
 import org.bakasu.bakasu.data.script.ScriptRepository
+import org.bakasu.bakasu.data.settings.AnimationScaleRepository
 import org.bakasu.bakasu.data.settings.LocaleHelper
 import org.bakasu.bakasu.data.settings.LocaleRepository
 import org.bakasu.bakasu.data.settings.SettingsPlatformRepository
@@ -55,7 +58,6 @@ import org.bakasu.bakasu.data.system.HomeRuntimeRepository
 import org.bakasu.bakasu.data.system.HomeStateRepository
 import org.bakasu.bakasu.data.text.HanziToPinyin
 import org.bakasu.bakasu.data.update.ManagerUpdateRepository
-import org.bakasu.bakasu.data.webui.CompanionBridgeRepository
 import org.bakasu.bakasu.data.webui.WebUiRepository
 import org.bakasu.bakasu.domain.text.TextTransliterator
 import org.bakasu.bakasu.domain.usecase.AddModuleRepositoryUseCase
@@ -82,9 +84,9 @@ import org.bakasu.bakasu.domain.usecase.ExtractModuleIdUseCase
 import org.bakasu.bakasu.domain.usecase.ExtractModuleNameUseCase
 import org.bakasu.bakasu.domain.usecase.FetchRemoteTextUseCase
 import org.bakasu.bakasu.domain.usecase.GenerateBugreportUseCase
+import org.bakasu.bakasu.domain.usecase.GetAppPreferencesUseCase
 import org.bakasu.bakasu.domain.usecase.GetAppProfileUseCase
 import org.bakasu.bakasu.domain.usecase.GetAppSepolicyUseCase
-import org.bakasu.bakasu.domain.usecase.GetBooleanPreferenceUseCase
 import org.bakasu.bakasu.domain.usecase.GetCatalogModuleUseCase
 import org.bakasu.bakasu.domain.usecase.GetDefaultUmountModulesUseCase
 import org.bakasu.bakasu.domain.usecase.GetHomeBasicInfoUseCase
@@ -98,8 +100,6 @@ import org.bakasu.bakasu.domain.usecase.GetModuleReleaseDetailsUseCase
 import org.bakasu.bakasu.domain.usecase.GetModuleUpdateChangelogUseCase
 import org.bakasu.bakasu.domain.usecase.GetPlatformFeatureStatusUseCase
 import org.bakasu.bakasu.domain.usecase.GetProfileTemplateUseCase
-import org.bakasu.bakasu.domain.usecase.GetStringPreferenceUseCase
-import org.bakasu.bakasu.domain.usecase.GetStringSetPreferenceUseCase
 import org.bakasu.bakasu.domain.usecase.GetSuSFSStatusUseCase
 import org.bakasu.bakasu.domain.usecase.GetSuperUserAppGroupUseCase
 import org.bakasu.bakasu.domain.usecase.ImportAllowlistUseCase
@@ -114,6 +114,7 @@ import org.bakasu.bakasu.domain.usecase.IsSystemLanguageSettingsUseCase
 import org.bakasu.bakasu.domain.usecase.LaunchSystemLanguageSettingsUseCase
 import org.bakasu.bakasu.domain.usecase.LoadModuleIconUseCase
 import org.bakasu.bakasu.domain.usecase.LoadSettingsPlatformUseCase
+import org.bakasu.bakasu.domain.usecase.ObserveAnimationScaleUseCase
 import org.bakasu.bakasu.domain.usecase.ObserveAssetDownloadUseCase
 import org.bakasu.bakasu.domain.usecase.ObserveCatalogModulesUseCase
 import org.bakasu.bakasu.domain.usecase.ObserveCompanionBridgeUseCase
@@ -144,7 +145,6 @@ import org.bakasu.bakasu.domain.usecase.RefreshUmountPathsUseCase
 import org.bakasu.bakasu.domain.usecase.ReleaseScriptUseCase
 import org.bakasu.bakasu.domain.usecase.RemoveDownloadUseCase
 import org.bakasu.bakasu.domain.usecase.RemoveModuleRepositoryUseCase
-import org.bakasu.bakasu.domain.usecase.RemovePreferenceUseCase
 import org.bakasu.bakasu.domain.usecase.RemoveUmountPathUseCase
 import org.bakasu.bakasu.domain.usecase.RenameModuleRepositoryUseCase
 import org.bakasu.bakasu.domain.usecase.ResolveModuleUpdateUseCase
@@ -154,7 +154,6 @@ import org.bakasu.bakasu.domain.usecase.SaveProfileTemplateUseCase
 import org.bakasu.bakasu.domain.usecase.SelectDynamicManagerUseCase
 import org.bakasu.bakasu.domain.usecase.SetAppProfileUseCase
 import org.bakasu.bakasu.domain.usecase.SetAppSepolicyUseCase
-import org.bakasu.bakasu.domain.usecase.SetBooleanPreferenceUseCase
 import org.bakasu.bakasu.domain.usecase.SetDefaultUmountModulesUseCase
 import org.bakasu.bakasu.domain.usecase.SetKernelUmountEnabledUseCase
 import org.bakasu.bakasu.domain.usecase.SetManualDynamicManagerUseCase
@@ -162,13 +161,12 @@ import org.bakasu.bakasu.domain.usecase.SetModuleEnabledUseCase
 import org.bakasu.bakasu.domain.usecase.SetModuleRemovedUseCase
 import org.bakasu.bakasu.domain.usecase.SetSelinuxHideEnabledUseCase
 import org.bakasu.bakasu.domain.usecase.SetShellSuAdbOnlyEnabledUseCase
-import org.bakasu.bakasu.domain.usecase.SetStringPreferenceUseCase
-import org.bakasu.bakasu.domain.usecase.SetStringSetPreferenceUseCase
 import org.bakasu.bakasu.domain.usecase.SetSuEnabledUseCase
 import org.bakasu.bakasu.domain.usecase.StartKernelFlashUseCase
 import org.bakasu.bakasu.domain.usecase.SuSFSConfigUseCase
 import org.bakasu.bakasu.domain.usecase.TakeModuleUriPermissionUseCase
 import org.bakasu.bakasu.domain.usecase.TransliterateTextUseCase
+import org.bakasu.bakasu.domain.usecase.UpdateAppPreferencesUseCase
 import org.bakasu.bakasu.domain.usecase.UpdateAppearanceUseCase
 import org.bakasu.bakasu.domain.usecase.UpdateCachedModuleEnabledUseCase
 import org.bakasu.bakasu.domain.usecase.UpdatePlatformSettingUseCase
@@ -210,7 +208,7 @@ val coreModule = module {
         CoroutineScope(SupervisorJob() + Dispatchers.IO)
     }
     single {
-        OkHttpClient.Builder()
+        val base = OkHttpClient.Builder()
             .cache(Cache(File(androidApplication().cacheDir, "okhttp"), 10L * 1024L * 1024L))
             .addInterceptor { chain ->
                 chain.proceed(
@@ -224,6 +222,7 @@ val coreModule = module {
             .readTimeout(5, TimeUnit.SECONDS)
             .writeTimeout(5, TimeUnit.SECONDS)
             .build()
+        HttpClientProvider(base, get())
     }
     single {
         val application = androidApplication()
@@ -285,7 +284,7 @@ val repositoryModule = module {
     singleOf(::ModuleCatalogRepository)
     single { ModuleReleaseRepository(get(), get(applicationScopeQualifier)) }
     singleOf(::ModuleIconRepository)
-    single { KernelSuRegistryRepository(get(), get(), get(), get()) }
+    single { RegistryRepository(get(), get(), get(), get()) }
     singleOf(::RepositorySourceStore)
     singleOf(::ModuleRepository)
     singleOf(::ModulePreferencesRepository)
@@ -298,10 +297,11 @@ val repositoryModule = module {
     singleOf(::ProfileTemplateRepository)
     singleOf(::SuSFSConfigHelper)
     singleOf(::SuSFSRepository)
-    single { CompanionBridgeRepository(androidApplication(), get(), get(applicationScopeQualifier)) }
+    single { CompanionBridgeRepository(androidApplication(), get(), get(applicationScopeQualifier), get()) }
     singleOf(::LocaleHelper)
     singleOf(::LocaleRepository)
-    single { SettingsPlatformRepository(androidApplication(), get(), get(), get(), getOrNull(), get(), get()) }
+    singleOf(::AnimationScaleRepository)
+    single { SettingsPlatformRepository(androidApplication(), get(), get(), get(), getOrNull(), get(), get(), get()) }
     singleOf(::ShortcutRepository)
     singleOf(::MonetColorsProvider)
     singleOf(::ZipFileDetector)
@@ -309,9 +309,12 @@ val repositoryModule = module {
 }
 
 val useCaseModule = module {
+    factoryOf(::GetAppPreferencesUseCase)
+    factoryOf(::UpdateAppPreferencesUseCase)
     factoryOf(::InitializeApplicationUseCase)
     factoryOf(::GetHomeBasicInfoUseCase)
     factoryOf(::IsNetworkAvailableUseCase)
+    factoryOf(::ObserveAnimationScaleUseCase)
     factoryOf(::LoadSettingsPlatformUseCase)
     factoryOf(::UpdateAppearanceUseCase)
     factoryOf(::UpdatePlatformSettingUseCase)
@@ -379,12 +382,6 @@ val useCaseModule = module {
     factoryOf(::DeleteProfileTemplateUseCase)
     factoryOf(::ImportProfileTemplatesUseCase)
     factoryOf(::ExportProfileTemplatesUseCase)
-    factoryOf(::GetBooleanPreferenceUseCase)
-    factoryOf(::SetBooleanPreferenceUseCase)
-    factoryOf(::GetStringPreferenceUseCase)
-    factoryOf(::SetStringPreferenceUseCase)
-    factoryOf(::GetStringSetPreferenceUseCase)
-    factoryOf(::SetStringSetPreferenceUseCase)
     factoryOf(::ObserveDynamicManagerStateUseCase)
     factoryOf(::RefreshDynamicManagerUseCase)
     factoryOf(::SelectDynamicManagerUseCase)
@@ -400,7 +397,6 @@ val useCaseModule = module {
     factoryOf(::RemoveUmountPathUseCase)
     factoryOf(::ObserveKernelFlashUseCase)
     factoryOf(::StartKernelFlashUseCase)
-    factoryOf(::RemovePreferenceUseCase)
     factoryOf(::ObserveSuperUserStateUseCase)
     factoryOf(::RefreshSuperUsersUseCase)
     factoryOf(::BackupAllowlistUseCase)

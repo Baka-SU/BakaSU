@@ -178,7 +178,11 @@
     <string name="error_code">code d\'erreur</string>
     <string name="check_log">Consulter le journal</string>
     <string name="installing_module">Module %1$d/%2$d en cours d\'installation</string>
-    <string name="module_failed_count">Échec d\'installation du nouveau module par %d</string>
+    <plurals name="module_failed_count">
+        <item quantity="one">Échec de l’installation de %d module</item>
+        <item quantity="many">Échec de l’installation de %d modules</item>
+        <item quantity="other">Échec de l’installation de %d modules</item>
+    </plurals>
     <string name="selinux_status_permissive">Mode permissif</string>
     <string name="home_seccomp_status">État Seccomp</string>
     <string name="seccomp_status_not_supported">Non pris en charge</string>
@@ -221,7 +225,7 @@
     <string name="home_jailbreak">Jailbreak</string>
     <string name="jailbreak_timeout">Le jailbreak a peut-être échoué, consulter les journaux</string>
     <string name="jailbreak_flash_warning">Appareil en **mode jailbreak**. Flasher une partition sur un appareil avec un **bootloader verrouillé** désactivera AVB (Android Verified Boot) et pourrait **empêcher le démarrage** de l\'appareil.\n\nVérifier que le bootloader de cet appareil est déverrouillé avant de continuer !</string>
-    <string name="settings_auto_jailbreak_summary">Utilise automatiquement Magica pour l\'élévation de privilèges lorsque SELinux en mode permissif est détecté au démarrage. Nécessite l\'autorisation de démarrage automatique pour cette application.</string>
+    <string name="settings_auto_jailbreak_summary">Utilise automatiquement %1$s pour l\'élévation de privilèges lorsque SELinux en mode permissif est détecté au démarrage. Nécessite l\'autorisation de démarrage automatique pour cette application.</string>
     <string name="settings_adb_root_summary">Exécute le démon adbd avec les privilèges root</string>
     <string name="settings_selinux_hide">Dissimulation des modifications SELinux</string>
     <string name="settings_selinux_hide_summary">Empêche les applications de détecter les modifications SELinux</string>
@@ -343,7 +347,11 @@
     <string name="sus_loop_paths_description_text">Les chemins de boucle sont réétiquetés en SUS_PATH à chaque démarrage d\'une application utilisateur non root ou d\'un service isolé. Cela permet de résoudre les problèmes liés à la réinitialisation de l\'état des inodes des chemins ajoutés ou à leur recréation dans le noyau</string>
     <string name="home_hook_type">Type d\'interception (hook)</string>
     <string name="confirm_installation">Confirmation de l\'installation</string>
-    <string name="confirm_multiple_installation">Confirmation d\'installation (%d fichiers)</string>
+    <plurals name="confirm_multiple_installation">
+        <item quantity="one">Confirmer l’installation (%d fichier)</item>
+        <item quantity="many">Confirmer l’installation (%d fichiers)</item>
+        <item quantity="other">Confirmer l’installation (%d fichiers)</item>
+    </plurals>
     <string name="install_confirm">Installer</string>
     <string name="module_package">Module</string>
     <string name="kernel_package">Noyau</string>
@@ -375,7 +383,11 @@
     <string name="release">Versions</string>
     <string name="info">Informations</string>
     <string name="source_code">Code source</string>
-    <string name="assert_support_content">%1$s,%2$d téléchargements</string>
+    <plurals name="assert_support_content">
+        <item quantity="one">%1$s, %2$d téléchargement</item>
+        <item quantity="many">%1$s, %2$d téléchargements</item>
+        <item quantity="other">%1$s, %2$d téléchargements</item>
+    </plurals>
     <string name="show_detail_or_hide_detail">Afficher ou masquer les détails</string>
     <string name="local">local</string>
     <string name="remote">en ligne</string>
@@ -427,7 +439,11 @@
     <string name="umount_path_removed">Chemin de démontage supprimé</string>
     <string name="operation_failed">Échec de l\'opération</string>
     <string name="changes_take_effect_immediately">Les modifications prendront effet immédiatement.</string>
-    <string name="group_contains_apps">Contient %d applications</string>
+    <plurals name="group_contains_apps">
+        <item quantity="one">Contient %d application</item>
+        <item quantity="many">Contient %d applications</item>
+        <item quantity="other">Contient %d applications</item>
+    </plurals>
     <string name="meta_module_disabled">Au moins un module non monté car le métamodule est désactivé</string>
     <string name="meta_module_removed">Au moins un module non monté car le métamodule est en cours de désinstallation</string>
     <string name="no_meta_module_installed">Au moins un module non monté car le métamodule n\'est pas installé</string>
@@ -582,7 +598,11 @@
     <string name="repo_module_unavailable">Non disponible dans ce dépôt</string>
     <string name="repo_document_error">Chargement du fichier LISEZMOI impossible</string>
     <string name="repo_no_readme">Pas de fichier LISEZMOI disponible</string>
-    <string name="repo_download_count">%1$d téléchargements</string>
+    <plurals name="repo_download_count">
+        <item quantity="one">%1$d téléchargement</item>
+        <item quantity="many">%1$d téléchargements</item>
+        <item quantity="other">%1$d téléchargements</item>
+    </plurals>
     <string name="repo_download">Télécharger</string>
     <string name="repo_download_asset">Téléchargement de %1$s</string>
     <string name="repo_changelog_error">Chargement du journal des modifications impossible</string>
@@ -676,8 +696,6 @@
     <string name="open">Ouvrir</string>
     <string name="susfs_priority_uid_filter_title">Filtre de priorité UID</string>
     <string name="susfs_priority_uid_filter_description">Sélectionner les applications dont les UID doivent être masqués vis-à-vis des appels système relatifs à la priorité et à la priorité d\'E/S. Seules les applications ayant un UID compris entre 10000 et 19999 peuvent être sélectionnées. Les modifications prennent effet immédiatement et sont rétablies après un redémarrage. Les applications partageant un même UID sont toutes affectées simultanément.</string>
-    <string name="susfs_priority_uid_filter_search">Rechercher des applications</string>
-    <string name="susfs_priority_uid_filter_loading">Chargement des applications…</string>
     <string name="susfs_sus_path_uid_filter_title">Visibilité du chemin SUS</string>
     <string name="susfs_sus_path_uid_filter_description">Sélectionner les applications autorisées à voir les chemins masqués par SUSFS. Les autres applications ordinaires ne peuvent pas voir ces chemins. Seules les applications ayant un UID compris entre 10000 et 19999 peuvent être sélectionnées. Les modifications prennent effet immédiatement et sont rétablies après un redémarrage. Les applications partageant un même UID sont toutes affectées simultanément.</string>
     <string name="susfs_uid_filter_search">Rechercher des applications</string>

@@ -2,6 +2,7 @@ package org.bakasu.bakasu.data.network
 
 import java.io.IOException
 import java.net.InetAddress
+import java.net.Proxy
 import java.net.SocketTimeoutException
 import java.net.UnknownHostException
 import java.util.concurrent.TimeUnit
@@ -40,7 +41,11 @@ internal fun OkHttpClient.documentResponse(initial: Request, policy: DocumentPol
         request = request.newBuilder().headers(headers.build()).build()
         // The checked DNS answers are also used for direct connections. A configured
         // proxy remains a trusted transport: its target DNS is outside this app.
-        val client = transport.newBuilder().dns(DocumentDns(dns, allowPrivate)).build()
+        val client = if (transport.proxy?.type() == Proxy.Type.HTTP || transport.socketFactory is Socks5SocketFactory) {
+            transport
+        } else {
+            transport.newBuilder().dns(DocumentDns(dns, allowPrivate)).build()
+        }
         val call = client.newCall(request)
         budget?.let {
             val remaining = it - (System.nanoTime() - started)

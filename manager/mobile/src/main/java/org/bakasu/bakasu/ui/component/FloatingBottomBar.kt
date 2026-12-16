@@ -1,10 +1,9 @@
-// Copyright 2025, compose-miuix-ui contributors
-// SPDX-License-Identifier: Apache-2.0
-
 package org.bakasu.bakasu.ui.component
 
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
@@ -44,9 +43,11 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
@@ -55,6 +56,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
@@ -66,15 +68,33 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.offset
+import kotlin.math.PI
+import kotlin.math.abs
+import kotlin.math.atan2
+import kotlin.math.cos
 import kotlin.math.roundToInt
+import kotlin.math.sin
 import kotlinx.coroutines.flow.first
+import org.bakasu.bakasu.ui.component.liquid.InnerShadow
+import org.bakasu.bakasu.ui.component.liquid.innerShadow
 import org.bakasu.bakasu.ui.component.liquid.lens
+import org.bakasu.bakasu.ui.component.liquid.rememberCombinedBackdrop
 import org.bakasu.bakasu.ui.component.liquid.vibrancy
+import org.bakasu.bakasu.ui.component.miuix.animation.InteractiveHighlight
 import org.bakasu.bakasu.ui.screen.BottomBarDestination
 import org.bakasu.bakasu.ui.theme.blurEffect
 import org.bakasu.bakasu.ui.util.LocalBlurState
+import top.yukonga.miuix.kmp.blur.Backdrop
 import top.yukonga.miuix.kmp.blur.blur
 import top.yukonga.miuix.kmp.blur.drawBackdrop
+import top.yukonga.miuix.kmp.blur.layerBackdrop
+import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
+import top.yukonga.miuix.kmp.material.EdgeLightSource
+import top.yukonga.miuix.kmp.material.EdgePeak
+import top.yukonga.miuix.kmp.material.EdgeStroke
+import top.yukonga.miuix.kmp.material.drawEdgeStroke
+import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
+import top.yukonga.miuix.kmp.material.sensor.rememberDeviceTilt
 
 private val FloatingBarShape = RoundedCornerShape(50.dp)
 private val FloatingBarShadow = Shadow(radius = 10.dp, color = Color.Black, alpha = 0.2f)
@@ -93,6 +113,7 @@ internal fun FloatingNavigationBar(
     pagerState: PagerState,
     onPageSelected: (Int) -> Unit,
     blurEnabled: Boolean,
+    liquidGlass: Boolean,
     modifier: Modifier = Modifier,
     badge: @Composable (BottomBarDestination) -> Unit,
 ) {
@@ -109,6 +130,7 @@ internal fun FloatingNavigationBar(
     val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val indicatorColor = MaterialTheme.colorScheme.secondaryContainer
     val selectPage by rememberUpdatedState(onPageSelected)
+    val currentSelectedIndex by rememberUpdatedState(selectedIndex)
     var dragPosition by remember(items, pagerState) { mutableStateOf<Float?>(null) }
     var dragTarget by remember(items, pagerState) { mutableStateOf<Int?>(null) }
 
@@ -118,11 +140,66 @@ internal fun FloatingNavigationBar(
         animate(initialValue = start, targetValue = target.toFloat()) { value, _ ->
             if (dragTarget == target) dragPosition = value
         }
-        // Keep the indicator at the drop target until the pager takes over.
-        snapshotFlow { pagerState.isScrollInProgress }.first { !it }
+        snapshotFlow { pagerState.currentPage == target && !pagerState.isScrollInProgress }.first { it }
         if (dragTarget == target) {
             dragPosition = null
             dragTarget = null
+        }
+    }
+
+    val position = {
+        (dragPosition ?: (pagerState.currentPage + pagerState.currentPageOffsetFraction)).coerceIn(0f, items.lastIndex.toFloat())
+    }
+    val tabs: @Composable (Modifier, MutableInteractionSource?) -> Unit = { rowModifier, glassInteractions ->
+        Row(
+            modifier = rowModifier
+                .fillMaxWidth()
+                .selectableGroup()
+                .pointerInput(items, pagerState, isRtl) {
+                    if (items.size < 2) return@pointerInput
+
+                    fun positionAt(x: Float): Float {
+                        val logicalX = if (isRtl) size.width - x else x
+                        val tabWidth = size.width.toFloat() / items.size
+                        return (logicalX / tabWidth - 0.5f).coerceIn(0f, items.lastIndex.toFloat())
+                    }
+
+                    detectHorizontalDragGestures(
+                        onDragStart = { start ->
+                            dragTarget = null
+                            dragPosition = positionAt(start.x)
+                        },
+                        onDragEnd = {
+                            dragPosition?.roundToInt()?.let { target ->
+                                dragTarget = target
+                                selectPage(target)
+                            }
+                        },
+                        onDragCancel = {
+                            dragTarget = null
+                            dragPosition = null
+                        },
+                        onHorizontalDrag = { change, _ ->
+                            dragPosition = positionAt(change.position.x)
+                        },
+                    )
+                },
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            items.forEachIndexed { index, item ->
+                FloatingNavigationBarItem(
+                    destination = item,
+                    selected = index == selectedIndex,
+                    glassInteractions = glassInteractions,
+                    onClick = {
+                        dragTarget = null
+                        dragPosition = null
+                        selectPage(index)
+                    },
+                    modifier = Modifier.weight(1f),
+                    badge = { badge(item) },
+                )
+            }
         }
     }
 
@@ -147,16 +224,40 @@ internal fun FloatingNavigationBar(
             },
         contentAlignment = Alignment.TopCenter,
     ) {
+        val backdrop = LocalBlurState.current?.takeIf { blurEnabled && isRuntimeShaderSupported() }
+        if (liquidGlass && backdrop != null) {
+            val moving by remember(pagerState, items) {
+                derivedStateOf {
+                    val drag = dragPosition
+                    if (drag != null) {
+                        val target = dragTarget
+                        target == null || abs(drag - target) > 0.06f
+                    } else {
+                        pagerState.currentPage != currentSelectedIndex ||
+                            (pagerState.isScrollInProgress && abs(pagerState.currentPageOffsetFraction) > 0.06f)
+                    }
+                }
+            }
+            LiquidGlassBar(
+                backdrop = backdrop,
+                tabCount = items.size,
+                position = { if (isRtl) -position() else position() },
+                moving = moving,
+                modifier = Modifier.width(barWidth),
+                tabs = tabs,
+            )
+            return@Box
+        }
+
         Surface(
             modifier = Modifier
                 .width(barWidth)
                 .dropShadow(FloatingBarShape, FloatingBarShadow),
             shape = FloatingBarShape,
-            color = if (blurEnabled) Color.Transparent else MaterialTheme.colorScheme.surfaceContainer,
+            color = if (backdrop != null) Color.Transparent else MaterialTheme.colorScheme.surfaceContainer,
             contentColor = MaterialTheme.colorScheme.onSurface,
         ) {
-            val backdrop = LocalBlurState.current
-            val backdropModifier = if (blurEnabled) {
+            val backdropModifier = if (backdrop != null) {
                 Modifier.blurEffect(
                     compensateHorizontalOverscroll = false,
                     compensateVerticalOverscroll = false,
@@ -165,7 +266,7 @@ internal fun FloatingNavigationBar(
             } else {
                 Modifier
             }
-            val indicatorModifier = if (blurEnabled && backdrop != null) {
+            val indicatorModifier = if (backdrop != null) {
                 Modifier.drawBackdrop(
                     backdrop = backdrop,
                     shape = { CircleShape },
@@ -198,63 +299,133 @@ internal fun FloatingNavigationBar(
                         .graphicsLayer {
                             val tabWidthPx = ItemWidth.toPx()
                             val insetPx = IndicatorHorizontalInset.toPx()
-                            val pagerPosition = pagerState.currentPage + pagerState.currentPageOffsetFraction
-                            val position = (dragPosition ?: pagerPosition).coerceIn(0f, items.lastIndex.toFloat())
-                            val offset = tabWidthPx * position + insetPx
+                            val offset = tabWidthPx * position() + insetPx
                             translationX = if (isRtl) -offset else offset
                         }
                         .then(indicatorModifier),
                 )
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .selectableGroup()
-                        .pointerInput(items, pagerState, isRtl) {
-                            if (items.size < 2) return@pointerInput
-
-                            fun positionAt(x: Float): Float {
-                                val logicalX = if (isRtl) size.width - x else x
-                                val tabWidth = size.width.toFloat() / items.size
-                                return (logicalX / tabWidth - 0.5f).coerceIn(0f, items.lastIndex.toFloat())
-                            }
-
-                            detectHorizontalDragGestures(
-                                onDragStart = { start ->
-                                    dragTarget = null
-                                    dragPosition = positionAt(start.x)
-                                },
-                                onDragEnd = {
-                                    dragPosition?.roundToInt()?.let { target ->
-                                        dragTarget = target
-                                        selectPage(target)
-                                    }
-                                },
-                                onDragCancel = {
-                                    dragPosition = null
-                                },
-                                onHorizontalDrag = { change, _ ->
-                                    dragPosition = positionAt(change.position.x)
-                                },
-                            )
-                        },
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    items.forEachIndexed { index, item ->
-                        FloatingNavigationBarItem(
-                            destination = item,
-                            selected = index == selectedIndex,
-                            onClick = {
-                                dragTarget = null
-                                dragPosition = null
-                                selectPage(index)
-                            },
-                            modifier = Modifier.weight(1f),
-                            badge = { badge(item) },
-                        )
-                    }
-                }
+                tabs(Modifier, null)
             }
         }
+    }
+}
+
+@Composable
+private fun LiquidGlassBar(
+    backdrop: Backdrop,
+    tabCount: Int,
+    position: () -> Float,
+    moving: Boolean,
+    modifier: Modifier = Modifier,
+    tabs: @Composable (Modifier, MutableInteractionSource?) -> Unit,
+) {
+    val interactions = remember { MutableInteractionSource() }
+    val pressed by interactions.collectIsPressedAsState()
+    val active = pressed || moving
+    val progress by animateFloatAsState(
+        targetValue = if (active) 1f else 0f,
+        animationSpec = if (active) {
+            spring(dampingRatio = 0.75f, stiffness = 500f)
+        } else {
+            spring(dampingRatio = 0.9f, stiffness = 850f)
+        },
+        label = "liquidGlassPress",
+    )
+    val scope = rememberCoroutineScope()
+    val highlight = remember(scope) { InteractiveHighlight(scope) }
+    val surface = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.4f)
+    val shade = if (surface.luminance() < 0.5f) Color.White else Color.Black
+    val tabLayer = rememberLayerBackdrop()
+    val combined = rememberCombinedBackdrop(backdrop, tabLayer)
+    val tilt = rememberDeviceTilt()
+    val angle by remember(tilt) {
+        derivedStateOf {
+            val gravity = tilt.value
+            val x = gravity.gravityX
+            val y = gravity.gravityY
+            val step = (PI / 60).toFloat()
+            if (x * x + y * y > 0.01f) (atan2(y, x) / step).roundToInt() * step else (-PI / 2).toFloat()
+        }
+    }
+
+    fun edge(offset: Float) = EdgeStroke(
+        width = 1.dp,
+        bevel = 2.dp,
+        color = Color.White.copy(alpha = 0.12f),
+        primary = EdgeLightSource(0.5f + cos(angle + offset), 0.7f + sin(angle + offset), -0.05f),
+        secondary = EdgeLightSource(0.5f, 0.8f, -0.5f, intensity = 0.4f),
+        peak = EdgePeak.Dual,
+    )
+    val barEdge by remember(tilt) { derivedStateOf { edge((-PI / 4).toFloat()) } }
+    val lensEdge by remember(tilt) { derivedStateOf { edge((PI / 2).toFloat()) } }
+
+    Box(
+        modifier = modifier
+            .height(IntrinsicSize.Min)
+            .graphicsLayer {
+                val scale = 1f + 16.dp.toPx() * progress / size.width.coerceAtLeast(1f)
+                scaleX = scale
+                scaleY = scale
+            }
+            .dropShadow(CircleShape, FloatingBarShadow),
+        contentAlignment = Alignment.CenterStart,
+    ) {
+        tabs(
+            Modifier
+                .layerBackdrop(tabLayer)
+                .drawBackdrop(
+                    backdrop = backdrop,
+                    shape = { CircleShape },
+                    effects = {
+                        padding = maxOf(padding, 40.dp.toPx())
+                        vibrancy()
+                        blur(4.dp.toPx())
+                        lens(refractionHeight = 24.dp.toPx(), refractionAmount = 24.dp.toPx())
+                    },
+                    onDrawSurface = { drawRect(surface) },
+                    onDrawFront = { drawEdgeStroke(CircleShape, barEdge, alpha = 0.75f) },
+                )
+                .then(highlight.modifier)
+                .then(highlight.gestureModifier)
+                .padding(horizontal = BarHorizontalPadding, vertical = BarVerticalPadding),
+            interactions,
+        )
+        Box(
+            modifier = Modifier
+                .padding(horizontal = BarHorizontalPadding, vertical = BarVerticalPadding)
+                .fillMaxHeight()
+                .fillMaxWidth(1f / tabCount)
+                .graphicsLayer { translationX = size.width * position() }
+                .drawBackdrop(
+                    backdrop = combined,
+                    shape = { CircleShape },
+                    effects = {
+                        val amount = progress.coerceIn(0f, 1f)
+                        lens(
+                            refractionHeight = 10.dp.toPx() * amount,
+                            refractionAmount = 14.dp.toPx() * amount,
+                            depthEffect = true,
+                            chromaticAberration = 0.5f,
+                        )
+                    },
+                    layerBlock = {
+                        scaleX = 1f + 0.32f * progress
+                        scaleY = 1f + 0.39f * progress
+                    },
+                    onDrawSurface = {
+                        val amount = progress.coerceIn(0f, 1f)
+                        drawRect(shade, alpha = 0.1f * (1f - amount))
+                        drawRect(Color.Black, alpha = 0.03f * amount)
+                    },
+                    onDrawFront = {
+                        if (progress > 0f) drawEdgeStroke(CircleShape, lensEdge, alpha = progress.coerceAtMost(1f))
+                    },
+                )
+                .innerShadow(CircleShape) {
+                    val amount = progress.coerceIn(0f, 1f)
+                    if (amount == 0f) null else InnerShadow(radius = 8.dp * amount, alpha = amount)
+                },
+        )
     }
 }
 
@@ -262,13 +433,16 @@ internal fun FloatingNavigationBar(
 private fun FloatingNavigationBarItem(
     destination: BottomBarDestination,
     selected: Boolean,
+    glassInteractions: MutableInteractionSource?,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     badge: @Composable () -> Unit,
 ) {
-    val interactionSource = remember { MutableInteractionSource() }
-    val pressed by interactionSource.collectIsPressedAsState()
+    val interactionSource = glassInteractions ?: remember { MutableInteractionSource() }
+    val pressed = glassInteractions == null && interactionSource.collectIsPressedAsState().value
     val contentColor = when {
+        glassInteractions != null && selected -> MaterialTheme.colorScheme.primary
+        glassInteractions != null -> MaterialTheme.colorScheme.onSurface
         selected -> MaterialTheme.colorScheme.onSecondaryContainer
         else -> LocalContentColor.current
     }

@@ -12,11 +12,11 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import org.bakasu.bakasu.domain.model.FlashProgress
-import org.bakasu.bakasu.domain.usecase.GetBooleanPreferenceUseCase
+import org.bakasu.bakasu.domain.usecase.GetAppPreferencesUseCase
 import org.bakasu.bakasu.domain.usecase.ObserveKernelFlashUseCase
 import org.bakasu.bakasu.domain.usecase.RebootUseCase
-import org.bakasu.bakasu.domain.usecase.RemovePreferenceUseCase
 import org.bakasu.bakasu.domain.usecase.StartKernelFlashUseCase
+import org.bakasu.bakasu.domain.usecase.UpdateAppPreferencesUseCase
 
 data class KernelFlashUiState(
     val requestUri: String? = null,
@@ -39,11 +39,11 @@ sealed interface KernelFlashUiEvent {
 class KernelFlashViewModel(
     observeKernelFlash: ObserveKernelFlashUseCase,
     private val startKernelFlash: StartKernelFlashUseCase,
-    getBooleanPreference: GetBooleanPreferenceUseCase,
-    private val removePreference: RemovePreferenceUseCase,
+    getPreferences: GetAppPreferencesUseCase,
+    private val updatePreferences: UpdateAppPreferencesUseCase,
     private val reboot: RebootUseCase,
 ) : ViewModel() {
-    private val autoExit = MutableStateFlow(getBooleanPreference(AUTO_EXIT_KEY, false))
+    private val autoExit = MutableStateFlow(getPreferences().autoExitAfterFlash)
     val state: StateFlow<KernelFlashUiState> = combine(
         observeKernelFlash(),
         autoExit,
@@ -65,7 +65,7 @@ class KernelFlashViewModel(
             is KernelFlashUiAction.Start -> startKernelFlash(action.uri, action.selectedSlot, action.skipKsud)
 
             KernelFlashUiAction.ConsumeAutoExit -> {
-                removePreference(AUTO_EXIT_KEY)
+                updatePreferences { it.copy(autoExitAfterFlash = false) }
                 autoExit.value = false
             }
 
@@ -75,9 +75,5 @@ class KernelFlashViewModel(
                 }
             }
         }
-    }
-
-    private companion object {
-        const val AUTO_EXIT_KEY = "auto_exit_after_flash"
     }
 }
