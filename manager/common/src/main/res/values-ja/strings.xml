@@ -191,7 +191,9 @@
     <string name="error_code">エラーコード</string>
     <string name="check_log">ログを確認してください</string>
     <string name="installing_module">モジュールをインストール中: %1$d/%2$d</string>
-    <string name="module_failed_count">%d 個の新しいモジュールのインストールに失敗しました</string>
+    <plurals name="module_failed_count">
+        <item quantity="other">%d 個の新しいモジュールのインストールに失敗しました</item>
+    </plurals>
     <string name="warning_of_meta_module_title">メタモジュールが必要です</string>
     <string name="warning_of_meta_module_summary">このモジュールは /system をマウントしようとしていますが、これはメタモジュールによって処理されています。メタモジュールがないと、モジュールが正常に動作しない可能性があります</string>
     <string name="sort_usage_freq">使用頻度</string>
@@ -233,7 +235,9 @@
     <string name="sus_loop_paths_description_text">ループパスは、非 root ユーザーアプリまたは独立したサービスの起動ごとに SUS_PATH として再設定されます。これにより、追加されたパスの inode ステータスがリセットされたり、カーネル内で inode が再生成される問題に対処できます。</string>
     <string name="home_hook_type">フックタイプ</string>
     <string name="confirm_installation">インストールを確認</string>
-    <string name="confirm_multiple_installation">インストールを確認 (%d 個のファイル)</string>
+    <plurals name="confirm_multiple_installation">
+        <item quantity="other">インストールを確認 (%d 個のファイル)</item>
+    </plurals>
     <string name="install_confirm">インストール</string>
     <string name="module_package">モジュール</string>
     <string name="kernel_package">カーネル</string>
@@ -252,7 +256,9 @@
     <string name="umount_flags_hint">0=通常のアンマウント、2=MNT_DETACH</string>
     <string name="confirm_delete">構成を削除</string>
     <string name="operation_failed">操作が失敗しました</string>
-    <string name="group_contains_apps">%d 個のアプリが含まれています</string>
+    <plurals name="group_contains_apps">
+        <item quantity="other">%d 個のアプリが含まれています</item>
+    </plurals>
     <string name="home_seccomp_status">Seccomp のステータス</string>
     <string name="seccomp_status_not_supported">サポートされていません</string>
     <string name="seccomp_status_disabled">無効</string>
@@ -294,7 +300,7 @@
     <string name="jailbreak_flash_warning">現在、**脱獄モード**で動作しています。**ブートローダーがロックされている**デバイスでパーティションをフラッシュすると、AVB（Android Verified Boot）が機能しなくなり、デバイスが**起動できなくなる**可能性があります。\n\n先に進む前に、ブートローダーのロックが解除されていることを確認してください！</string>
     <string name="jailbreak_flash_warning_countdown">続行（%1$d）</string>
     <string name="settings_auto_jailbreak">自動で脱獄</string>
-    <string name="settings_auto_jailbreak_summary">起動時に Permissive SELinux が検出された場合、Magica を使用して自動的に権限を昇格させます。このアプリに自動起動の権限を付与する必要があります。</string>
+    <string name="settings_auto_jailbreak_summary">起動時に Permissive SELinux が検出された場合、%1$s を使用して自動的に権限を昇格させます。このアプリに自動起動の権限を付与する必要があります。</string>
     <string name="settings_soft_reboot">再起動の代わりにソフト リブートを使用</string>
     <string name="settings_soft_reboot_summary">モジュールのインストール、更新、または有効化／無効化を行う際は、完全な再起動ではなく、ソフト リブートを行います。</string>
     <string name="debug_version_notice">現在、マネージャーのデバッグビルドを使用しています。デバッグ バージョンが何かわからない場合は、直ちにリリースビルドに切り替えてください</string>
@@ -450,7 +456,9 @@
     <string name="repo_module_unavailable">このリポジトリからは入手できません</string>
     <string name="repo_document_error">README を読み込めませんでした</string>
     <string name="repo_no_readme">README はありません</string>
-    <string name="repo_download_count">%1$d 回ダウンロード</string>
+    <plurals name="repo_download_count">
+        <item quantity="other">%1$d 回ダウンロード</item>
+    </plurals>
     <string name="repo_download">ダウンロード</string>
     <string name="repo_download_asset">%1$s をダウンロード</string>
     <string name="repo_changelog_error">変更履歴を読み込めませんでした</string>

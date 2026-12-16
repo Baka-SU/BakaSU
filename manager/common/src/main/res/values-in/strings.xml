@@ -186,7 +186,9 @@
     <string name="error_code">Kode error</string>
     <string name="check_log">Silahkan periksa log</string>
     <string name="installing_module">Modul yang dipasang %1$d/%2$d</string>
-    <string name="module_failed_count">%d Gagal memasang modul baru</string>
+    <plurals name="module_failed_count">
+        <item quantity="other">%d Gagal memasang modul baru</item>
+    </plurals>
     <string name="sort_usage_freq">Frekuensi penggunaan</string>
     <string name="susfs_config_title">Konfigurasi SuSFS</string>
     <string name="susfs_config_setting_title">Konfigurasi SUSFS</string>
@@ -225,7 +227,9 @@
     <string name="sus_loop_paths_description_text">Jalur loop ditandai ulang sebagai SUS_PATH di setiap aplikasi non-root atau layanan terisolasi. Ini membantu mengatasi masalah di mana jalur yang ditambahkan mungkin memiliki status inode direset atau inode dibuat ulang di kernel</string>
     <string name="home_hook_type">Jenis Hook</string>
     <string name="confirm_installation">Konfirmasi Instalasi</string>
-    <string name="confirm_multiple_installation">Konfirmasi Instalasi (Berkas %d)</string>
+    <plurals name="confirm_multiple_installation">
+        <item quantity="other">Konfirmasi Instalasi (Berkas %d)</item>
+    </plurals>
     <string name="install_confirm">Pasang</string>
     <string name="module_package">Modul</string>
     <string name="kernel_package">Kernel</string>
@@ -281,7 +285,7 @@
     <string name="jailbreak_flash_warning">Anda sedang berada dalam **mode Jailbreak**. Melakukan flashing partisi pada perangkat dengan **bootloader terkunci** akan merusak AVB (Android Verified Boot) dan dapat menyebabkan perangkat **gagal melakukan boot**.\n\nPastikan bootloader Anda sudah terbuka sebelum melanjutkan!</string>
     <string name="jailbreak_flash_warning_countdown">Lanjutkan (%1$d)</string>
     <string name="settings_auto_jailbreak">Jailbreak otomatis</string>
-    <string name="settings_auto_jailbreak_summary">Gunakan magica secara otomatis untuk meningkatkan hak akses ketika SELinux Permisif terdeteksi saat boot. Memerlukan izin mulai otomatis untuk aplikasi ini.</string>
+    <string name="settings_auto_jailbreak_summary">Gunakan %1$s secara otomatis untuk meningkatkan hak akses ketika SELinux Permisif terdeteksi saat boot. Memerlukan izin mulai otomatis untuk aplikasi ini.</string>
     <string name="settings_adb_root_summary">Jalankan daemon adbd dengan hak akses root</string>
     <string name="settings_selinux_hide">Sembunyikan modifikasi SELinux</string>
     <string name="settings_selinux_hide_summary">Cegah aplikasi mendeteksi modifikasi SELinux</string>
@@ -361,7 +365,9 @@
     <string name="umount_path_removed">Jalur umount dihapus</string>
     <string name="operation_failed">Operasi gagal</string>
     <string name="changes_take_effect_immediately">Semua perubahan akan segera diterapkan.</string>
-    <string name="group_contains_apps">Berisi %d aplikasi</string>
+    <plurals name="group_contains_apps">
+        <item quantity="other">Berisi %d aplikasi</item>
+    </plurals>
     <string name="meta_module_disabled">modul tidak dimuat, karena metamodul di nonaktifkan</string>
     <string name="module_sort_star_first">Urutkan (Berbintang)</string>
     <string name="selinux_status_enforcing">Enforcing</string>
@@ -478,7 +484,9 @@
     <string name="umount_flags">Unmount Flags</string>
     <string name="meta_module_removed">modul tidak ter-mount, karena metamodul sedang dihapus</string>
     <string name="no_meta_module_installed">module tidak ter-mount, karena metamodul sedang dihapus</string>
-    <string name="assert_support_content">%1$s, %2$d unduhan</string>
+    <plurals name="assert_support_content">
+        <item quantity="other">%1$s, %2$d unduhan</item>
+    </plurals>
     <string name="remote">remot</string>
     <string name="module_shortcut_permission_tip_xiaomi">Silakan aktifkan izin \"Buat pintasan layar utama\" untuk aplikasi ini di pengaturan Xiaomi.</string>
     <string name="module_shortcut_permission_tip_oppo">Silahkan aktifkan izin \"Buat pintasan\" untuk aplikasi ini di pengaturan OPPO.</string>
@@ -582,7 +590,9 @@
     <string name="repo_module_unavailable">Tidak tersedia dari repositori ini</string>
     <string name="repo_document_error">Tidak dapat memuat README</string>
     <string name="repo_no_readme">README tidak tersedia</string>
-    <string name="repo_download_count">%1$d unduhan</string>
+    <plurals name="repo_download_count">
+        <item quantity="other">%1$d unduhan</item>
+    </plurals>
     <string name="repo_download">Unduh</string>
     <string name="repo_download_asset">Unduh %1$s</string>
     <string name="repo_changelog_error">Tidak dapat memuat catatan perubahan</string>
@@ -675,8 +685,6 @@
     <string name="external_link_open_failed">Gagal membuka link</string>
     <string name="susfs_priority_uid_filter_title">Filter UID Prioritas</string>
     <string name="susfs_priority_uid_filter_description">Pilih aplikasi yang UID nya ingin disembunyikan dari syscall prioritas dan prioritas I/O. Berlaku buat UID aplikasi 10000–19999. Perubahan langsung aktif dan akan kembali seperti semula setelah mulai ulang. Aplikasi yang UID nya sama akan ikut terdampak.</string>
-    <string name="susfs_priority_uid_filter_search">Cari Aplikasi</string>
-    <string name="susfs_priority_uid_filter_loading">Memuat aplikasi…</string>
     <string name="susfs_sus_path_uid_filter_title">Visibilitas jalur SUS</string>
     <string name="susfs_sus_path_uid_filter_description">Pilih aplikasi yang dapat melihat jalur (path) yang disembunyikan oleh SUSFS. Aplikasi biasa lainnya tidak dapat melihat jalur ini. Hanya UID aplikasi 10000–19999 yang dapat dipilih. Perubahan langsung berlaku dan akan dipulihkan setelah perangkat dimulai ulang (reboot). Aplikasi yang berbagi UID yang sama akan terpengaruh secara bersamaan.</string>
     <string name="susfs_uid_filter_search">Cari Aplikasi</string>

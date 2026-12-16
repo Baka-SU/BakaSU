@@ -179,7 +179,7 @@ private class PagerSwipeNode(
         SuspendingPointerInputModifierNode {
             val velocityTracker = VelocityTracker()
             awaitEachGesture {
-                val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                val down = awaitFirstDown(requireUnconsumed = false)
                 val state = pagerState
                 val scrollSign = scrollSign()
                 finishNonTouchInput()
@@ -193,7 +193,9 @@ private class PagerSwipeNode(
                 velocityTracker.addPointerInputChange(down)
                 try {
                     while (true) {
-                        val event = awaitPointerEvent(PointerEventPass.Initial)
+                        // Anchored drags (such as snackbar dismissal) consume pointer movement
+                        // directly, before any nested scroll is dispatched.
+                        val event = awaitPointerEvent(if (dragging) PointerEventPass.Initial else PointerEventPass.Main)
                         val change = event.changes.fastFirstOrNull { it.id == pointerId } ?: break
                         if (change.isConsumed) break
                         if (!change.pressed) {
@@ -375,7 +377,13 @@ class PagerFlingTrackerConnection : NestedScrollConnection {
     var haltFling by mutableStateOf(false)
         internal set
 
+    // The vertical fling may finish before the touch that stopped it is released.
+    internal var haltPaging = false
+
     override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+        if (source == NestedScrollSource.UserInput && haltPaging && available.x != 0f) {
+            return Offset(available.x, 0f)
+        }
         if (source == NestedScrollSource.UserInput && available.y != 0f) {
             // A new drag supersedes the pending halt.
             haltFling = false
@@ -389,13 +397,17 @@ class PagerFlingTrackerConnection : NestedScrollConnection {
     }
 
     override suspend fun onPreFling(available: Velocity): Velocity {
-        // The pending halt applies only to the previous fling.
-        haltFling = false
-        isChildFlinging = available.y != 0f
-        return Velocity.Zero
+        if (available.y != 0f) {
+            haltFling = false
+            isChildFlinging = true
+        }
+        if (!haltPaging || available.x == 0f) return Velocity.Zero
+        haltPaging = false
+        return Velocity(available.x, 0f)
     }
 
     override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity {
+        if (consumed.y == 0f && available.y == 0f) return Velocity.Zero
         // Keep halted momentum from reaching an ancestor.
         val haltedVelocity = if (haltFling) Velocity(0f, available.y) else Velocity.Zero
         isChildFlinging = false
@@ -405,7 +417,8 @@ class PagerFlingTrackerConnection : NestedScrollConnection {
 }
 
 /**
- * Requests a child fling halt on touch down and consumes that gesture's horizontal drag.
+ * Halt a vertical fling on touch down. Consume paging through nested scroll so
+ * horizontal drag handlers such as swipe-to-dismiss still receive the gesture.
  * When no child fling is active, leaves horizontal swipes to the native pager.
  */
 fun Modifier.iosStyleMomentumHalt(
@@ -421,14 +434,11 @@ fun Modifier.iosStyleMomentumHalt(
         awaitEachGesture {
             val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
             val downPos = down.position
-            val hadMomentum = flingTracker.isChildFlinging
-            if (!hadMomentum) {
-                return@awaitEachGesture
-            }
+            flingTracker.haltPaging = false
+            if (!flingTracker.isChildFlinging) return@awaitEachGesture
 
             flingTracker.haltFling = true
             onHalted?.invoke()
-            var isHalting = false
 
             while (true) {
                 val event = awaitPointerEvent(pass = PointerEventPass.Initial)
@@ -438,13 +448,11 @@ fun Modifier.iosStyleMomentumHalt(
                 val totalDx = abs(change.position.x - downPos.x)
                 val totalDy = abs(change.position.y - downPos.y)
 
-                if (!isHalting && totalDx > touchSlop && totalDx > totalDy * 2f) {
-                    isHalting = true
+                if (totalDx > touchSlop && totalDx > totalDy * 2f) {
+                    flingTracker.haltPaging = true
+                    break
                 }
-
-                if (isHalting) {
-                    change.consume()
-                } else if (totalDy > touchSlop && totalDy > totalDx) {
+                if (totalDy > touchSlop && totalDy > totalDx) {
                     flingTracker.haltFling = false
                     break
                 }

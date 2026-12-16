@@ -82,7 +82,7 @@
     <string name="jailbreak_flash_warning">Вы знаходзіцеся ў **рэжыме Jailbreak**. ПРАШЫЎКА РАЗДЗЕЛА НА ПРЫЛАДЗЕ З **ЗАБЛАКАВАНЫМ ЗАГРУЗЧЫКАМ** ПАРУШЫЦЬ РАБОТУ AVB (Android Verified Boot) І МОЖА ПРЫВЕСЦІ ДА **ЗБОЮ ЗАГРУЗКІ**.\n\nПераканайцеся, што ваш загрузчык разблакаваны перад тым, як працягваць!</string>
     <string name="jailbreak_flash_warning_countdown">Працягнуць (%1$d)</string>
     <string name="settings_auto_jailbreak">Аўтаматычны Jailbreak</string>
-    <string name="settings_auto_jailbreak_summary">Аўтаматычна выкарыстоўваць Magica для павышэння прывілеяў, калі пры загрузцы выяўляецца дазвольны SELinux. Патрабуецца даць гэтаму дадатку дазвол на аўтазапуск.</string>
+    <string name="settings_auto_jailbreak_summary">Аўтаматычна выкарыстоўваць %1$s для павышэння прывілеяў, калі пры загрузцы выяўляецца дазвольны SELinux. Патрабуецца даць гэтаму дадатку дазвол на аўтазапуск.</string>
     <string name="settings_soft_reboot">Мяккі перазапуск замест перазагрузкі</string>
     <string name="settings_soft_reboot_summary">Выкарыстоўвайце мяккі перазапуск замест поўнага перазапуску пры ўсталёўцы, абнаўленні або пераключэнні модуляў.</string>
     <string name="settings_adb_root_summary">Запусціць дэман adbd з правамі root</string>
@@ -313,7 +313,12 @@
     <string name="error_code">памылка кода</string>
     <string name="check_log">Калі ласка, праверце журнал лога</string>
     <string name="installing_module">Модуль усталёўваецца %1$d/%2$d</string>
-    <string name="module_failed_count">%d Не атрымалася ўсталяваць новы модуль</string>
+    <plurals name="module_failed_count">
+        <item quantity="one">Не атрымалася ўсталяваць %d модуль</item>
+        <item quantity="few">Не атрымалася ўсталяваць %d модулі</item>
+        <item quantity="many">Не атрымалася ўсталяваць %d модуляў</item>
+        <item quantity="other">Не атрымалася ўсталяваць %d модуляў</item>
+    </plurals>
     <string name="warning_of_meta_module_title">Рэкамендуецца мета-модуль</string>
     <string name="warning_of_meta_module_summary">Гэты модуль хоча падключыць /system, што апрацоўваецца модулем meta. Без яго модуль можа не працаваць</string>
     <string name="sort_name">Імя</string>
@@ -363,7 +368,12 @@
     <string name="sus_loop_paths_description_text">Шляхі цыклаў перапазначаюцца як SUS_PATH пры кожным запуску праграмы або ізаляванай службы без правоў root. Гэта дапамагае вырашыць праблемы, з-за якіх дададзеныя шляхі маглі мець скінуты статус inode або перастварацца inode ў ядра</string>
     <string name="home_hook_type">Тып хука</string>
     <string name="confirm_installation">Пацвердзіць усталёўку</string>
-    <string name="confirm_multiple_installation">Пацвердзіць усталёўку (%d файлаў)</string>
+    <plurals name="confirm_multiple_installation">
+        <item quantity="one">Пацвердзіць усталёўку (%d файл)</item>
+        <item quantity="few">Пацвердзіць усталёўку (%d файлы)</item>
+        <item quantity="many">Пацвердзіць усталёўку (%d файлаў)</item>
+        <item quantity="other">Пацвердзіць усталёўку (%d файлаў)</item>
+    </plurals>
     <string name="install_confirm">Усталяваць</string>
     <string name="module_package">Модуль</string>
     <string name="kernel_package">Ядро</string>
@@ -394,7 +404,12 @@
     <string name="umount_path_removed">Шлях размантавання выдалены</string>
     <string name="operation_failed">Аперацыя прайшла няўдала</string>
     <string name="changes_take_effect_immediately">Усе змены ўступяць у сілу неадкладна.</string>
-    <string name="group_contains_apps">Змяшчае %d праграм</string>
+    <plurals name="group_contains_apps">
+        <item quantity="one">Змяшчае %d праграму</item>
+        <item quantity="few">Змяшчае %d праграмы</item>
+        <item quantity="many">Змяшчае %d праграм</item>
+        <item quantity="other">Змяшчае %d праграм</item>
+    </plurals>
     <string name="meta_module_disabled">модуль не падключаны, бо мета-модуль адключаны</string>
     <string name="meta_module_removed">Модуль не падключаны, бо мета-модуль выдаляецца</string>
     <string name="no_meta_module_installed">Модуль не падключаны, бо мета-модуль не ўсталяваны</string>
@@ -407,7 +422,12 @@
     <string name="release">Рэлізы</string>
     <string name="info">Інфармацыя</string>
     <string name="source_code">Зыходны код</string>
-    <string name="assert_support_content">%1$s, %2$d загрузак</string>
+    <plurals name="assert_support_content">
+        <item quantity="one">%1$s, %2$d загрузка</item>
+        <item quantity="few">%1$s, %2$d загрузкі</item>
+        <item quantity="many">%1$s, %2$d загрузак</item>
+        <item quantity="other">%1$s, %2$d загрузак</item>
+    </plurals>
     <string name="show_detail_or_hide_detail">Паказаць або схаваць падрабязнасці</string>
     <string name="local">мясцовы</string>
     <string name="remote">дыстанцыйны</string>

@@ -1,6 +1,3 @@
-// Adapted from tiann/KernelSU@a8beee035fe89e5a32c825fb33c75a578e68a980.
-// Author: YuKongA. GNU GPL v3; see the repository LICENSE.
-
 package org.bakasu.bakasu.ui.component.markdown
 
 import androidx.compose.foundation.ScrollState
@@ -56,21 +53,17 @@ import org.jsoup.nodes.TextNode
 
 private const val MAX_HTML_SPAN = 1_000
 private const val MAX_GRID_WIDTH_PX = 1 shl 20
-
-// Leave room in Compose's 24-bit layout bounds for the caption and surrounding content.
 private const val MAX_LAYOUT_HEIGHT_PX = 1 shl 23
 private val tableWidthPattern = Regex("([0-9]{1,5}(?:\\.[0-9]+)?)\\s*(px|%)?", RegexOption.IGNORE_CASE)
 private val cellHorizontalPadding = 8.dp
 private val TableHeaderScope = SemanticsPropertyKey<String>("TableHeaderScope", "org.bakasu.bakasu.tableHeaderScope")
 
-/** A table's independently measurable rows, captions, and shared horizontal viewport. */
 internal class DocumentTablePlan(val table: Element) {
     private val model = table.parseTable()
     private val bands = model.rowBands()
     private val firstBandItem = if (model.caption?.bottom == false) 1 else 0
     private var cachedColumns: TableColumnOffsets? = null
 
-    // All bands measure to the same horizontal bounds and retain the offset between items.
     val horizontalScrollState by lazy(LazyThreadSafetyMode.NONE) { ScrollState(0) }
     val itemCount = (bands.size + if (model.caption == null) 0 else 1).coerceAtLeast(1)
 
@@ -143,11 +136,6 @@ internal class DocumentTablePlan(val table: Element) {
     }
 }
 
-/**
- * A table takes its viewport from its own parent, including when nested in a cell.
- * The caller owns vertical scrolling and supplies the caption and cell bodies.
- * The content slot receives the layout direction inherited by each cell or caption.
- */
 @Composable
 internal fun DocumentTable(
     table: Element,
@@ -244,7 +232,7 @@ private fun DocumentTableGrid(
     }
     Layout(
         modifier = modifier
-            .then(documentAnchor(request.takeIf { anchor != null }, anchorBounds?.value, waitForBounds = true))
+            .documentAnchor(request.takeIf { anchor != null }, anchorBounds?.value, waitForBounds = true)
             .semantics(mergeDescendants = true) {
                 isTraversalGroup = true
                 collectionInfo = CollectionInfo(model.rows.size, model.edges.last())
@@ -367,7 +355,6 @@ private fun DrawScope.drawTableGrid(
         val cellHeight = (rows[row + cell.rowSpan] - rows[row]).toFloat()
         if (cellWidth <= 0f || cellHeight <= 0f) continue
         if (cell.header && !model.rows[cell.row].header) drawRect(headerColor, Offset(x, y), Size(cellWidth, cellHeight))
-        // Half a border from each neighbor makes adjoining edges a single line.
         val stroke = minOf(border / 2, cellWidth, cellHeight)
         drawRect(borderColor, Offset(x + stroke / 2, y + stroke / 2), Size(cellWidth - stroke, cellHeight - stroke), style = Stroke(stroke))
     }
@@ -377,7 +364,6 @@ private fun DrawScope.drawTableGrid(
         drawRect(borderColor, Offset(stroke / 2, stroke / 2), Size(width - stroke, height - stroke), style = Stroke(stroke))
         return
     }
-    // Draw the outside edges without adding a second horizontal border between items.
     val top = if (band.startRow == 0) stroke else 0f
     val bottom = if (band.endRow == model.rows.size) minOf(stroke, height - top) else 0f
     val sidesHeight = height - top - bottom
@@ -418,7 +404,6 @@ private data class TableModel(
             var endRow = startRow + 1
             var endCell = startCell
             var hasBaselines = false
-            // Follow transitive rowspans so every cell and all rows it sizes stay in one item.
             while (endCell < cells.size) {
                 val cell = cells[endCell]
                 if (cell.row >= endRow) break
@@ -431,6 +416,44 @@ private data class TableModel(
             startCell = endCell
         }
         if (isEmpty() && anchors.isNotEmpty()) add(fullBand)
+    }
+
+    override fun equals(other: Any?): Boolean {
+        if (this === other) return true
+        if (javaClass != other?.javaClass) return false
+
+        other as TableModel
+
+        if (hasBaselines != other.hasBaselines) return false
+        if (rows != other.rows) return false
+        if (cells != other.cells) return false
+        if (columns != other.columns) return false
+        if (!edges.contentEquals(other.edges)) return false
+        if (anchors != other.anchors) return false
+        if (caption != other.caption) return false
+        if (width != other.width) return false
+        if (alignment != other.alignment) return false
+        if (direction != other.direction) return false
+        if (fullBand != other.fullBand) return false
+        if (position != other.position) return false
+
+        return true
+    }
+
+    override fun hashCode(): Int {
+        var result = hasBaselines.hashCode()
+        result = 31 * result + rows.hashCode()
+        result = 31 * result + cells.hashCode()
+        result = 31 * result + columns.hashCode()
+        result = 31 * result + edges.contentHashCode()
+        result = 31 * result + anchors.hashCode()
+        result = 31 * result + caption.hashCode()
+        result = 31 * result + width.hashCode()
+        result = 31 * result + alignment.hashCode()
+        result = 31 * result + direction.hashCode()
+        result = 31 * result + fullBand.hashCode()
+        result = 31 * result + position.hashCode()
+        return result
     }
 }
 
@@ -496,7 +519,6 @@ private fun TableAnchor.bounds(
     val end: Int
     val top: Int
     val bottom: Int
-    // Target the leading edge so a group larger than the viewport still scrolls into view.
     when (this) {
         is TableAnchor.Rows -> {
             start = 0
@@ -574,7 +596,6 @@ private fun Element.parseTable(): TableModel {
         val sectionAlignment = section?.htmlAlignment()
         val sectionVertical = section?.htmlVertical()
         val sectionDirection = section?.htmlDirection()
-        // Only active multirow spans occupy the map; single-row cells move the cursor once.
         val active = TreeMap<Int, RowSpan>()
         val expiring = PriorityQueue<RowSpan>(compareBy { it.endRow })
         for (rowElement in groupRows) {
@@ -598,7 +619,6 @@ private fun Element.parseTable(): TableModel {
                 } else {
                     minOf(declaredRowSpan?.coerceIn(1, MAX_HTML_SPAN) ?: 1, remainingRows)
                 }
-                // Find the first contiguous interval that does not overlap an earlier rowspan.
                 while (true) {
                     val previous = active.floorEntry(column)?.value
                     if (previous != null && previous.end > column) {
@@ -648,7 +668,6 @@ private fun Element.parseTable(): TableModel {
         }
     }
     for (footer in footers) addRows(footer.children().filter { it.normalName() == "tr" }, footer)
-    // Use one display track per distinct boundary interval, not one per possible HTML slot.
     val tracks = edges.toIntArray()
     for (cell in cells) {
         cell.startTrack = tracks.binarySearch(cell.column)
@@ -686,7 +705,6 @@ private fun TableModel.columnOffsets(viewport: Int, density: Density): IntArray 
             idealWidths[i] = minWidths[i]
         }
     }
-    // Set independent widths before distributing deficits requested by spanning cells.
     for (singleTrack in booleanArrayOf(true, false)) {
         for (cell in cells) {
             val start = cell.startTrack
@@ -699,7 +717,6 @@ private fun TableModel.columnOffsets(viewport: Int, density: Density): IntArray 
             idealWidths.growRange(start, end, ideal)
         }
     }
-    // Captions share the visible width of the grid and can widen otherwise narrow tracks.
     caption?.let {
         minWidths.growRange(0, count, minOf(it.text.minimumWidth(), viewport))
         idealWidths.growRange(0, count, minOf(it.text.idealWidth(), viewport))
@@ -802,7 +819,6 @@ private data class TableTextWidth(
     val declaredImageWidth: Float,
 )
 
-/** Cheap sizing hint only: slots are measured once, without intrinsic calls into nested layouts. */
 private fun Element.tableTextWidth(): TableTextWidth {
     var word = 0
     var line = 0
@@ -842,7 +858,6 @@ private fun Element.tableTextWidth(): TableTextWidth {
                         word = 0
                         if (char == '\n' && element.normalName() == "pre") newLine() else line++
                     } else {
-                        // Wide scripts need more room than an average Latin character.
                         val weight = if (char >= '\u2e80') 2 else 1
                         word += weight
                         line += weight

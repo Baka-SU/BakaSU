@@ -10,6 +10,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.Environment
 import android.os.IBinder
+import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.content.FileProvider
 import java.io.File
@@ -38,6 +39,7 @@ import org.bakasu.bakasu.data.module.registry.DownloadVerificationException
 import org.bakasu.bakasu.data.module.registry.DownloadVerifier
 import org.bakasu.bakasu.data.module.registry.RegistryDownloadStore
 import org.bakasu.bakasu.data.module.registry.RegistryUrls
+import org.bakasu.bakasu.data.network.HttpClientProvider
 import org.bakasu.bakasu.data.settings.SettingsPlatformRepository
 import org.bakasu.bakasu.data.update.ManagerUpdateRepository
 import org.bakasu.bakasu.data.update.ZipRangeArchive
@@ -49,7 +51,7 @@ import org.koin.android.ext.android.inject
 
 class DownloadService : Service() {
     private val downloadRepository: DownloadRepository by inject()
-    private val httpClient: OkHttpClient by inject()
+    private val httpClients: HttpClientProvider by inject()
     private val managerUpdateRepository: ManagerUpdateRepository by inject()
     private val settingsRepository: SettingsPlatformRepository by inject()
 
@@ -83,21 +85,19 @@ class DownloadService : Service() {
     private val removingIds = ConcurrentHashMap.newKeySet<Int>()
     private val activeJobs = ConcurrentHashMap<Int, Job>()
     private val activeCalls = ConcurrentHashMap<Int, Call>()
-    private val registryClient by lazy {
-        httpClient.newBuilder().followSslRedirects(true).addNetworkInterceptor { chain ->
-            if (!RegistryUrls.isAllowedDownloadHop(chain.request().url.toString())) {
-                throw DownloadVerificationException(DownloadVerificationException.Reason.URL_NOT_ALLOWED, "Download redirect not allowed")
-            }
-            chain.proceed(chain.request())
-        }.addInterceptor { chain ->
-            val response = chain.proceed(chain.request())
-            if (!RegistryUrls.isAllowedDownloadHop(response.request.url.toString())) {
-                response.close()
-                throw DownloadVerificationException(DownloadVerificationException.Reason.URL_NOT_ALLOWED, "Download redirect not allowed")
-            }
-            response
-        }.build()
-    }
+    private fun registryClient(): OkHttpClient = httpClients.current().newBuilder().followSslRedirects(true).addNetworkInterceptor { chain ->
+        if (!RegistryUrls.isAllowedDownloadHop(chain.request().url.toString())) {
+            throw DownloadVerificationException(DownloadVerificationException.Reason.URL_NOT_ALLOWED, "Download redirect not allowed")
+        }
+        chain.proceed(chain.request())
+    }.addInterceptor { chain ->
+        val response = chain.proceed(chain.request())
+        if (!RegistryUrls.isAllowedDownloadHop(response.request.url.toString())) {
+            response.close()
+            throw DownloadVerificationException(DownloadVerificationException.Reason.URL_NOT_ALLOWED, "Download redirect not allowed")
+        }
+        response
+    }.build()
     private val lastNotifiedProgress = ConcurrentHashMap<Int, Int>()
     private val serviceScope by lazy { CoroutineScope(SupervisorJob() + Dispatchers.IO) }
     private lateinit var notificationManager: NotificationManager
@@ -277,12 +277,13 @@ class DownloadService : Service() {
                 }
                 val root = registryStoreRoot()
                 runCatching { RegistryDownloadStore.cleanup(root, 7L * 24 * 60 * 60 * 1000) }
-                val call = registryClient.newCall(Request.Builder().url(url).build())
+                    .onFailure { Log.w("DownloadService", "Registry cleanup failed", it) }
+                val call = registryClient().newCall(Request.Builder().url(url).build())
                 activeCalls[id] = call
                 ensureActive()
                 val file = call.execute().use { response ->
                     if (!response.isSuccessful) throw HttpStatusException(response.code)
-                    val body = response.body ?: throw IOException("Empty body")
+                    val body = response.body
                     RegistryDownloadStore.download(
                         input = body.byteStream(),
                         root = root,
@@ -340,7 +341,7 @@ class DownloadService : Service() {
                     SOURCE_DIRECT_APK -> downloadUrlToTarget(id, url, target)
 
                     SOURCE_NIGHTLY_ARTIFACT -> {
-                        val archive = ZipRangeArchive(httpClient)
+                        val archive = ZipRangeArchive(httpClients.current())
                         val entry = managerUpdateRepository.findNightlyApkEntry(
                             entries = archive.listEntries(url),
                             expectedVersionCode = expectedVersionCode,
@@ -398,14 +399,14 @@ class DownloadService : Service() {
     }
 
     private suspend fun downloadUrlToTarget(id: Int, url: String, target: File) {
-        val call = httpClient.newCall(Request.Builder().url(url).build())
+        val call = httpClients.current().newCall(Request.Builder().url(url).build())
         activeCalls[id] = call
         var completed = false
         try {
             currentCoroutineContext().ensureActive()
             call.execute().use { response ->
                 if (!response.isSuccessful) throw HttpStatusException(response.code)
-                val body = response.body ?: throw IOException("Empty body")
+                val body = response.body
                 val total = body.contentLength()
                 body.byteStream().use { source ->
                     FileOutputStream(target).use { output ->

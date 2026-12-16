@@ -72,6 +72,7 @@ import com.yalantis.ucrop.view.UCropView
 import java.io.Serializable
 import kotlin.math.max
 import kotlin.math.min
+import kotlin.math.roundToInt
 import org.bakasu.bakasu.R
 import org.bakasu.bakasu.ui.component.AppTopAppBar
 import org.bakasu.bakasu.ui.component.KeyPointSlider
@@ -318,7 +319,7 @@ private fun BackgroundCropScreen(
                                 .height(48.dp),
                         ) {
                             KeyPointSlider(
-                                value = rotationAngle.coerceIn(-180f, 180f),
+                                value = { rotationAngle.coerceIn(-180f, 180f) },
                                 onValueChange = ::updateRotation,
                                 valueRange = -180f..180f,
                                 keyPoints = listOf(-90f, 0f, 90f),
@@ -495,9 +496,7 @@ private fun OverlayView.setAspectLockedCornerResize(aspectRatio: Float) {
     }
 
     val touchThreshold = 48f * resources.displayMetrics.density
-    val minCropSize = resources
-        .getDimensionPixelSize(com.yalantis.ucrop.R.dimen.ucrop_default_crop_rect_min_size)
-        .toFloat()
+    val minCropSize = (100f * resources.displayMetrics.density).roundToInt().toFloat()
     var activeCornerIndex = -1
 
     setOnTouchListener { view, event ->

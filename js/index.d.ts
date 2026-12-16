@@ -33,6 +33,21 @@ declare function spawn(command: string, args: string[]): ChildProcess;
 declare function spawn(command: string, options: SpawnOptions): ChildProcess;
 declare function spawn(command: string, args: string[], options: SpawnOptions): ChildProcess;
 
+declare function isRunningInWearOS(): boolean;
+
+export interface WearOSEnvironmentInfo {
+    version: number;
+    scale: number;
+    round: boolean;
+    hourCycle: 'h12' | 'h23';
+}
+
+declare function getWearOSEnvironmentInfo(): WearOSEnvironmentInfo | null;
+
+declare function setScaleForWebViewEnable(enabled?: boolean): void;
+
+declare function resetRotaryTarget(): void;
+
 declare function fullScreen(isFullScreen: boolean);
 
 declare function enableEdgeToEdge(enable: boolean);
@@ -182,6 +197,10 @@ declare const io: KsuIO;
 export {
     exec,
     spawn,
+    isRunningInWearOS,
+    getWearOSEnvironmentInfo,
+    setScaleForWebViewEnable,
+    resetRotaryTarget,
     fullScreen,
     enableEdgeToEdge,
     toast,

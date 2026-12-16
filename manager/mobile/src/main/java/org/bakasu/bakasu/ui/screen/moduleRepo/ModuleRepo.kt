@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
-import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -43,7 +42,6 @@ import androidx.compose.material3.DropdownMenuGroup
 import androidx.compose.material3.DropdownMenuPopup
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LoadingIndicator
@@ -105,6 +103,7 @@ import org.bakasu.bakasu.domain.model.RepositorySource
 import org.bakasu.bakasu.domain.usecase.ObserveAssetDownloadUseCase
 import org.bakasu.bakasu.ui.activity.PermissionRequestInterface
 import org.bakasu.bakasu.ui.component.CatalogCard
+import org.bakasu.bakasu.ui.component.ModuleActionButton
 import org.bakasu.bakasu.ui.component.NetworkRefreshContent
 import org.bakasu.bakasu.ui.component.RepositoryEmptyContent
 import org.bakasu.bakasu.ui.component.SearchAppBar
@@ -577,15 +576,11 @@ fun OnlineModuleItem(
         HorizontalDivider(thickness = Dp.Hairline)
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.End),
+            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            FilledTonalButton(
-                onClick = onOpen,
-                modifier = Modifier.defaultMinSize(minWidth = 52.dp, minHeight = 32.dp),
-                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 7.dp),
-            ) {
-                Icon(Icons.TwoTone.WebAsset, contentDescription = stringResource(R.string.learn_more), modifier = Modifier.size(20.dp))
+            ModuleActionButton(onClick = onOpen) {
+                Icon(Icons.TwoTone.WebAsset, contentDescription = stringResource(R.string.learn_more))
             }
             if (onQuickInstall != null && (!module.detailLoaded || module.latestAsset?.assets?.isNotEmpty() == true)) {
                 key(module.latestAsset?.assets) {
@@ -621,16 +616,15 @@ private fun QuickInstallButton(module: CatalogModule, loading: Boolean, enabled:
     } else {
         stringResource(if (module.isScript) R.string.script_run else R.string.repo_install_latest)
     }
-    FilledTonalButton(
+    ModuleActionButton(
         onClick = onClick,
         enabled = enabled && !loading && !downloading,
-        modifier = Modifier.defaultMinSize(minWidth = 52.dp, minHeight = 32.dp).semantics { contentDescription = description },
-        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 7.dp),
+        modifier = Modifier.semantics { contentDescription = description },
     ) {
         when {
-            loading -> LoadingIndicator(modifier = Modifier.size(24.dp))
-            downloading -> CircularProgressIndicator(progress = { progress / 100f }, modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
-            else -> Icon(if (module.isScript) Icons.TwoTone.PlayArrow else Icons.TwoTone.Download, contentDescription = null, modifier = Modifier.size(24.dp))
+            loading -> LoadingIndicator()
+            downloading -> CircularProgressIndicator(progress = { progress / 100f }, strokeWidth = 2.dp)
+            else -> Icon(if (module.isScript) Icons.TwoTone.PlayArrow else Icons.TwoTone.Download, contentDescription = null)
         }
     }
 }

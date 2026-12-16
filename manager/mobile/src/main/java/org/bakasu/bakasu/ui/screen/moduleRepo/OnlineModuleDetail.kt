@@ -55,7 +55,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -108,6 +107,7 @@ import org.bakasu.bakasu.ui.component.settings.lazySegmentColumn
 import org.bakasu.bakasu.ui.navigation.LocalNavigator
 import org.bakasu.bakasu.ui.navigation.Navigator
 import org.bakasu.bakasu.ui.navigation.Route
+import org.bakasu.bakasu.ui.theme.ScreenEdgePadding
 import org.bakasu.bakasu.ui.theme.blurSource
 import org.bakasu.bakasu.ui.util.LocalPermissionRequestInterface
 import org.bakasu.bakasu.ui.util.LocalSnackbarHost
@@ -116,8 +116,8 @@ import org.bakasu.bakasu.ui.viewmodel.ModuleDetailUiAction
 import org.bakasu.bakasu.ui.viewmodel.ModuleDetailUiState
 import org.bakasu.bakasu.ui.viewmodel.ModuleDetailViewModel
 import org.bakasu.bakasu.ui.viewmodel.ReleaseDetailsState
-import org.koin.androidx.compose.koinViewModel
 import org.koin.compose.koinInject
+import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 
 /**
@@ -125,7 +125,7 @@ import org.koin.core.parameter.parametersOf
  * @date 2025/12/7
  */
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun OnlineModuleDetailScreen(
     moduleId: String,
@@ -137,60 +137,6 @@ fun OnlineModuleDetailScreen(
     )
     val state by viewModel.state.collectAsStateWithLifecycle()
     val module = state.module
-    if (module == null) {
-        val navigator = LocalNavigator.current
-        val scroll = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(
-            rememberTopAppBarState(
-                initialHeightOffset = -154f,
-                initialHeightOffsetLimit = -154f,
-            ),
-        )
-        Scaffold(
-            modifier = Modifier.nestedScroll(scroll.nestedScrollConnection),
-            topBar = {
-                AppTopAppBar(
-                    title = {
-                        Text(
-                            stringResource(R.string.module_repo),
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    },
-                    navigationIcon = { AppBackButton(onClick = { navigator.pop() }) },
-                    scrollBehavior = scroll,
-                )
-            },
-            containerColor = Color.Transparent,
-            contentColor = MaterialTheme.colorScheme.onSurface,
-            contentWindowInsets = adaptiveScaffoldWindowInsets(),
-            snackbarHost = { SwipeableSnackbarHost(hostState = LocalSnackbarHost.current) },
-            content = { padding: PaddingValues ->
-                Box(modifier = Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
-                    if (state.loading) {
-                        LoadingIndicator()
-                    } else {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text(
-                                stringResource(state.error?.resId ?: R.string.repo_error_network),
-                            )
-                            if (state.error != ModuleCatalogFailure.NotFound) {
-                                FilledTonalButton(onClick = { viewModel.dispatch(ModuleDetailUiAction.Retry) }) {
-                                    Text(stringResource(R.string.network_retry))
-                                }
-                            }
-                        }
-                    }
-                }
-            },
-        )
-        return
-    }
-    OnlineModuleDetailContent(module, viewModel)
-}
-
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
-@Composable
-private fun OnlineModuleDetailContent(module: CatalogModule, viewModel: ModuleDetailViewModel) {
     val coroutineScope = rememberCoroutineScope()
 
     val tabTitles = listOf(stringResource(R.string.readme), stringResource(R.string.release), stringResource(R.string.info))
@@ -213,18 +159,20 @@ private fun OnlineModuleDetailContent(module: CatalogModule, viewModel: ModuleDe
             AppTopAppBar(
                 title = {
                     Text(
-                        text = module.moduleName,
-                        maxLines = 2,
+                        text = module?.moduleName ?: moduleId,
+                        maxLines = if (module?.authors.isNullOrBlank()) 2 else 1,
                         overflow = TextOverflow.Ellipsis,
                     )
                 },
                 navigationIcon = { AppBackButton(onClick = { navigator.pop() }) },
                 actions = {
-                    TopBarIconPill(onClick = { uriHandler.openUri(module.pageUrl) }) {
-                        Icon(
-                            imageVector = Icons.TwoTone.OpenInBrowser,
-                            contentDescription = stringResource(R.string.open_module_home_page),
-                        )
+                    if (module?.detailLoaded == true) {
+                        TopBarIconPill(onClick = { uriHandler.openUri(module.pageUrl) }) {
+                            Icon(
+                                imageVector = Icons.TwoTone.OpenInBrowser,
+                                contentDescription = stringResource(R.string.open_module_home_page),
+                            )
+                        }
                     }
                 },
                 scrollBehavior = scrollBehavior,
@@ -254,18 +202,31 @@ private fun OnlineModuleDetailContent(module: CatalogModule, viewModel: ModuleDe
             HorizontalPagerWithInteraction(
                 state = pagerState,
                 modifier = Modifier.fillMaxSize().blurSource(),
+                enableGestureOverride = false,
             ) { page ->
+                if (module == null) {
+                    Column(
+                        modifier = Modifier.fillMaxSize().padding(innerPadding),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center,
+                    ) {
+                        if (state.loading) {
+                            LoadingIndicator()
+                            return@Column
+                        }
+                        Text(stringResource(state.error?.resId ?: R.string.repo_error_network))
+                        if (state.error != ModuleCatalogFailure.NotFound) {
+                            FilledTonalButton(onClick = { viewModel.dispatch(ModuleDetailUiAction.Retry) }) {
+                                Text(stringResource(R.string.network_retry))
+                            }
+                        }
+                    }
+                    return@HorizontalPagerWithInteraction
+                }
                 when (page) {
-                    0 -> ReadmeTab(module, scrollBehavior.nestedScrollConnection, innerPadding, viewModel)
-
-                    1 -> ReleasesTab(
-                        module,
-                        scrollBehavior.nestedScrollConnection,
-                        innerPadding,
-                        viewModel,
-                    )
-
-                    2 -> InfoTab(module, scrollBehavior.nestedScrollConnection, innerPadding, viewModel)
+                    0 -> ReadmeTab(module, innerPadding, viewModel)
+                    1 -> ReleasesTab(module, innerPadding, viewModel)
+                    2 -> InfoTab(module, innerPadding, viewModel)
                 }
             }
         },
@@ -276,7 +237,6 @@ private fun OnlineModuleDetailContent(module: CatalogModule, viewModel: ModuleDe
 @Composable
 fun InfoTab(
     module: CatalogModule,
-    nestedScrollConnection: NestedScrollConnection,
     innerPadding: PaddingValues,
     viewModel: ModuleDetailViewModel? = null,
 ) {
@@ -288,6 +248,7 @@ fun InfoTab(
     val infoTitle = stringResource(R.string.info)
     val repositoryTitle = stringResource(R.string.module_repo)
     val info = buildList {
+        if (module.summary.isNotBlank()) add(ModuleInfoRow(R.string.description, module.summary))
         metadata?.let {
             it.stars?.let { stars ->
                 val repository = metadata.starsRepository
@@ -299,9 +260,7 @@ fun InfoTab(
         }
     }
     LazyColumn(
-        modifier = Modifier
-            .fillMaxSize()
-            .nestedScroll(nestedScrollConnection),
+        modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(
             top = innerPadding.calculateTopPadding() + 16.dp,
             start = innerPadding.calculateStartPadding(layoutDirection),
@@ -398,19 +357,17 @@ private fun DetailNotice(module: CatalogModule, state: ModuleDetailUiState?, vie
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun ReleasesTab(
     module: CatalogModule,
-    nestedScrollConnection: NestedScrollConnection,
     innerPadding: PaddingValues,
     viewModel: ModuleDetailViewModel? = null,
 ) {
     val state = viewModel?.state?.collectAsStateWithLifecycle()?.value
     val layoutDirection = LocalLayoutDirection.current
     LazyColumn(
-        modifier = Modifier
-            .fillMaxSize()
-            .nestedScroll(nestedScrollConnection),
+        modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(
             top = innerPadding.calculateTopPadding() + 12.dp,
             start = innerPadding.calculateStartPadding(layoutDirection),
@@ -419,7 +376,14 @@ fun ReleasesTab(
         ),
     ) {
         item(key = "status") { DetailNotice(module, state, viewModel) }
-        if (module.detailLoaded && module.releases.isEmpty()) {
+        if (state?.error != null) return@LazyColumn
+        if (state?.loading == true && module.releases.isEmpty()) {
+            item(key = "loading") {
+                Box(Modifier.fillParentMaxSize(), contentAlignment = Alignment.Center) {
+                    LoadingIndicator()
+                }
+            }
+        } else if (module.detailLoaded && module.releases.isEmpty()) {
             item(key = "empty") {
                 Text(stringResource(R.string.repo_no_releases), modifier = Modifier.padding(16.dp))
             }
@@ -476,7 +440,6 @@ private fun LazyListScope.releaseGroup(module: CatalogModule, release: ModuleRel
 @Composable
 private fun ReadmeTab(
     module: CatalogModule,
-    nestedScrollConnection: NestedScrollConnection,
     innerPadding: PaddingValues,
     viewModel: ModuleDetailViewModel,
 ) {
@@ -491,9 +454,8 @@ private fun ReadmeTab(
     val content = readme?.content.orEmpty()
     val listState = rememberLazyListState()
     val nativeDocument = rememberDocumentContentState(readme) { index -> listState.scrollToItem(index + 1) }
-    val detailFailed = !module.detailLoaded && state.error != null
-    val documentLoading = !detailFailed && (!module.detailLoaded || document == null || document.loading)
-    val documentFailed = detailFailed || document?.failed == true
+    val documentLoading = !module.detailLoaded || document == null || document.loading
+    val documentFailed = document?.failed == true
     Box(
         Modifier.fillMaxSize().padding(
             start = innerPadding.calculateStartPadding(layoutDirection),
@@ -501,7 +463,7 @@ private fun ReadmeTab(
         ),
     ) {
         LazyColumn(
-            Modifier.fillMaxSize().nestedScroll(nestedScrollConnection),
+            Modifier.fillMaxSize(),
             state = listState,
             contentPadding = PaddingValues(
                 top = innerPadding.calculateTopPadding(),
@@ -510,14 +472,12 @@ private fun ReadmeTab(
         ) {
             item(key = "status") { DetailNotice(module, state, viewModel) }
             when {
-                documentLoading -> Unit
+                state.error != null || documentLoading -> Unit
 
                 documentFailed -> item(key = "error") {
                     Column(Modifier.fillMaxWidth().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                         Text(stringResource(R.string.repo_document_error))
-                        TextButton(onClick = {
-                            if (!module.detailLoaded) viewModel.dispatch(ModuleDetailUiAction.Retry) else viewModel.loadReadme(retry = true)
-                        }) {
+                        TextButton(onClick = { viewModel.loadReadme(retry = true) }) {
                             Text(stringResource(R.string.network_retry))
                         }
                     }
@@ -529,13 +489,27 @@ private fun ReadmeTab(
                     }
                 }
 
-                else -> items(nativeDocument?.itemCount ?: 0, key = { "document:$it" }) { index ->
-                    nativeDocument?.Item(index)
+                nativeDocument != null -> items(nativeDocument.itemCount, key = { "document:$it" }) { index ->
+                    CatalogCard(
+                        modifier = Modifier.padding(horizontal = ScreenEdgePadding).padding(top = if (index == 0) 8.dp else 0.dp),
+                        shape = nativeDocument.cardShape(index, 16.dp),
+                        contentPadding = PaddingValues(0.dp),
+                    ) {
+                        nativeDocument.Item(index)
+                    }
                 }
             }
         }
-        if (documentLoading || (!documentFailed && content.isNotBlank() && nativeDocument == null)) {
-            LoadingIndicator(Modifier.align(Alignment.Center))
+        if (state.error == null && (documentLoading || (!documentFailed && content.isNotBlank() && nativeDocument == null))) {
+            Box(
+                modifier = Modifier.fillMaxSize().padding(
+                    top = innerPadding.calculateTopPadding(),
+                    bottom = innerPadding.calculateBottomPadding(),
+                ),
+                contentAlignment = Alignment.Center,
+            ) {
+                LoadingIndicator()
+            }
         }
     }
 }

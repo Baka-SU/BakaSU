@@ -30,13 +30,20 @@ import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -60,7 +67,6 @@ import org.koin.compose.koinInject
 private val flashCardHorizontalPadding = 16.dp
 private val flashCardSpacing = 8.dp
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun FlashOutputScreen(
     state: FlashState,
@@ -75,6 +81,12 @@ fun FlashOutputScreen(
     val savedTemplate = stringResource(R.string.log_saved)
     val scope = rememberCoroutineScope()
     val scrollState = rememberScrollState()
+    var rebootButtonHeight by remember { mutableIntStateOf(0) }
+    val buttonClearance = if (state.showReboot) {
+        with(LocalDensity.current) { rebootButtonHeight.toDp() } + 16.dp
+    } else {
+        0.dp
+    }
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(
         rememberTopAppBarState(
             initialHeightOffset = -154f,
@@ -97,9 +109,12 @@ fun FlashOutputScreen(
         },
         floatingActionButton = {
             if (state.showReboot) {
-                ExtendedFloatingActionButton(onClick = onReboot, icon = {
-                    Icon(Icons.TwoTone.Refresh, contentDescription = stringResource(R.string.reboot))
-                }, text = { Text(stringResource(R.string.reboot)) })
+                ExtendedFloatingActionButton(
+                    modifier = Modifier.onSizeChanged { rebootButtonHeight = it.height },
+                    onClick = onReboot,
+                    icon = { Icon(Icons.TwoTone.Refresh, contentDescription = stringResource(R.string.reboot)) },
+                    text = { Text(stringResource(R.string.reboot)) },
+                )
             }
         },
         snackbarHost = { SwipeableSnackbarHost(hostState = snackbarHost) },
@@ -117,7 +132,9 @@ fun FlashOutputScreen(
             Spacer(Modifier.height(padding.calculateTopPadding() + 12.dp))
             headerContent?.invoke()
             Box(Modifier.fillMaxWidth().weight(1f).verticalScroll(scrollState)) {
-                LaunchedEffect(state.output) { scrollState.animateScrollTo(scrollState.maxValue) }
+                LaunchedEffect(state.output, state.status, buttonClearance) {
+                    scrollState.animateScrollTo(scrollState.maxValue)
+                }
                 Column(Modifier.fillMaxWidth()) {
                     CatalogCard(
                         Modifier
@@ -131,35 +148,29 @@ fun FlashOutputScreen(
                             fontFamily = monospaceFontFamily(),
                         )
                     }
-                    FlashCompletionCard(state, cardBackgroundEnabled)
-                    Spacer(Modifier.height(padding.calculateBottomPadding() + 12.dp))
+                    if (state.status != FlashingStatus.FLASHING) {
+                        val failed = state.status == FlashingStatus.FAILED
+                        OperationCompletionCard(
+                            title = stringResource(if (failed) state.status.resId else state.successTitleRes ?: state.status.resId),
+                            failed = failed,
+                            backgroundEnabled = cardBackgroundEnabled,
+                        )
+                    }
+                    Spacer(Modifier.height(padding.calculateBottomPadding() + buttonClearance + 12.dp))
                 }
             }
         }
     }
 }
 
-/**
- * Result card shown under the log once the operation reached a terminal state.
- *
- * It reuses the shared card look of the flash screen, so it only needs the surrounding spacing to
- * line up with the log card above it.
- */
 @Composable
-private fun FlashCompletionCard(state: FlashState, backgroundEnabled: Boolean) {
-    if (state.status == FlashingStatus.FLASHING) return
-
-    val succeeded = state.status == FlashingStatus.SUCCESS
-    val titleRes = if (succeeded) {
-        state.successTitleRes ?: state.status.resId
-    } else {
-        state.status.resId
-    }
-    val accent = if (succeeded) {
-        MaterialTheme.colorScheme.tertiary
-    } else {
-        MaterialTheme.colorScheme.error
-    }
+internal fun OperationCompletionCard(
+    title: String,
+    failed: Boolean,
+    backgroundEnabled: Boolean = true,
+    icon: ImageVector = if (failed) Icons.TwoTone.Error else Icons.TwoTone.CheckCircle,
+) {
+    val accent = if (failed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.tertiary
 
     CatalogCard(
         Modifier
@@ -177,14 +188,14 @@ private fun FlashCompletionCard(state: FlashState, backgroundEnabled: Boolean) {
             horizontalArrangement = Arrangement.Center,
         ) {
             Icon(
-                imageVector = if (succeeded) Icons.TwoTone.CheckCircle else Icons.TwoTone.Error,
+                imageVector = icon,
                 contentDescription = null,
                 tint = accent,
                 modifier = Modifier.size(20.dp),
             )
             Spacer(Modifier.width(8.dp))
             Text(
-                text = stringResource(titleRes),
+                text = title,
                 style = MaterialTheme.typography.bodyMedium,
                 fontWeight = FontWeight.SemiBold,
                 color = accent,

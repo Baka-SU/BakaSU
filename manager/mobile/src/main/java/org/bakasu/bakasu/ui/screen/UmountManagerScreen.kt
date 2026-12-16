@@ -44,6 +44,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -88,13 +89,14 @@ fun UmountManagerScreen() {
     val pullToRefreshState = rememberPullToRefreshState()
     var showAddDialog by remember { mutableStateOf(false) }
 
+    val resources = LocalResources.current
     val confirmDelete = stringResource(R.string.confirm_delete)
 
-    LaunchedEffect(viewModel) {
+    LaunchedEffect(viewModel, resources) {
         viewModel.events.collectLatest { event ->
             when (event) {
                 is UmountManagerUiEvent.Message ->
-                    snackBarHost.showReplacingSnackbar(event.message)
+                    snackBarHost.showReplacingSnackbar(resources.getString(event.message))
             }
         }
     }

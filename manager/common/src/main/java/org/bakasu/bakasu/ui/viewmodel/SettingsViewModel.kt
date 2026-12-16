@@ -14,9 +14,11 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import org.bakasu.bakasu.R
+import org.bakasu.bakasu.domain.model.AnimationSpeed
 import org.bakasu.bakasu.domain.model.AppearanceSetting
 import org.bakasu.bakasu.domain.model.PaletteStyle
 import org.bakasu.bakasu.domain.model.PlatformSetting
+import org.bakasu.bakasu.domain.model.ProxyConfig
 import org.bakasu.bakasu.domain.model.SettingsPlatformSnapshot
 import org.bakasu.bakasu.domain.model.coerceCompatibleWith
 import org.bakasu.bakasu.domain.usecase.ConfigureSuLogUseCase
@@ -65,6 +67,7 @@ fun dpiFriendlyNameRes(dpi: Int): Int = when (dpi) {
 
 data class SettingsUiState(
     val dpi: Int = 0,
+    val animationSpeed: Float = AnimationSpeed.Normal.multiplier,
     val predictiveBackAnimation: PredictiveBackAnimation = PredictiveBackAnimation.Scale,
     val predictiveBackExitDirection: PredictiveBackExitDirection =
         PredictiveBackExitDirection.FOLLOW_GESTURE,
@@ -89,6 +92,7 @@ data class SettingsUiState(
     val checkManagerUpdate: Boolean = true,
     val checkBetaUpdate: Boolean = true,
     val checkModuleUpdate: Boolean = true,
+    val proxy: ProxyConfig = ProxyConfig(),
     val suCompatMode: Int = 0,
     val suStatus: String = "",
     val kernelUmountStatus: String = "",
@@ -118,6 +122,7 @@ sealed interface SettingsUiAction {
     data class SetThemeColor(val color: Int) : SettingsUiAction
     data class ApplyWearThemeColor(val color: Int) : SettingsUiAction
     data class SetThemeColorDialogVisible(val visible: Boolean) : SettingsUiAction
+    data class SetAnimationSpeed(val speed: Float) : SettingsUiAction
     data class SetPredictiveBackAnimation(val animation: PredictiveBackAnimation) : SettingsUiAction
     data class SetPredictiveBackExitDirection(
         val direction: PredictiveBackExitDirection,
@@ -141,6 +146,7 @@ sealed interface SettingsUiAction {
     data class SetAlternateIcon(val enabled: Boolean) : SettingsUiAction
     data class SetManagerUpdateCheck(val enabled: Boolean) : SettingsUiAction
     data class SetBetaUpdateCheck(val enabled: Boolean) : SettingsUiAction
+    data class SetProxy(val config: ProxyConfig) : SettingsUiAction
     data class SetModuleUpdateCheck(val enabled: Boolean) : SettingsUiAction
     data class SetSuCompatMode(val index: Int) : SettingsUiAction
     data class SetKernelUmount(val enabled: Boolean) : SettingsUiAction
@@ -477,6 +483,8 @@ class SettingsViewModel(
             is SettingsUiAction.SetThemeColorDialogVisible ->
                 setThemeColorDialogVisible(action.visible)
 
+            is SettingsUiAction.SetAnimationSpeed -> updatePlatformAsync(PlatformSetting.SetAnimationSpeed(action.speed))
+
             is SettingsUiAction.SetPredictiveBackAnimation ->
                 setPredictiveBackAnimation(action.animation)
 
@@ -519,6 +527,8 @@ class SettingsViewModel(
             is SettingsUiAction.SetManagerUpdateCheck -> handleCheckManagerUpdateChange(action.enabled)
 
             is SettingsUiAction.SetBetaUpdateCheck -> handleCheckBetaUpdateChange(action.enabled)
+
+            is SettingsUiAction.SetProxy -> updatePlatformAsync(PlatformSetting.SetProxy(action.config))
 
             is SettingsUiAction.SetModuleUpdateCheck -> handleCheckModuleUpdateChange(action.enabled)
 
@@ -599,7 +609,13 @@ class SettingsViewModel(
         viewModelScope.launch {
             updatePlatform(setting)
                 .onSuccess { applySnapshot(it, resetTempDpi = false) }
-                .onFailure(::emitError)
+                .onFailure {
+                    if (setting is PlatformSetting.SetProxy) {
+                        mutableEvents.emit(SettingsUiEvent.Message(R.string.proxy_save_failed))
+                    } else {
+                        emitError(it)
+                    }
+                }
         }
     }
 
@@ -607,6 +623,7 @@ class SettingsViewModel(
         mutableState.update { current ->
             current.copy(
                 dpi = snapshot.dpi,
+                animationSpeed = snapshot.animationSpeed,
                 predictiveBackAnimation =
                     PredictiveBackAnimation.fromValueOrDefault(snapshot.predictiveBackAnimation),
                 predictiveBackExitDirection =
@@ -630,6 +647,7 @@ class SettingsViewModel(
                 checkManagerUpdate = snapshot.checkManagerUpdate,
                 checkBetaUpdate = snapshot.checkBetaUpdate,
                 checkModuleUpdate = snapshot.checkModuleUpdate,
+                proxy = snapshot.proxy,
                 autoJailbreakEnabled = snapshot.autoJailbreakEnabled,
                 useBuiltinMonoFont = snapshot.useBuiltinMonoFont,
                 useSoftReboot = snapshot.useSoftReboot,

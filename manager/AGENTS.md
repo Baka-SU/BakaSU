@@ -49,7 +49,7 @@ depend on either application.
 * Wear-only sources stay in Wear: `data/file` (`WearFileRepository`, `WearFileProvider`),
   `data/network/WearLinkRepository`, `OpenWearExternalLinkUseCase`, `WearPreferencesViewModel`,
   `MANAGE_EXTERNAL_STORAGE` and the built-in file picker. The RFCOMM companion bridge in
-  `data/webui` stays shared, and `WearBridgeSetupActivity` and `RemoteWebUIActivity` must remain
+  `data/companion` stays shared, and `WearBridgeSetupActivity` and `RemoteWebUIActivity` must remain
   available in mobile builds. Do not reintroduce Wear Compose, Navigation 3, Wear input or
   cnwearoverlay as shared runtime dependencies.
 * Build one application with `:mobile:assembleRelease` or `:wear:assembleRelease`; run
@@ -84,6 +84,13 @@ Parameterized ViewModels must use Koin parameters (`parametersOf`) at the screen
 Koin lookup out of repositories and use cases; their dependencies belong in constructors so the
 domain and data layers remain directly testable.
 
+Resolve dependencies and collect state only where they are needed. Keep feature-specific Koin
+lookups in the screen, navigation entry, or active feature that uses them. In navigation hosts
+such as Wear's `Manager.kt`, only resolve dependencies required by the host itself at startup.
+When several destinations share a ViewModel, preserve their common owner and defer the lookup
+until the feature is used. Use `koinActivityViewModel<T>()` for activity-owned ViewModels shared
+across navigation entries.
+
 ### Repository and use-case boundaries
 
 Repositories live under `org.bakasu.bakasu.data` and own persistence, platform access,
@@ -98,6 +105,9 @@ repository depend on a ViewModel or UI component, and do not move repository wor
 ---
 
 ## UI component conventions
+
+For state-backed offsets in Compose, read the state inside the `Modifier.offset { ... }` lambda
+so changes update placement without recomposing the surrounding UI.
 
 ### Canonical component locations
 
@@ -147,7 +157,7 @@ Use one of the standard settings layout groups:
 
 * `SegmentedColumn` — the default for ordinary settings groups whose complete content is statically
   known at compile time and cannot change because of runtime data updates.
-* `LazySegmentedColumn` — use when the group's content is driven by data that can change at runtime,
+* `lazySegmentedColumn` — use when the group's content is driven by data that can change at runtime,
   such as an updated collection, reordered items, additions, removals, or otherwise dynamic settings
   entries.
 
@@ -230,6 +240,44 @@ instead.
 
 ---
 
+## Coding rules
+
+* Declare every fixed value associated with an enum entry as a member property of the enum.
+  This includes resource IDs, icons, colors, flags, and other constants. Assign values in the
+  enum constructor and use defaults for shared values. Never recreate these mappings with
+  a separate `when`, `if` chain, lookup table, or extension function.
+  Annotate translation keys with `@StringRes`, use named properties for variants such as short
+  and full messages, and resolve them with `stringResource` in Compose.
+* Always use `Build.VERSION_CODES` constants for Android SDK version checks. For example, write
+  `Build.VERSION.SDK_INT >= Build.VERSION_CODES.S`. Never hardcode an API level such as `31`.
+* After writing code, review the changes for small helper methods and functions with only one
+  call site. Inline each one at its call site and remove the unused declaration.
+* Avoid declaring numeric constants at global scope. When reviewing changes, inline any field or
+  constant used only once at its point of use and remove the declaration. Keep references to
+  platform constants such as `Build.VERSION_CODES.S` intact.
+* If a file contains only one function, method, field, property, or data class, move that
+  declaration into a related file in the same layer and delete the empty file. A class with
+  implementation code may have its own file even if it has only one member.
+* Fix the underlying cause of lint findings. Never suppress or bypass a lint check without the
+  user's explicit prior approval. This includes using `@SuppressLint`, `@Suppress`, `tools:ignore`,
+  or suppression comments, adding findings to a baseline, disabling rules, or lowering severity.
+* Do not add any new tests without the user's explicit prior approval.
+* Do not create a Kotlin `object` solely to group helper functions. If an `object` contains only
+  helpers, move them to the top level, update their call sites, and delete the `object`.
+* When a Kotlin coroutines API offers both `Duration` and legacy `Long` overloads, use the
+  `Duration` overload. For example, write `delay(500.milliseconds)` instead of `delay(500L)`.
+* Use direct references for classes accessible at compile time or owned by this project. Do not
+  use reflection or hardcoded class names to access them. For example, create the intent with
+  `Intent(this, BridgeRequestActivity::class.java)` instead of passing its name to `setClassName`.
+  If `:common` cannot access a class in `:mobile` or `:wear`, move the code that uses the class
+  into the owning application module. If shared code needs to invoke that behavior, define an
+  interface in `:common` and inject the platform implementation through Koin.
+* If a class has a `companion object`, place it on the first line inside the class body.
+* Limit code to three levels of indentation. If nesting goes deeper, refactor the code to
+  flatten the control flow, for example by using guard clauses or early returns.
+
+---
+
 ## Recommended workflow
 
 For every implementation change under `manager/`, coding agents must run `./gradlew spotlessCheck`
@@ -243,7 +291,7 @@ For implementation tasks:
 
 1. Identify the affected layer and the nearest comparable implementation.
 2. Place new code in the canonical package for that responsibility.
-3. For settings UI, select `SegmentedColumn` or `LazySegmentedColumn` based on runtime mutability,
+3. For settings UI, select `SegmentedColumn` or `lazySegmentedColumn` based on runtime mutability,
    then use the appropriate `SettingsBaseWidget` wrapper.
 4. Add or update Android resources before wiring user-visible text into UI.
 5. Use `stringResource` for strings resolved in Compose.
@@ -263,7 +311,7 @@ Before completing a UI or settings task, verify:
   original copyright notice.
 * Settings screens use `org.bakasu.bakasu.ui.component.settings` components, or the Wear adapters in
   `org.bakasu.bakasu.ui.wear.component.settings` on a watch.
-* Static settings groups use `SegmentedColumn`; runtime-changing groups use `LazySegmentedColumn`.
+* Static settings groups use `SegmentedColumn`; runtime-changing groups use `lazySegmentedColumn`.
 * Standard settings rows use the relevant `SettingsBaseWidget` wrapper instead of a hand-built
   equivalent.
 * Dynamic corner-shape animation uses `AnimatedShape.kt` when applicable.

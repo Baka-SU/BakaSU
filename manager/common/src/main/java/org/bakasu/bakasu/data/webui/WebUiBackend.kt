@@ -10,20 +10,16 @@ import org.bakasu.bakasu.domain.model.WebUiProcess
 import org.json.JSONArray
 import org.json.JSONObject
 
-/** Module files, commands and package data, served locally or over authenticated RFCOMM. */
 interface WebUiBackend {
     fun execute(command: String): WebUiCommandResult
     fun spawn(command: String): WebUiProcess
     fun listModules(): String
     fun openFile(path: String): InputStream?
 
-    /** Package names as a JSON array, filtered by `system`, `user` or all. */
     fun listPackages(type: String): String
 
-    /** Package details as a JSON array for a JSON array of package names. */
     fun getPackagesInfo(packageNamesJson: String): String
 
-    /** The app icon as PNG bytes, or null when unavailable. */
     fun iconPng(packageName: String, size: Int): ByteArray?
 }
 

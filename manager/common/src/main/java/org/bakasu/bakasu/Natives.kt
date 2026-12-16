@@ -29,6 +29,7 @@ object Natives {
     // 34966(upstream 32513): add uapi version
     // 34967(upstream 32514): allowlist v4 root profile flags
     // 35002: add sync set dynamic-manager api
+    @Deprecated(message = "Use uapi version instead")
     const val MINIMAL_SUPPORTED_KERNEL = 35002
 
     const val KERNEL_SU_DOMAIN = "u:r:ksu:s0"
@@ -43,6 +44,8 @@ object Natives {
     const val ALLOWLIST_RESTORE_PROFILE_ERROR = 4
 
     external fun getFullVersion(): String
+
+    external fun transcodeZstd(input: ByteArray, output: ByteArray, compress: Boolean): Int
 
     init {
         System.loadLibrary("kernelsu")

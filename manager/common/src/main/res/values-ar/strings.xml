@@ -206,7 +206,14 @@
     <string name="error_code">رمز الخطأ</string>
     <string name="check_log">يرجى التحقق من السجل</string>
     <string name="installing_module">تم تثبيت الوحدة %1$d/%2$d</string>
-    <string name="module_failed_count">أخفق %d في تثبيت وحدة جديدة</string>
+    <plurals name="module_failed_count">
+        <item quantity="zero">تعذّر تثبيت %d وحدة</item>
+        <item quantity="one">تعذّر تثبيت %d وحدة</item>
+        <item quantity="two">تعذّر تثبيت %d وحدة</item>
+        <item quantity="few">تعذّر تثبيت %d وحدات</item>
+        <item quantity="many">تعذّر تثبيت %d وحدة</item>
+        <item quantity="other">تعذّر تثبيت %d وحدة</item>
+    </plurals>
     <string name="module_sort_star_first">رتب (المفضلة اولا)</string>
     <string name="reboot_soft">اعادة تشغيل خفيفة</string>
     <string name="get_source_code">تحقق من مصدر البرمجة</string>
@@ -346,7 +353,14 @@
     <string name="dynamic_manager_disabled_success">المدير الديناميكي معطّل</string>
     <string name="dynamic_managerature">ديناميكي</string>
     <string name="confirm_installation">أكد التثبيت</string>
-    <string name="confirm_multiple_installation">أكد تثبيت (%d ملفات)</string>
+    <plurals name="confirm_multiple_installation">
+        <item quantity="zero">تأكيد التثبيت (%d ملف)</item>
+        <item quantity="one">تأكيد التثبيت (%d ملف)</item>
+        <item quantity="two">تأكيد التثبيت (%d ملف)</item>
+        <item quantity="few">تأكيد التثبيت (%d ملفات)</item>
+        <item quantity="many">تأكيد التثبيت (%d ملف)</item>
+        <item quantity="other">تأكيد التثبيت (%d ملف)</item>
+    </plurals>
     <string name="unknown_package">غير معروف</string>
     <string name="unknown_file">ملف غير معروف</string>
     <string name="author">المبرمج</string>
@@ -393,7 +407,14 @@
     <string name="umount_path_added">تمت إضافة مسار تثبيت ديناميكي</string>
     <string name="umount_path_removed">تمت إزالة مسار تثبيت ديناميكي</string>
     <string name="operation_failed">العملية فشلت</string>
-    <string name="group_contains_apps">يحتوي %d تطبيقات</string>
+    <plurals name="group_contains_apps">
+        <item quantity="zero">يحتوي على %d تطبيق</item>
+        <item quantity="one">يحتوي على %d تطبيق</item>
+        <item quantity="two">يحتوي على %d تطبيق</item>
+        <item quantity="few">يحتوي على %d تطبيقات</item>
+        <item quantity="many">يحتوي على %d تطبيق</item>
+        <item quantity="other">يحتوي على %d تطبيق</item>
+    </plurals>
     <string name="please_check_network">رجاء تأكد من الانترنت وعاود المحاولة</string>
     <string name="susfs_entry_detail">تفاصيل الإدخال</string>
     <string name="susfs_redirect_target_path">مسار</string>
@@ -403,7 +424,14 @@
     <string name="network_offline">لست متصل بالإنترنت</string>
     <string name="confirm_install_module_title">هل تود تثبيت إضافة %s ؟</string>
     <string name="open_module_home_page">افتح صفحة الإضافة الرئيسية في المتصفح</string>
-    <string name="assert_support_content">%1$s،%2$d تحميلات</string>
+    <plurals name="assert_support_content">
+        <item quantity="zero">%1$s، %2$d تنزيل</item>
+        <item quantity="one">%1$s، %2$d تنزيل</item>
+        <item quantity="two">%1$s، %2$d تنزيل</item>
+        <item quantity="few">%1$s، %2$d تنزيلات</item>
+        <item quantity="many">%1$s، %2$d تنزيل</item>
+        <item quantity="other">%1$s، %2$d تنزيل</item>
+    </plurals>
     <string name="remote">عن بعد</string>
     <string name="module_shortcut_created">تم انشاء اختصار على سطح المكتب.</string>
     <string name="module_shortcut_not_supported">الواجهة التشغيلية خاصتك لاتدعم اختصارات سطح المكتب.</string>
@@ -453,7 +481,7 @@
     <string name="manager_update_details">النسخة: %1$s (%2$d) \nالمعمارية: %3$s</string>
     <string name="about_app_icon"><![CDATA[جميع الحقوق محفوظة للأيقونات وحقوق الطبع والنشر محفوظة لـ %1$s‌‌‌‍‌]]></string>
     <string name="jailbreak_flash_warning">انت الان في **وضع كسر الحماية**. تعديل على تقسيم في جهاز مع **محمل الاقلاع مقفل** سيخرب الاقلاع المتحقق منه وقد يؤدي الجهاز الى **فشل الاقلاع**\n\nتاكد ان محمل الاقلاع غير مقفل قبل الاكمال!</string>
-    <string name="settings_auto_jailbreak_summary">استخدام Magica تلقائيًا لرفع الصلاحيات عند اكتشاف وضع Permissive في SELinux أثناء الإقلاع. يتطلب ذلك منح هذا التطبيق إذن التشغيل التلقائي.</string>
+    <string name="settings_auto_jailbreak_summary">استخدام %1$s تلقائيًا لرفع الصلاحيات عند اكتشاف وضع Permissive في SELinux أثناء الإقلاع. يتطلب ذلك منح هذا التطبيق إذن التشغيل التلقائي.</string>
     <string name="settings_soft_reboot">إعادة تشغيل برمجية بدلاً من إعادة التشغيل الكامل</string>
     <string name="settings_soft_reboot_summary">استخدم إعادة التشغيل الجزئي (soft restart) بدلاً من إعادة التشغيل الكامل (full reboot) عند تثبيت الوحدات البرمجية أو تحديثها أو تبديل حالتها.</string>
     <string name="settings_shell_su_adb_only">تقييد صلاحيات المستخدم الجذرية لـ ADB</string>
@@ -590,7 +618,14 @@
     <string name="repo_module_unavailable">غير متوفر في هذا المستودع</string>
     <string name="repo_document_error">تعذّر تحميل ملف README</string>
     <string name="repo_no_readme">لا يتوفر ملف README</string>
-    <string name="repo_download_count">%1$d عملية تنزيل</string>
+    <plurals name="repo_download_count">
+        <item quantity="zero">%1$d عملية تنزيل</item>
+        <item quantity="one">%1$d عملية تنزيل</item>
+        <item quantity="two">%1$d عملية تنزيل</item>
+        <item quantity="few">%1$d عمليات تنزيل</item>
+        <item quantity="many">%1$d عملية تنزيل</item>
+        <item quantity="other">%1$d عملية تنزيل</item>
+    </plurals>
     <string name="repo_download">تحميل</string>
     <string name="repo_download_asset">تنزيل %1$s</string>
     <string name="repo_changelog_error">تعذّر تحميل سجل التغييرات</string>

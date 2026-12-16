@@ -1,7 +1,6 @@
 package org.bakasu.bakasu.data.module
 
 import android.content.Context
-import androidx.datastore.preferences.core.stringPreferencesKey
 import com.google.gson.JsonArray
 import com.google.gson.JsonElement
 import com.google.gson.JsonObject
@@ -27,7 +26,7 @@ class RepositorySourceStore(
             ),
         )
         val saved = runCatching {
-            JsonParser.parseString(settings.getString(KEY) ?: "[]").asJsonArray.mapNotNull { item ->
+            JsonParser.parseString(settings.repositorySources ?: "[]").asJsonArray.mapNotNull { item ->
                 runCatching {
                     val fields = item.asJsonObject
                     RepositorySource(
@@ -63,9 +62,7 @@ class RepositorySourceStore(
                     },
                 )
             }
-            settings.editBlocking {
-                it[stringPreferencesKey(KEY)] = array.toString()
-            }
+            settings.saveRepositorySources(array.toString())
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {
@@ -77,8 +74,4 @@ class RepositorySourceStore(
         it.isJsonPrimitive && it.asJsonPrimitive.isString
     }?.asString.orEmpty()
     private fun JsonObject.text(key: String) = get(key).text()
-
-    private companion object {
-        const val KEY = "module_repository_sources"
-    }
 }

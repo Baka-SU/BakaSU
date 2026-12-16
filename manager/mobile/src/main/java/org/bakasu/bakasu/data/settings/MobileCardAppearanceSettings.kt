@@ -65,8 +65,7 @@ class MobileCardAppearanceSettings(
             is AppearanceSetting.CardAlpha -> {
                 cardConfig.cardAlpha = setting.value
                 cardConfig.isCustomAlphaSet = true
-                settings.putBoolean("is_custom_alpha_set", true)
-                settings.putFloat("card_alpha", setting.value)
+                settings.cards.update { it.copy(customAlpha = true, alpha = setting.value) }
             }
 
             is AppearanceSetting.BackgroundDim ->
@@ -74,9 +73,7 @@ class MobileCardAppearanceSettings(
 
             is AppearanceSetting.FlashCardBackground -> {
                 cardConfig.isFlashCardBackgroundEnabled = setting.enabled
-                // Persist only this flag: CardConfig.save() rewrites cardAlpha with the resolved
-                // value and would clobber a stored custom alpha.
-                settings.putBoolean("flash_card_background_enabled", setting.enabled)
+                settings.cards.update { it.copy(flashBackground = setting.enabled) }
             }
 
             AppearanceSetting.SaveCardConfig -> cardConfig.save()

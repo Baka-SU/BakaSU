@@ -1,34 +1,48 @@
 package org.bakasu.bakasu.data
 
 import android.content.Context
+import android.util.Log
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.SharedPreferencesMigration
 import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
-import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
-import androidx.datastore.preferences.core.floatPreferencesKey
-import androidx.datastore.preferences.core.intPreferencesKey
-import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
-import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStoreFile
 import java.io.IOException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.async
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.KSerializer
+import org.bakasu.bakasu.data.settings.CompanionBridgeConfig
+import org.bakasu.bakasu.data.settings.LegacyPreferences
+import org.bakasu.bakasu.data.settings.PlatformPreferences
+import org.bakasu.bakasu.data.settings.SettingsGroup
+import org.bakasu.bakasu.data.settings.ThemePreferences
+import org.bakasu.bakasu.data.settings.appPreferences
+import org.bakasu.bakasu.data.settings.backgroundPreferences
+import org.bakasu.bakasu.data.settings.bridgeConfig
+import org.bakasu.bakasu.data.settings.cardPreferences
+import org.bakasu.bakasu.data.settings.encryptCredentials
+import org.bakasu.bakasu.data.settings.modulePreferences
+import org.bakasu.bakasu.data.settings.platformPreferences
+import org.bakasu.bakasu.data.settings.themePreferences
 import org.bakasu.bakasu.domain.model.AppPreferences
-import org.bakasu.bakasu.domain.model.PreferenceValue
+import org.bakasu.bakasu.domain.model.BackgroundPreferences
+import org.bakasu.bakasu.domain.model.CardPreferences
+import org.bakasu.bakasu.domain.model.ModulePreferences
+import org.bakasu.bakasu.domain.model.ProxyConfig
 
 class AppSettingsRepository(
     context: Context,
-    private val applicationScope: CoroutineScope,
+    applicationScope: CoroutineScope,
 ) {
     private val appContext = context.applicationContext
     private val dataStore: DataStore<Preferences> = PreferenceDataStoreFactory.create(
@@ -44,149 +58,71 @@ class AppSettingsRepository(
         ),
         produceFile = { appContext.preferencesDataStoreFile("app_preferences") },
     )
-    private val cachedPreferences = MutableStateFlow(emptyPreferences())
-    private val mutablePreferences = MutableStateFlow(AppPreferences())
+
+    private val writes = Channel<(MutablePreferences) -> Unit>(Channel.UNLIMITED)
+
+    @Volatile internal var snapshot: Preferences? = null
+        private set
+    private val initialLoad = applicationScope.async(Dispatchers.IO) {
+        snapshot = dataStore.data.catch { error ->
+            if (error is IOException) emit(emptyPreferences()) else throw error
+        }.first()
+    }
 
     init {
         applicationScope.launch(Dispatchers.IO) {
-            dataStore.data
-                .catch { error ->
-                    if (error is IOException) emit(emptyPreferences()) else throw error
+            for (write in writes) {
+                try {
+                    dataStore.edit { write(it) }
+                } catch (error: IOException) {
+                    Log.w("AppSettings", "Could not persist settings", error)
                 }
-                .collect(::setPreferences)
-        }
-    }
-
-    suspend fun preload() {
-        setPreferences(readCurrentPreferences())
-    }
-
-    fun getBoolean(key: String, defaultValue: Boolean): Boolean = cachedPreferences.value[
-        booleanPreferencesKey(
-            key,
-        ),
-    ] ?: defaultValue
-
-    fun getInt(key: String, defaultValue: Int): Int = cachedPreferences.value[intPreferencesKey(key)] ?: defaultValue
-
-    fun getLong(key: String, defaultValue: Long): Long = cachedPreferences.value[
-        longPreferencesKey(
-            key,
-        ),
-    ] ?: defaultValue
-
-    fun getFloat(key: String, defaultValue: Float): Float = cachedPreferences.value[
-        floatPreferencesKey(
-            key,
-        ),
-    ] ?: defaultValue
-
-    fun getString(key: String, defaultValue: String? = null): String? = cachedPreferences.value[
-        stringPreferencesKey(
-            key,
-        ),
-    ] ?: defaultValue
-
-    fun getStringSet(key: String, defaultValue: Set<String> = emptySet()): Set<String> = cachedPreferences.value[
-        stringSetPreferencesKey(
-            key,
-        ),
-    ] ?: defaultValue
-
-    fun contains(key: String): Boolean = cachedPreferences.value.asMap().keys.any { it.name == key }
-
-    fun putBoolean(key: String, value: Boolean) {
-        updateCachedValue(booleanPreferencesKey(key), value)
-        editAsync { it[booleanPreferencesKey(key)] = value }
-    }
-
-    fun putInt(key: String, value: Int) {
-        updateCachedValue(intPreferencesKey(key), value)
-        editAsync { it[intPreferencesKey(key)] = value }
-    }
-
-    fun putLong(key: String, value: Long) {
-        updateCachedValue(longPreferencesKey(key), value)
-        editAsync { it[longPreferencesKey(key)] = value }
-    }
-
-    fun putFloat(key: String, value: Float) {
-        updateCachedValue(floatPreferencesKey(key), value)
-        editAsync { it[floatPreferencesKey(key)] = value }
-    }
-
-    fun putString(key: String, value: String?) {
-        val preferenceKey = stringPreferencesKey(key)
-        if (value == null) {
-            remove(preferenceKey)
-        } else {
-            updateCachedValue(preferenceKey, value)
-            editAsync { it[preferenceKey] = value }
-        }
-    }
-
-    fun putStringSet(key: String, value: Set<String>) {
-        updateCachedValue(stringSetPreferencesKey(key), value)
-        editAsync { it[stringSetPreferencesKey(key)] = value }
-    }
-
-    fun remove(key: String) {
-        remove(booleanPreferencesKey(key))
-        remove(intPreferencesKey(key))
-        remove(longPreferencesKey(key))
-        remove(floatPreferencesKey(key))
-        remove(stringPreferencesKey(key))
-        remove(stringSetPreferencesKey(key))
-    }
-
-    suspend fun editBlocking(block: (MutablePreferences) -> Unit) {
-        dataStore.edit { prefs ->
-            block(prefs)
-            setPreferences(prefs.toMutablePreferences())
-        }
-    }
-
-    private suspend fun readCurrentPreferences(): Preferences = withContext(Dispatchers.IO) {
-        dataStore.data
-            .catch { error ->
-                if (error is IOException) emit(emptyPreferences()) else throw error
             }
-            .first()
-    }
-
-    private fun editAsync(block: (MutablePreferences) -> Unit) {
-        applicationScope.launch(Dispatchers.IO) {
-            editBlocking(block)
         }
     }
 
-    private fun <T> updateCachedValue(key: Preferences.Key<T>, value: T) {
-        val updated = cachedPreferences.value.toMutablePreferences()
-        updated[key] = value
-        setPreferences(updated)
+    suspend fun preload() = initialLoad.await()
+
+    internal val app = group("manager_options", AppPreferences.serializer(), AppPreferences(), LegacyPreferences::appPreferences)
+    internal val bridge = group("companion_bridge", CompanionBridgeConfig.serializer(), CompanionBridgeConfig(), LegacyPreferences::bridgeConfig)
+    internal val modules = group("module_options", ModulePreferences.serializer(), ModulePreferences(), LegacyPreferences::modulePreferences)
+    internal val platform = group("platform_options", PlatformPreferences.serializer(), PlatformPreferences(), LegacyPreferences::platformPreferences)
+    internal val theme = group("theme_options", ThemePreferences.serializer(), ThemePreferences(), LegacyPreferences::themePreferences)
+    val background = group("background_options", BackgroundPreferences.serializer(), BackgroundPreferences(), LegacyPreferences::backgroundPreferences)
+    val cards = group("card_options", CardPreferences.serializer(), CardPreferences(), LegacyPreferences::cardPreferences)
+    private val proxySettings = group("network_proxy", ProxyConfig.serializer(), ProxyConfig())
+
+    val proxy: ProxyConfig get() = proxySettings.value
+
+    suspend fun saveProxy(config: ProxyConfig) {
+        val stored = withContext(Dispatchers.IO) { config.encryptCredentials() }
+        proxySettings.update { stored }
     }
 
-    private fun <T> remove(key: Preferences.Key<T>) {
-        val updated = cachedPreferences.value.toMutablePreferences()
-        updated.remove(key)
-        setPreferences(updated)
-        editAsync { it.remove(key) }
+    fun <T : Any> group(
+        name: String,
+        serializer: KSerializer<T>,
+        default: T,
+        migrate: (LegacyPreferences.() -> T)? = null,
+    ) = SettingsGroup(this, name, serializer, default, migrate)
+
+    @Synchronized
+    internal fun persist(key: Preferences.Key<String>, value: String, legacy: Set<Preferences.Key<*>> = emptySet()) {
+        val write: (MutablePreferences) -> Unit = { prefs ->
+            legacy.forEach { prefs.remove(it) }
+            prefs[key] = value
+        }
+        snapshot = checkNotNull(snapshot).toMutablePreferences().apply(write)
+        writes.trySend(write).getOrThrow()
     }
 
-    private fun setPreferences(value: Preferences) {
-        cachedPreferences.value = value
-        mutablePreferences.value = AppPreferences(
-            value.asMap().mapKeys { it.key.name }.mapValues { (_, raw) -> raw.toDomainValue() },
-        )
-    }
+    private val sourcesKey = stringPreferencesKey("module_repository_sources")
+    internal val repositorySources get() = snapshot?.get(sourcesKey)
 
-    private fun Any.toDomainValue(): PreferenceValue = when (this) {
-        is Boolean -> PreferenceValue.BooleanValue(this)
-        is Int -> PreferenceValue.IntValue(this)
-        is Long -> PreferenceValue.LongValue(this)
-        is Float -> PreferenceValue.FloatValue(this)
-        is String -> PreferenceValue.StringValue(this)
-        is Set<*> -> PreferenceValue.StringSetValue(filterIsInstance<String>().toSet())
-        else -> PreferenceValue.StringValue(toString())
+    internal suspend fun saveRepositorySources(json: String) {
+        dataStore.edit { it[sourcesKey] = json }
+        synchronized(this) {
+            snapshot = checkNotNull(snapshot).toMutablePreferences().apply { this[sourcesKey] = json }
+        }
     }
 }

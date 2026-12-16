@@ -122,8 +122,8 @@ object BlobDownloadHandler {
 
     private fun closeDownload(downloadId: String) {
         pendingDownloads.remove(downloadId)?.let { download ->
-            runCatching { download.outputStream.close() }
-            runCatching { download.tempFile.delete() }
+            runCatching { download.outputStream.close() }.onFailure { Log.w("BlobDownloadHandler", "Output close failed", it) }
+            if (!download.tempFile.delete() && download.tempFile.exists()) Log.w("BlobDownloadHandler", "Temporary file cleanup failed")
         }
     }
 
@@ -154,8 +154,11 @@ object BlobDownloadHandler {
         private val onClose: () -> Unit,
     ) : FilterInputStream(input) {
         override fun close() {
-            runCatching { super.close() }
-            onClose()
+            try {
+                super.close()
+            } finally {
+                onClose()
+            }
         }
     }
 }

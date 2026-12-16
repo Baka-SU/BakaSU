@@ -81,7 +81,7 @@
     <string name="jailbreak_flash_warning">Вы находитесь в **режиме Jailbreak**. Прошивка раздела на устройстве с **заблокированным загрузчиком** нарушит защиту AVB (Android Verified Boot) и может привести к тому, что устройство **не загрузится**.\n\nПеред тем как продолжить, убедитесь, что ваш загрузчик разблокирован!</string>
     <string name="jailbreak_flash_warning_countdown">Продолжить (%1$d)</string>
     <string name="settings_auto_jailbreak">Автоматический Jailbreak</string>
-    <string name="settings_auto_jailbreak_summary">Автоматически повышать права через Magica, если при загрузке обнаружен разрешающий режим SELinux (Permissive). Требуется предоставить приложению разрешение на автозапуск.</string>
+    <string name="settings_auto_jailbreak_summary">Автоматически повышать права через %1$s, если при загрузке обнаружен разрешающий режим SELinux (Permissive). Требуется предоставить приложению разрешение на автозапуск.</string>
     <string name="settings_adb_root_summary">Запустить сервис adbd с Root правами</string>
     <string name="settings_selinux_hide">Скрыть модификации SELinux</string>
     <string name="settings_selinux_hide_summary">Предотвратить обнаружение приложениями изменений SELinux</string>
@@ -275,7 +275,12 @@
     <string name="error_code">код ошибки</string>
     <string name="check_log">Пожалуйста, проверьте журнал</string>
     <string name="installing_module">Модуль устанавливается %1$d/%2$d</string>
-    <string name="module_failed_count">%d не удалось установить новый модуль</string>
+    <plurals name="module_failed_count">
+        <item quantity="one">Не удалось установить %d модуль</item>
+        <item quantity="few">Не удалось установить %d модуля</item>
+        <item quantity="many">Не удалось установить %d модулей</item>
+        <item quantity="other">Не удалось установить %d модулей</item>
+    </plurals>
     <string name="warning_of_meta_module_title">Требуется мета-модуль</string>
     <string name="warning_of_meta_module_summary">Этот модуль пытается смонтировать /system, что обрабатывается мета-модулем. Без него модуль может не работать</string>
     <string name="sort_usage_freq">Частота использования</string>
@@ -320,7 +325,12 @@
     <string name="sus_loop_paths_description_text">При каждом запуске пользовательского приложения (не от имени суперпользователя) или изолированной службы пути типа «loop» помечаются как SUS_PATH. Это помогает решить проблемы, возникающие в ситуациях, когда для добавленных путей может быть сброшен статус inode или же в ядре может быть создан новый inode</string>
     <string name="home_hook_type">Тип хука</string>
     <string name="confirm_installation">Подтвердите установку</string>
-    <string name="confirm_multiple_installation">Подтвердите установку (%d файлов)</string>
+    <plurals name="confirm_multiple_installation">
+        <item quantity="one">Подтвердите установку (%d файл)</item>
+        <item quantity="few">Подтвердите установку (%d файла)</item>
+        <item quantity="many">Подтвердите установку (%d файлов)</item>
+        <item quantity="other">Подтвердите установку (%d файлов)</item>
+    </plurals>
     <string name="install_confirm">Установить</string>
     <string name="module_package">Модуль</string>
     <string name="kernel_package">Ядро</string>
@@ -348,7 +358,12 @@
     <string name="umount_path_removed">Путь удален</string>
     <string name="operation_failed">Неудача</string>
     <string name="changes_take_effect_immediately">Все изменения вступят в силу сразу.</string>
-    <string name="group_contains_apps">Содержит %d приложений</string>
+    <plurals name="group_contains_apps">
+        <item quantity="one">Содержит %d приложение</item>
+        <item quantity="few">Содержит %d приложения</item>
+        <item quantity="many">Содержит %d приложений</item>
+        <item quantity="other">Содержит %d приложений</item>
+    </plurals>
     <string name="meta_module_disabled">Модуль не смонтирован: мета-модуль отключен</string>
     <string name="meta_module_removed">Модуль не смонтирован: мета-модуль удаляется</string>
     <string name="no_meta_module_installed">Модуль не смонтирован: мета-модуль не установлен</string>
@@ -360,7 +375,12 @@
     <string name="release">Релизы</string>
     <string name="info">Информация</string>
     <string name="source_code">Исходный код</string>
-    <string name="assert_support_content">%1$s, %2$d загрузок</string>
+    <plurals name="assert_support_content">
+        <item quantity="one">%1$s, %2$d загрузка</item>
+        <item quantity="few">%1$s, %2$d загрузки</item>
+        <item quantity="many">%1$s, %2$d загрузок</item>
+        <item quantity="other">%1$s, %2$d загрузок</item>
+    </plurals>
     <string name="show_detail_or_hide_detail">Показать/Скрыть подробности</string>
     <string name="local">локальный</string>
     <string name="remote">удаленный</string>
@@ -589,7 +609,12 @@
     <string name="repo_module_unavailable">В этом репозитории недоступно</string>
     <string name="repo_document_error">Не удалось загрузить README</string>
     <string name="repo_no_readme">Файл README отсутствует</string>
-    <string name="repo_download_count">%1$d загрузки</string>
+    <plurals name="repo_download_count">
+        <item quantity="one">%1$d загрузка</item>
+        <item quantity="few">%1$d загрузки</item>
+        <item quantity="many">%1$d загрузок</item>
+        <item quantity="other">%1$d загрузок</item>
+    </plurals>
     <string name="repo_download">Скачать</string>
     <string name="repo_download_asset">Скачать %1$s</string>
     <string name="repo_changelog_error">Не удалось загрузить список изменений</string>

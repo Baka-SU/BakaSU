@@ -2,6 +2,7 @@ package org.bakasu.bakasu.data.theme
 
 import android.app.Application
 import android.os.Build
+import android.util.Log
 import com.kieronquinn.monetcompat.core.MonetCompat
 import com.kieronquinn.monetcompat.interfaces.MonetColorsChangedListener
 import dev.kdrag0n.monet.theme.ColorScheme
@@ -30,7 +31,7 @@ class MonetCompatColorSource(
             val instance = withContext(Dispatchers.Main) {
                 monet ?: run {
                     MonetCompat.useSystemColorsOnAndroid12 = false
-                    runCatching { MonetCompat.enablePaletteCompat() }
+                    runCatching { MonetCompat.enablePaletteCompat() }.onFailure { Log.w("MonetCompat", "Palette support unavailable", it) }
                     MonetCompat.setup(application).also { instance ->
                         instance.defaultPrimaryColor = fallbackColor
                         instance.addMonetColorsChangedListener(
@@ -55,7 +56,6 @@ class MonetCompatColorSource(
         } catch (error: CancellationException) {
             throw error
         } catch (_: Exception) {
-            // Keep the last successful color when wallpaper access fails temporarily.
         }
     }
 

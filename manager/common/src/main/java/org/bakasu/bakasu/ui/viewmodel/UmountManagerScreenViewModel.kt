@@ -1,6 +1,6 @@
 package org.bakasu.bakasu.ui.viewmodel
 
-import android.content.Context
+import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -38,11 +38,10 @@ sealed interface UmountManagerUiAction {
 }
 
 sealed interface UmountManagerUiEvent {
-    data class Message(val message: String, val success: Boolean = true, val added: Boolean = false) : UmountManagerUiEvent
+    data class Message(@param:StringRes val message: Int, val success: Boolean = true, val added: Boolean = false) : UmountManagerUiEvent
 }
 
 class UmountManagerScreenViewModel(
-    private val context: Context,
     observeState: ObserveUmountStateUseCase,
     private val refreshPaths: RefreshUmountPathsUseCase,
     private val addPath: AddUmountPathUseCase,
@@ -81,13 +80,13 @@ class UmountManagerScreenViewModel(
 
     private fun submit(
         command: suspend () -> Result<Unit>,
-        successMessage: Int,
+        @StringRes successMessage: Int,
         added: Boolean = false,
     ) {
         viewModelScope.launch {
             val success = command().isSuccess
             val message = if (success) successMessage else R.string.operation_failed
-            mutableEvents.emit(UmountManagerUiEvent.Message(context.getString(message), success, added))
+            mutableEvents.emit(UmountManagerUiEvent.Message(message, success, added))
         }
     }
 }

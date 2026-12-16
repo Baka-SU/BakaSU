@@ -64,17 +64,18 @@ class ModuleDetailViewModel(
     private val isCurrent: IsCatalogModuleCurrentUseCase,
     private val refreshCatalog: RefreshModuleCatalogUseCase,
 ) : ViewModel() {
-    private val mutableState = MutableStateFlow(ModuleDetailUiState())
+    private val mutableState = MutableStateFlow(ModuleDetailUiState(module = catalogModule()))
 
     val state: StateFlow<ModuleDetailUiState> = mutableState.asStateFlow()
     private var detailJob: Job? = null
 
-    fun resolveAsset(asset: ModuleReleaseAsset): CatalogModule? {
+    private fun catalogModule(): CatalogModule? {
         if (observeSources.sources.value.none { it.url == repositoryUrl }) return null
-        return observeModules().value.firstOrNull { module ->
-            module.moduleId == moduleId && module.repositoryUrl == repositoryUrl &&
-                isCurrent(module) && module.releases.any { release -> release.assets.any { it.hasSameIdentity(asset) && it.hasSameVerification(asset) } }
-        }
+        return observeModules().value.firstOrNull { it.moduleId == moduleId && it.repositoryUrl == repositoryUrl }
+    }
+
+    fun resolveAsset(asset: ModuleReleaseAsset): CatalogModule? = catalogModule()?.takeIf { module ->
+        isCurrent(module) && module.releases.any { release -> release.assets.any { it.hasSameIdentity(asset) && it.hasSameVerification(asset) } }
     }
 
     init {
@@ -87,7 +88,9 @@ class ModuleDetailViewModel(
                 if (!configured) {
                     mutableState.value = ModuleDetailUiState(loading = false, error = ModuleCatalogFailure.NotFound)
                 } else if (mutableState.value.loading) {
-                    // The request owns loading and its result; an index emission is not a loaded detail.
+                    if (module != null && mutableState.value.module == null) {
+                        mutableState.update { it.copy(module = module) }
+                    }
                     return@collect
                 } else if (module == null && mutableState.value.module != null) {
                     mutableState.value = ModuleDetailUiState(loading = false, error = ModuleCatalogFailure.NotFound)
@@ -121,13 +124,10 @@ class ModuleDetailViewModel(
             if (forceDetail) refreshCatalog(repositoryUrl)
             when (val result = getModule(moduleId, repositoryUrl, forceDetail)) {
                 is ModuleCatalogResult.Success -> mutableState.update {
-                    if (observeSources.sources.value.none { source -> source.url == repositoryUrl }) {
-                        return@update ModuleDetailUiState(loading = false, error = ModuleCatalogFailure.NotFound)
-                    }
-                    val current = observeModules().value.firstOrNull { module -> module.catalogId == result.value.catalogId }
+                    val current = catalogModule()?.takeIf { module -> module.catalogId == result.value.catalogId }
                         ?: return@update ModuleDetailUiState(loading = false, error = ModuleCatalogFailure.NotFound)
                     if (!current.detailLoaded || current.registryMetadata?.buildId != result.value.registryMetadata?.buildId) {
-                        return@update ModuleDetailUiState(loading = false, error = ModuleCatalogFailure.Network(""))
+                        return@update ModuleDetailUiState(module = current, loading = false, error = ModuleCatalogFailure.Network(""))
                     }
                     it.copy(
                         module = current,
@@ -140,7 +140,12 @@ class ModuleDetailViewModel(
                 }
 
                 is ModuleCatalogResult.Failure -> {
-                    mutableState.value = ModuleDetailUiState(loading = false, error = result.reason, repositoryFailure = result.repositoryFailure ?: observeSources.failures.value[repositoryUrl])
+                    mutableState.value = ModuleDetailUiState(
+                        module = if (result.reason == ModuleCatalogFailure.NotFound) null else catalogModule(),
+                        loading = false,
+                        error = result.reason,
+                        repositoryFailure = result.repositoryFailure ?: observeSources.failures.value[repositoryUrl],
+                    )
                 }
             }
             if (mutableState.value.documents.isNotEmpty()) loadReadme(retry = true)

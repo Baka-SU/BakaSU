@@ -92,6 +92,56 @@ subprocess.stdout.on('data', (data) => {
 
 A `Readable Stream` that represents the child process's `stderr`.
 
+### isRunningInWearOS
+
+Takes no arguments and returns `true` only when the WebUI is displayed locally on a Wear OS watch.
+It returns `false` on phones, in a companion device’s remote WebUI, and when the manager lacks this API.
+
+```javascript
+import { isRunningInWearOS } from 'kernelsu';
+
+const useWatchLayout = isRunningInWearOS();
+```
+
+### getWearOSEnvironmentInfo
+
+Works only when the WebUI runs locally on a Wear OS watch. Returns `null` on phones, in remote companion views, or when the API is unavailable.
+
+The returned object contains the schema version (`version`), WebUI scale factor (`scale`), whether the screen is round (`round`), and the watch's time format (`hourCycle`, either `'h12'` or `'h23'`).
+When these values change, the window emits a `wear-environment-change` event with the updated object in `event.detail`.
+
+```javascript
+import { getWearOSEnvironmentInfo } from 'kernelsu';
+
+const info = getWearOSEnvironmentInfo();
+if (info) {
+  console.log(info.scale, info.round, info.hourCycle);
+}
+```
+
+### setScaleForWebViewEnable
+
+Page scaling is enabled by default for each local Wear OS WebUI. If your module already adapts to watch screens, pass `false` to use the WebView's native scale (`1.0`) and hide the page size control. Pass `true` or omit the argument to restore scaling.
+
+This setting leaves text zoom unchanged and has no effect on phones, in remote companion views, or when the API is unavailable.
+
+```javascript
+import { setScaleForWebViewEnable } from 'kernelsu';
+
+setScaleForWebViewEnable(false);
+```
+
+### resetRotaryTarget
+
+Works only when the WebUI runs locally on a Wear OS watch. It has no effect elsewhere or when the API is unavailable.
+Call it after closing a scrollable panel to direct rotary input back to the center of the viewport.
+
+```javascript
+import { resetRotaryTarget } from 'kernelsu';
+
+resetRotaryTarget();
+```
+
 ### fullScreen
 
 Request the WebView enter/exit full screen.

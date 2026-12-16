@@ -11,13 +11,12 @@ import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
-import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.bakasu.bakasu.data.module.registry.RegistryUrls
+import org.bakasu.bakasu.data.network.HttpClientProvider
 
 /** Bounded raster loading adapted from tiann/KernelSU's ModuleRepoScreen.kt. */
-class ModuleIconRepository(httpClient: OkHttpClient) {
-    private val client = httpClient.newBuilder().followRedirects(false).followSslRedirects(false).build()
+class ModuleIconRepository(private val httpClients: HttpClientProvider) {
     private val downloads = Semaphore(4)
     private val failures = LruCache<String, Long>(128)
     private val cache = object : LruCache<String, Bitmap>(4 * 1024 * 1024) {
@@ -60,6 +59,7 @@ class ModuleIconRepository(httpClient: OkHttpClient) {
     }
 
     private fun fetch(url: String, origin: String?): Bitmap? {
+        val client = httpClients.current().newBuilder().followRedirects(false).followSslRedirects(false).build()
         var current = url
         val deadline = SystemClock.elapsedRealtime() + 10_000
         repeat(6) {
@@ -70,12 +70,11 @@ class ModuleIconRepository(httpClient: OkHttpClient) {
             call.timeout().timeout(remaining, TimeUnit.MILLISECONDS)
             call.execute().use { response ->
                 if (response.isRedirect) {
-                    // Registry assets are content-hashed and never follow redirects.
                     if (origin != null) return null
                     current = response.header("Location")?.let { response.request.url.resolve(it) }?.toString() ?: return null
                 } else {
                     if (!response.isSuccessful) return null
-                    val source = response.body?.source() ?: return null
+                    val source = response.body.source()
                     if (source.request(512L * 1024 + 1)) return null
                     val bytes = source.readByteArray()
                     val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }

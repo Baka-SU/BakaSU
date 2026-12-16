@@ -15,9 +15,9 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
-import org.bakasu.bakasu.data.module.registry.KernelSuRegistryRepository
 import org.bakasu.bakasu.data.module.registry.ModuleNotInIndexException
 import org.bakasu.bakasu.data.module.registry.RegistryCatalogMapper
+import org.bakasu.bakasu.data.module.registry.RegistryRepository
 import org.bakasu.bakasu.data.network.NetworkRequestRepository
 import org.bakasu.bakasu.data.network.NetworkStatusRepository
 import org.bakasu.bakasu.data.network.toDocument
@@ -43,7 +43,7 @@ class ModuleCatalogRepository(
     private val networkStatusRepository: NetworkStatusRepository,
     private val networkRequestRepository: NetworkRequestRepository,
     private val sourceStore: RepositorySourceStore,
-    private val registry: KernelSuRegistryRepository,
+    private val registry: RegistryRepository,
     private val device: ManagerDevice,
 ) {
     private data class SourceRequest(val source: RepositorySource, val generation: Long)
@@ -62,7 +62,6 @@ class ModuleCatalogRepository(
     val sources: StateFlow<List<RepositorySource>> = mutableSources.asStateFlow()
     val failures: StateFlow<Map<String, RepositoryFailure>> = mutableFailures.asStateFlow()
 
-    /** Reads only saved catalogs, without loading details or refreshing any source. */
     suspend fun cachedIconModules(sources: List<RepositorySource>): List<CatalogModule> = sources.flatMap { source ->
         attempt {
             if (source.apiType == RepositoryApiType.KERNEL_SU) {
@@ -110,7 +109,7 @@ class ModuleCatalogRepository(
                 return ModuleCatalogResult.Success(mutableModules.value)
             }
             if (!networkStatusRepository.canAttemptRequest() && sources.none { it.apiType == RepositoryApiType.KERNEL_SU }) {
-                mutableFailures.value = mutableFailures.value + sources.associate { it.url to RepositoryFailure(RepositoryError.OFFLINE) }
+                mutableFailures.value += sources.associate { it.url to RepositoryFailure(RepositoryError.OFFLINE) }
                 return ModuleCatalogResult.Failure(ModuleCatalogFailure.Offline)
             }
             sources.map { it.url to refreshMutexes.getOrPut(it.url) { Mutex() } }
@@ -133,7 +132,7 @@ class ModuleCatalogRepository(
                                 val current = mutableSources.value.firstOrNull { it.url == url } ?: return@commit false
                                 if ((sourceGenerations[url] ?: 0) != request.generation) return@commit false
                                 val feed = result.getOrElse { error ->
-                                    mutableFailures.value = mutableFailures.value + (url to if (current.apiType == RepositoryApiType.KERNEL_SU) KernelSuRegistryRepository.failure(error) else RepositoryFailure.from(error))
+                                    mutableFailures.value += (url to if (current.apiType == RepositoryApiType.KERNEL_SU) RegistryRepository.failure(error) else RepositoryFailure.from(error))
                                     return@commit false
                                 }
                                 if (feed.registryBuildId != null && feed.registryBuildId != registry.forSource(url).currentCatalog()?.buildId) return@commit false
@@ -141,7 +140,7 @@ class ModuleCatalogRepository(
                                     if (it.url == url) feed.source.copy(customName = current.customName) else it
                                 }
                                 if (attempt { sourceStore.save(updated) }.isFailure) {
-                                    mutableFailures.value = mutableFailures.value + (url to RepositoryFailure(RepositoryError.STORAGE))
+                                    mutableFailures.value += (url to RepositoryFailure(RepositoryError.STORAGE))
                                     return@commit false
                                 }
                                 val currentDetails = cachedModules[url].orEmpty().associateBy { it.moduleId }
@@ -224,8 +223,7 @@ class ModuleCatalogRepository(
                         publishModules()
                         return@withLock ModuleCatalogResult.Failure(ModuleCatalogFailure.NotFound)
                     }
-                    val failure = KernelSuRegistryRepository.failure(error)
-                    // A detail failure does not invalidate the successfully loaded index.
+                    val failure = RegistryRepository.failure(error)
                     return@withLock ModuleCatalogResult.Failure(ModuleCatalogFailure.Network(""), failure)
                 }
                 if (registry.currentCatalog()?.buildId != load.catalog.buildId) {
@@ -407,7 +405,7 @@ class ModuleCatalogRepository(
         val modules = load.catalog.modules.map { item ->
             RegistryCatalogMapper.summary(item, load.catalog.copy(fromCache = load.catalog.fromCache || load.error != null), source)
         }
-        return RepositoryFeed(source.copy(moduleCount = modules.size), modules, load.error?.let(KernelSuRegistryRepository::failure), load.catalog.buildId)
+        return RepositoryFeed(source.copy(moduleCount = modules.size), modules, load.error?.let(RegistryRepository::failure), load.catalog.buildId)
     }
 
     private suspend fun <T> attempt(block: suspend () -> T): Result<T> = try {

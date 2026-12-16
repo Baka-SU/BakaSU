@@ -269,7 +269,10 @@
     <string name="error_code">Hibakód</string>
     <string name="check_log">Ellenőrizd a naplót</string>
     <string name="installing_module">Modul telepítése %1$d/%2$d</string>
-    <string name="module_failed_count">%d modul telepítése nem sikerült</string>
+    <plurals name="module_failed_count">
+        <item quantity="one">%d modul telepítése nem sikerült</item>
+        <item quantity="other">%d modul telepítése nem sikerült</item>
+    </plurals>
     <string name="warning_of_meta_module_title">Metamodul szükséges</string>
     <string name="warning_of_meta_module_summary">Ez a modul adatot akar csatolni a fájlrendszer /system névterébe, ehhez metamodul szükséges. Másképp a megfelelő működés nem garantált</string>
     <string name="sort_usage_freq">Leggyakrabban használtak</string>
@@ -296,8 +299,8 @@
     <string name="settings_auto_jailbreak">Automatikus Jailbreak</string>
     <string name="settings_selinux_hide_failed">Hiba: %d</string>
     <string name="jailbreak_flash_warning">Úgy tűnik **Jailbreak üzemmódban** vagy. Lezárt bootloaderrel rendelkező készülék particiójára történő telepítés a beépített AVB (Android Verified Boot) protokoll töréséhez fog vezetni, és a készülék **újraindíthatatlanná** válhat.\n\nGyőződj meg róla, hogy a bootloader fel lett oldva mielőtt folytatnád!</string>
-    <string name="settings_auto_jailbreak_summary">Magica automatikus futtatása és jogosultságok kisajátítása amennyiben indításkor az SELinux állapot Engedélyező módban van. A működésért engedélyezd az applikáció számára, hogy háttérből újraindulhasson.</string>
     <string name="app_profile_import_export">Import/Export</string>
+    <string name="settings_auto_jailbreak_summary">%1$s automatikus futtatása és jogosultságok kisajátítása amennyiben indításkor az SELinux állapot Engedélyező módban van. A működésért engedélyezd az applikáció számára, hogy háttérből újraindulhasson.</string>
     <string name="sulog_event_dropped">Retusált eseménynapló bejegyzés</string>
     <string name="sulog_drop_count">%s elveszítve</string>
     <string name="sulog_daemon_restart_count">újraszámol #%s</string>
@@ -329,7 +332,10 @@
     <string name="home_meta_module_implement">Metamodul implementáció</string>
     <string name="home_hook_type">Beavatkozási pont típusa</string>
     <string name="confirm_installation">Telepítés megerősítése</string>
-    <string name="confirm_multiple_installation">Telepítés megerősítése (%d fájlok)</string>
+    <plurals name="confirm_multiple_installation">
+        <item quantity="one">Telepítés megerősítése (%d fájl)</item>
+        <item quantity="other">Telepítés megerősítése (%d fájl)</item>
+    </plurals>
     <string name="install_confirm">Telepít</string>
     <string name="module_package">Modul</string>
     <string name="kernel_package">Kernel</string>
@@ -352,7 +358,10 @@
     <string name="umount_path_removed">Útvonal eltávolítva</string>
     <string name="operation_failed">Beavatkozás meghiúsult</string>
     <string name="changes_take_effect_immediately">A változtatások azonnal érvénybe lépnek.</string>
-    <string name="group_contains_apps">%d applikációt tartalmaz</string>
+    <plurals name="group_contains_apps">
+        <item quantity="one">%d applikációt tartalmaz</item>
+        <item quantity="other">%d applikációt tartalmaz</item>
+    </plurals>
     <string name="meta_module_disabled">Modul nem csatlakozik a fájlrendszerhez, mert a metamodul le lett tiltva</string>
     <string name="meta_module_removed">Modul nem csatlakozik a fájlrendszerhez, mert a metamodul eltávolításra lett ütemezve</string>
     <string name="no_meta_module_installed">Modul nem csatlakozik a fájlrendszerhez, mert nem található telepített metamodul</string>
@@ -482,7 +491,10 @@
     <string name="susfs_entry_import_success">%1$d importálva, %2$d meghiúsult</string>
     <string name="susfs_standard_uname_tab_manual">Manuális</string>
     <string name="susfs_redirect_entry_description">%1$s · %2$s</string>
-    <string name="assert_support_content">%1$s,%2$d letöltések</string>
+    <plurals name="assert_support_content">
+        <item quantity="one">%1$s, %2$d letöltés</item>
+        <item quantity="other">%1$s, %2$d letöltés</item>
+    </plurals>
     <string name="download_channel_name">Modul letöltések</string>
     <string name="susfs_path_subtype_path">Normál gyanús útvonal</string>
     <string name="susfs_path_subtype_loop">Hurkolt gyanús útvonal</string>
@@ -591,7 +603,10 @@
     <string name="repo_module_unavailable">Ebből a forráskönyvtárból nem elérhető</string>
     <string name="repo_document_error">Olvass el dokumentum betöltése nem sikerült</string>
     <string name="repo_no_readme">Nem található Olvass el dokumentum</string>
-    <string name="repo_download_count">%1$d letöltése</string>
+    <plurals name="repo_download_count">
+        <item quantity="one">%1$d letöltés</item>
+        <item quantity="other">%1$d letöltés</item>
+    </plurals>
     <string name="repo_download">Letöltés</string>
     <string name="repo_changelog_error">Változtatásnapló betöltése nem sikerült</string>
     <string name="module_meta_label">META</string>
@@ -671,11 +686,9 @@
     <string name="repo_health_stale">Forráskönyvtár meta-adatok nem aktuálisak.</string>
     <string name="repo_no_releases">Nincs elérhető kiadás.</string>
     <string name="repo_download_progress">%1$s letöltése: %2$d%%</string>
-    <string name="susfs_priority_uid_filter_search">Keresés applikációk között</string>
     <string name="susfs_uid_filter_search">Keresés applikációk között</string>
     <string name="open">Megnyit</string>
     <string name="external_link_open_failed">Link megnyitása nem sikerült</string>
-    <string name="susfs_priority_uid_filter_loading">Applikációk betöltése…</string>
     <string name="susfs_uid_filter_loading">Applikációk betöltése…</string>
     <string name="susfs_sus_path_uid_filter_title">Gyanús Útvonalak láthatósága</string>
     <string name="susfs_sus_path_uid_filter_description">Válasszd ki azokat az applikációkat, amelyek láthatják a SuSFS által elrejtett útvonalakat. Más, normál applikációk nem láthatják ezeket az útvonalakat. Csak a 10000–19999 közötti UID-vel rendelkező applikációk választhatóak. A módosítások azonnal érvénybe lépnek, illetve újraindítás után visszaállnak. Az azonos UID-vel rendelkező applikációkra a módosítások együttesen vonatkoznak.</string>

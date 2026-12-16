@@ -82,7 +82,7 @@
     <string name="jailbreak_flash_warning">當前處於**越獄模式**。喺**未解鎖 Bootloader** 嘅裝置上刷寫分區會破壞 AVB（Android 驗證啟動），可能導致裝置**無法開機**。\n\n請確保 Bootloader 已解鎖後再繼續操作！</string>
     <string name="jailbreak_flash_warning_countdown">繼續 (%1$d)</string>
     <string name="settings_auto_jailbreak">自動越獄</string>
-    <string name="settings_auto_jailbreak_summary">開機檢測到 Permissive SELinux 時自動使用 Magica 提權。需要授予本應用程式自啟動權限。</string>
+    <string name="settings_auto_jailbreak_summary">開機檢測到 Permissive SELinux 時自動使用 %1$s 提權。需要授予本應用程式自啟動權限。</string>
     <string name="settings_soft_reboot">使用軟重啟代替重啟</string>
     <string name="settings_soft_reboot_summary">安裝、更新或開關模組時使用軟重啟代替完整重啟</string>
     <string name="settings_adb_root_summary">以 root 權限運行守護 adbd 進程</string>
@@ -259,7 +259,9 @@
     <string name="error_code">錯誤代碼</string>
     <string name="check_log">請檢視日誌</string>
     <string name="installing_module">正在安裝模組 %1$d/%2$d</string>
-    <string name="module_failed_count">%d 個模組安裝失敗</string>
+    <plurals name="module_failed_count">
+        <item quantity="other">%d 個模組安裝失敗</item>
+    </plurals>
     <string name="warning_of_meta_module_title">需要元模組</string>
     <string name="warning_of_meta_module_summary">此模組想掛載 /system，此操作由 meta 模組處理。若缺少它，模組可能無法正常運作</string>
     <string name="sort_usage_freq">使用頻率</string>
@@ -304,7 +306,9 @@
     <string name="sus_loop_paths_description_text">循環路徑會喺每次非 root 用戶應用程式或隔離服務啟動時重新標記為 SUS_PATH。咁有助於解決添加嘅路徑可能因 inode 狀態還原或核心中 inode 重新創建而失效嘅問題</string>
     <string name="home_hook_type">鉤子類型</string>
     <string name="confirm_installation">確認安裝</string>
-    <string name="confirm_multiple_installation">確認安裝（%d 個檔案）</string>
+    <plurals name="confirm_multiple_installation">
+        <item quantity="other">確認安裝（%d 個檔案）</item>
+    </plurals>
     <string name="install_confirm">確認安裝</string>
     <string name="module_package">模組</string>
     <string name="kernel_package">核心</string>
@@ -332,7 +336,9 @@
     <string name="umount_path_removed">卸載路徑已刪除</string>
     <string name="operation_failed">操作失敗</string>
     <string name="changes_take_effect_immediately">所有修改將即時生效。</string>
-    <string name="group_contains_apps">包含 %d 個應用程式</string>
+    <plurals name="group_contains_apps">
+        <item quantity="other">包含 %d 個應用程式</item>
+    </plurals>
     <string name="meta_module_disabled">模組未有掛載，因為元模組已被停用</string>
     <string name="meta_module_removed">模組未有掛載，因為元模組正被刪除</string>
     <string name="no_meta_module_installed">模組未有掛載，因為元模組尚未安裝</string>
@@ -345,7 +351,9 @@
     <string name="release">版本</string>
     <string name="info">資訊</string>
     <string name="source_code">程式碼</string>
-    <string name="assert_support_content">%1$s,%2$d 下載</string>
+    <plurals name="assert_support_content">
+        <item quantity="other">%1$s, %2$d 下載</item>
+    </plurals>
     <string name="show_detail_or_hide_detail">顯示或隱藏詳情</string>
     <string name="local">本地</string>
     <string name="remote">遠程</string>

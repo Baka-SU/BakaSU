@@ -111,7 +111,6 @@ class DownloadRepository(
         }
     }
 
-    /** The service waits for active transfer cleanup before removing the task and notifications. */
     fun remove(id: Int) {
         if (id !in downloads.value) return
         application.startService(

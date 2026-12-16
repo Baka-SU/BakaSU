@@ -79,6 +79,7 @@ import org.bakasu.bakasu.domain.model.ModuleReleaseAsset
 import org.bakasu.bakasu.domain.usecase.ExtractModuleIdUseCase
 import org.bakasu.bakasu.ui.activity.PermissionRequestInterface
 import org.bakasu.bakasu.ui.animation.predictiveback.installerNavTransition
+import org.bakasu.bakasu.ui.companion.PhoneBridgeSettings
 import org.bakasu.bakasu.ui.component.LocalRepositoryModuleInstall
 import org.bakasu.bakasu.ui.navigation.IntentDispatcher
 import org.bakasu.bakasu.ui.navigation.LocalNavigator
@@ -586,7 +587,7 @@ fun NavContainer(
                     backgroundRenderState = backgroundRenderState,
                     useBlur = useBlur,
                 ) {
-                    org.bakasu.bakasu.ui.webui.PhoneBridgeSettings(onBack = onBack)
+                    PhoneBridgeSettings(onBack = onBack)
                 }
             }
             entry<Route.SuSFSConfig>(swipeDismiss = swipeBackDirection) {
@@ -955,7 +956,5 @@ fun rememberMaterial3BlurBackdrop(
         drawRect(
             color = backgroundColor.copy(alpha = themeConfig.backgroundDim),
         )
-
-        drawContent()
     }
 }

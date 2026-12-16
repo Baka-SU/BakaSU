@@ -17,7 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -71,13 +71,13 @@ fun CatalogCardHeading(title: String, leadingContent: @Composable () -> Unit = {
 }
 
 @Composable
-fun moduleAssetDetails(asset: ModuleReleaseAsset, format: Int = R.string.assert_support_content): String? {
+fun moduleAssetDetails(asset: ModuleReleaseAsset): String? {
     val size = asset.size?.let(::formatFileSize)
     val downloadCount = asset.downloadCount
     return when {
-        size != null && downloadCount != null -> stringResource(format, size, downloadCount)
+        size != null && downloadCount != null -> pluralStringResource(R.plurals.assert_support_content, downloadCount, size, downloadCount)
         size != null -> size
-        downloadCount != null -> stringResource(R.string.repo_download_count, downloadCount)
+        downloadCount != null -> pluralStringResource(R.plurals.repo_download_count, downloadCount, downloadCount)
         else -> null
     }
 }

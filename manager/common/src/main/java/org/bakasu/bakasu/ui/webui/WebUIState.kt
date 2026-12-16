@@ -10,6 +10,7 @@ import android.webkit.ValueCallback
 import android.webkit.WebView
 import androidx.activity.result.ActivityResult
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import org.bakasu.bakasu.R
@@ -25,7 +26,7 @@ sealed class WebUIEvent {
     data class ShowFileChooser(val intent: Intent) : WebUIEvent()
 }
 
-class WebUIState {
+class WebUIState(val isWearWebView: Boolean = false) {
     var webView: WebView? = null
     var webViewInterface: WebViewInterface? = null
     var downloadInterface: WebUIDownloadInterface? = null
@@ -35,6 +36,7 @@ class WebUIState {
     var uiEvent by mutableStateOf<WebUIEvent>(WebUIEvent.Loading)
     var isUrlLoaded = false
     var pageLoaded by mutableStateOf(false)
+    var pageLoadVersion by mutableIntStateOf(0)
 
     @Volatile
     var currentInsets: Insets = Insets(0, 0, 0, 0)

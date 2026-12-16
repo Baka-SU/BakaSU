@@ -107,6 +107,26 @@ function Stdio() {
     return child;
   }
 
+export function isRunningInWearOS() {
+  return typeof ksu !== "undefined" &&
+    typeof ksu.isRunningInWearOS === "function" &&
+    ksu.isRunningInWearOS() === true;
+}
+
+export function getWearOSEnvironmentInfo() {
+  if (!isRunningInWearOS()) return null;
+  const snapshot = globalThis.wearWebUi?.getWearOSEnvironmentInfo?.();
+  return snapshot ? JSON.parse(snapshot) : null;
+}
+
+export function setScaleForWebViewEnable(enabled = true) {
+  if (isRunningInWearOS()) globalThis.wearWebUi?.setScaleForWebViewEnable?.(enabled);
+}
+
+export function resetRotaryTarget() {
+  if (isRunningInWearOS()) globalThis.wearWebUi?.resetRotaryTarget?.();
+}
+
 export function fullScreen(isFullScreen) {
   ksu.fullScreen(isFullScreen);
 }

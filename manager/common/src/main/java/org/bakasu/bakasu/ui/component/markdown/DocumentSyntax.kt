@@ -1,6 +1,3 @@
-// Adapted from tiann/KernelSU@a8beee035fe89e5a32c825fb33c75a578e68a980.
-// Author: YuKongA. GNU GPL v3; see the repository LICENSE.
-
 package org.bakasu.bakasu.ui.component.markdown
 
 import androidx.compose.runtime.Composable
@@ -32,7 +29,6 @@ internal class DocumentCodeSyntax {
         val sources = remember(pre) {
             pre.children().mapNotNull { code ->
                 if (code.normalName() != "code" || !code.hasAttr("class")) return@mapNotNull null
-                // Existing markup may already carry colors, links, or anchors.
                 val source = code.childNodes().singleOrNull() as? TextNode ?: return@mapNotNull null
                 val language = code.classNames().firstOrNull { it.startsWith("language-") }
                     ?.removePrefix("language-") ?: return@mapNotNull null

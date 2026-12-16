@@ -25,6 +25,7 @@ import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.twotone.ExpandLess
 import androidx.compose.material.icons.twotone.ExpandMore
+import androidx.compose.material.icons.twotone.Info
 import androidx.compose.material.icons.twotone.PlayArrow
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -73,6 +74,7 @@ import org.bakasu.bakasu.data.script.ScriptPackageException
 import org.bakasu.bakasu.data.script.ScriptParam
 import org.bakasu.bakasu.data.script.UnverifiedScriptException
 import org.bakasu.bakasu.ui.component.ModuleActionOutput
+import org.bakasu.bakasu.ui.component.OperationCompletionCard
 import org.bakasu.bakasu.ui.component.rememberConfirmDialog
 import org.bakasu.bakasu.ui.component.scriptLastRunText
 import org.bakasu.bakasu.ui.component.settings.AppBackButton
@@ -122,7 +124,6 @@ fun ScriptRunScreen(route: Route.ScriptRun) {
         onBackCompleted = {},
     )
     if (running || finished) {
-        val outcome = state.exitCode?.let { ScriptOutcome.of(it) }
         ModuleActionOutput(
             output = state.output,
             running = running,
@@ -135,15 +136,15 @@ fun ScriptRunScreen(route: Route.ScriptRun) {
                         .onFailure { snackbar.showReplacingSnackbar(it.message.orEmpty()) }
                 }
             },
-            result = if (finished) {
-                stringResource((outcome ?: ScriptOutcome.FAILURE).resId, state.exitCode ?: -1)
-            } else {
-                null
-            },
-            resultColor = when (outcome) {
-                ScriptOutcome.SUCCESS -> MaterialTheme.colorScheme.primary
-                ScriptOutcome.NOT_APPLICABLE -> MaterialTheme.colorScheme.tertiary
-                else -> MaterialTheme.colorScheme.error
+            completionContent = {
+                val exitCode = state.exitCode ?: -1
+                val outcome = ScriptOutcome.of(exitCode)
+                val title = stringResource(outcome.resId, exitCode)
+                if (outcome == ScriptOutcome.NOT_APPLICABLE) {
+                    OperationCompletionCard(title, failed = false, icon = Icons.TwoTone.Info)
+                } else {
+                    OperationCompletionCard(title, failed = outcome == ScriptOutcome.FAILURE)
+                }
             },
         )
         return

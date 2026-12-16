@@ -177,7 +177,11 @@
     <string name="error_code">código de error</string>
     <string name="check_log">Por favor, compruebe el registro</string>
     <string name="installing_module">Módulo instalado %1$d/%2$d</string>
-    <string name="module_failed_count">%d falló al instalar un nuevo módulo</string>
+    <plurals name="module_failed_count">
+        <item quantity="one">No se pudo instalar %d módulo</item>
+        <item quantity="many">No se pudieron instalar %d módulos</item>
+        <item quantity="other">No se pudieron instalar %d módulos</item>
+    </plurals>
     <string name="seccomp_status_not_supported">No Soportado</string>
     <string name="seccomp_status_disabled">Deshabilitado</string>
     <string name="seccomp_status_strict">Estricto</string>
@@ -221,7 +225,7 @@
     <string name="jailbreak_flash_warning">Te encuentras en el **modo Jailbreak**. Flashear una partición en un dispositivo con el **bootloader bloqueado** romperá el AVB (Android Verified Boot) y podría provocar que el dispositivo **no arranque**.\n\n¡Asegúrate de que el bootloader esté desbloqueado antes de continuar!</string>
     <string name="jailbreak_flash_warning_countdown">Continuar (%1$d)</string>
     <string name="settings_auto_jailbreak">Jailbreak automático</string>
-    <string name="settings_auto_jailbreak_summary">Utiliza automáticamente Magica para elevar privilegios cuando se detecta SELinux en modo Permisivo durante el arranque. Requiere conceder permiso de inicio automático a esta aplicación.</string>
+    <string name="settings_auto_jailbreak_summary">Utiliza automáticamente %1$s para elevar privilegios cuando se detecta SELinux en modo Permisivo durante el arranque. Requiere conceder permiso de inicio automático a esta aplicación.</string>
     <string name="settings_soft_reboot">Reinicio suave en lugar de reinicio completo</string>
     <string name="settings_soft_reboot_summary">Utilice un reinicio suave en lugar de un reinicio completo al instalar, actualizar o activar/desactivar módulos.</string>
     <string name="settings_adb_root_summary">Ejecutar el demonio adb con privilegios de root</string>
@@ -289,7 +293,7 @@
     <string name="navigation_bar_badge">Navegación usando Indicadores</string>
     <string name="navigation_bar_badge_summary">Mostrar recuento de superusuarios y módulos en la barra de navegación</string>
     <string name="both_kernel_and_module_files">Los archivos zip de entrada contienen tanto anykernel3 como módulos</string>
-    <string name="settings_enable_swipe_dismiss_summary">Desliza desde los bordes para regresar a la pagina anterior.</string>
+    <string name="settings_enable_swipe_dismiss_summary">Desliza desde los bordes para regresar a la página anterior.</string>
     <string name="module_unavailable">Modulo %s esta deshabilitado, o esperando eliminación</string>
     <string name="warning_of_meta_module_title">Requiere un modulo meta</string>
     <string name="warning_of_meta_module_summary">Este modulo quiere montar /system, que esta manejado por el modulo meta. Sin el, el modulo puede no funcionar</string>
@@ -384,14 +388,22 @@
     <string name="supported_devices">Dispositivos soportados</string>
     <string name="sus_maps_warning">Noticia importante: Es posible que esta característica no eluda efectivamente la detección para aplicaciones con mecanismos de detección de inyección bien implementados</string>
     <string name="confirm_installation">Confirmar instalación</string>
-    <string name="confirm_multiple_installation">Confirmar instalación (%d files)</string>
+    <plurals name="confirm_multiple_installation">
+        <item quantity="one">Confirmar instalación (%d archivo)</item>
+        <item quantity="many">Confirmar instalación (%d archivos)</item>
+        <item quantity="other">Confirmar instalación (%d archivos)</item>
+    </plurals>
     <string name="require_manager_version">Actualización del Manager requerida</string>
     <string name="require_kernel_version">Actualización de Kernel requerida. Toca para instalar.</string>
     <string name="require_kernel_version_gki">Actualización de Kernel requerida</string>
     <string name="umount_path_manager">Gestiónar ruta Umount</string>
     <string name="operation_failed">Operación fallida</string>
     <string name="changes_take_effect_immediately">Todosclos cambios tendrán efecto inmediato.</string>
-    <string name="group_contains_apps">Cotiene %d aplicaciones</string>
+    <plurals name="group_contains_apps">
+        <item quantity="one">Contiene %d aplicación</item>
+        <item quantity="many">Contiene %d aplicaciones</item>
+        <item quantity="other">Contiene %d aplicaciones</item>
+    </plurals>
     <string name="meta_module_disabled">Modulo no esta montado, porque el metamodulo esta desactivado</string>
     <string name="meta_module_removed">Modulo no está montado, por que el matamodulo esta siendo eliminado</string>
     <string name="no_meta_module_installed">Modulo no está montado, por que el matamodulo no está instalado</string>
@@ -404,12 +416,16 @@
     <string name="confirm_delete_umount_path">Seguro que quieres borrar la ruta %s?</string>
     <string name="umount_path_added">Ruta Umount añadida</string>
     <string name="umount_path_removed">Ruta Umount quitada</string>
-    <string name="open_module_home_page">Abrir pagina del módulo en el navegador</string>
+    <string name="open_module_home_page">Abrir página del módulo en el navegador</string>
     <string name="readme">Léeme</string>
     <string name="release">Versiones</string>
     <string name="info">Info</string>
     <string name="source_code">Código fuente</string>
-    <string name="assert_support_content">%1$s,%2$d descargas</string>
+    <plurals name="assert_support_content">
+        <item quantity="one">%1$s, %2$d descarga</item>
+        <item quantity="many">%1$s, %2$d descargas</item>
+        <item quantity="other">%1$s, %2$d descargas</item>
+    </plurals>
     <string name="show_detail_or_hide_detail">Mostrar u ocultar detalles</string>
     <string name="local">local</string>
     <string name="remote">remoto</string>

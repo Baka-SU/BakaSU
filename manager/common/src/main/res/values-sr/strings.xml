@@ -88,7 +88,7 @@
     <string name="jailbreak_flash_warning">Nalazite se u Jailbreak režimu. Flešovanje particije na uređaju sa zaključanim bootloaderom narušiće AVB (Android Verified Boot) i može dovesti do toga da uređaj ne može da se pokrene.\n\nUverite se da je bootloader otključan pre nego što nastavite!</string>
     <string name="jailbreak_flash_warning_countdown">Nastavite (%1$d)</string>
     <string name="settings_auto_jailbreak">Automatski jailbreak</string>
-    <string name="settings_auto_jailbreak_summary">Automatski koristi Magica za podizanje nivoa privilegija kada se pri pokretanju sistema otkrije SELinux u režimu Permissive. Zahteva da ovoj aplikaciji odobrite dozvolu za automatsko pokretanje.</string>
+    <string name="settings_auto_jailbreak_summary">Automatski koristi %1$s za podizanje nivoa privilegija kada se pri pokretanju sistema otkrije SELinux u režimu Permissive. Zahteva da ovoj aplikaciji odobrite dozvolu za automatsko pokretanje.</string>
     <string name="settings_soft_reboot">Meko restartovanje umesto ponovnog pokretanja</string>
     <string name="settings_soft_reboot_summary">Koristi meko restartovanje umesto potpunog ponovnog pokretanja sistema prilikom instaliranja, ažuriranja, ili uključivanja i isključivanja modula</string>
     <string name="settings_adb_root_summary">Pokreni ADB demon sa root privilegijama</string>

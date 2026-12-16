@@ -6,6 +6,7 @@ import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkHorizontally
+import androidx.compose.foundation.LocalOverscrollFactory
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -26,6 +27,7 @@ import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -47,6 +49,8 @@ import org.bakasu.bakasu.ui.component.SwipeableSnackbarHost
 import org.bakasu.bakasu.ui.component.appTopAppBarContainerColor
 import org.bakasu.bakasu.ui.component.settings.AppBackButton
 import org.bakasu.bakasu.ui.navigation.LocalNavigator
+import org.bakasu.bakasu.ui.overscroll.StretchOverscrollCompensationScope
+import org.bakasu.bakasu.ui.overscroll.rememberCustomOverscrollFactory
 import org.bakasu.bakasu.ui.screen.susfs.subpages.OpenRedirectTab
 import org.bakasu.bakasu.ui.screen.susfs.subpages.PriorityUidFilterTab
 import org.bakasu.bakasu.ui.screen.susfs.subpages.StandardFeaturesTab
@@ -58,6 +62,7 @@ import org.bakasu.bakasu.ui.screen.susfs.subpages.SusPathUidFilterTab
 import org.bakasu.bakasu.ui.theme.blurSource
 import org.bakasu.bakasu.ui.util.ActivityResumeEffect
 import org.bakasu.bakasu.ui.util.LocalSnackbarHost
+import org.bakasu.bakasu.ui.util.LocalStretchOverscrollCompensationScope
 import org.bakasu.bakasu.ui.util.adaptiveScaffoldWindowInsets
 import org.bakasu.bakasu.ui.util.showReplacingSnackbar
 import org.bakasu.bakasu.ui.viewmodel.SuSFSUiAction
@@ -253,33 +258,40 @@ fun SuSFSConfigScreen() {
                     )
                 },
                 belowBar = {
-                    PrimaryScrollableTabRow(
-                        selectedTabIndex = selectedTabIndex,
-                        containerColor = appTopAppBarContainerColor(),
-                        edgePadding = 0.dp,
-                        minTabWidth = 0.dp,
-                        modifier = Modifier.fillMaxWidth(),
+                    // The tab strip stretches independently of the app bar backdrop and page content.
+                    val tabScope = remember { StretchOverscrollCompensationScope() }
+                    CompositionLocalProvider(
+                        LocalOverscrollFactory provides rememberCustomOverscrollFactory(tabScope),
+                        LocalStretchOverscrollCompensationScope provides tabScope,
                     ) {
-                        subpages.forEachIndexed { index, subpage ->
-                            val tabVisible = !subpage.requirePersist || configEnabled == true
-                            AnimatedVisibility(
-                                visible = tabVisible,
-                                enter = fadeIn() + expandHorizontally(expandFrom = Alignment.Start),
-                                exit = fadeOut() + shrinkHorizontally(shrinkTowards = Alignment.Start),
-                            ) {
-                                Tab(
-                                    selected = tabVisible && pagerState.currentPage == index,
-                                    onClick = {
-                                        coroutineScope.launch {
-                                            pagerState.animateScrollToPage(index)
-                                        }
-                                    },
-                                    modifier = Modifier.widthIn(
-                                        min = TabRowDefaults.ScrollableTabRowMinTabWidth,
-                                    ),
-                                    unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    text = { Text(subpage.title) },
-                                )
+                        PrimaryScrollableTabRow(
+                            selectedTabIndex = selectedTabIndex,
+                            containerColor = appTopAppBarContainerColor(),
+                            edgePadding = 0.dp,
+                            minTabWidth = 0.dp,
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            subpages.forEachIndexed { index, subpage ->
+                                val tabVisible = !subpage.requirePersist || configEnabled == true
+                                AnimatedVisibility(
+                                    visible = tabVisible,
+                                    enter = fadeIn() + expandHorizontally(expandFrom = Alignment.Start),
+                                    exit = fadeOut() + shrinkHorizontally(shrinkTowards = Alignment.Start),
+                                ) {
+                                    Tab(
+                                        selected = tabVisible && pagerState.currentPage == index,
+                                        onClick = {
+                                            coroutineScope.launch {
+                                                pagerState.animateScrollToPage(index)
+                                            }
+                                        },
+                                        modifier = Modifier.widthIn(
+                                            min = TabRowDefaults.ScrollableTabRowMinTabWidth,
+                                        ),
+                                        unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        text = { Text(subpage.title) },
+                                    )
+                                }
                             }
                         }
                     }

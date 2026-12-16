@@ -31,7 +31,7 @@ android {
 
     buildFeatures { buildConfig = true }
     targetProjectPath = ":mobile"
-    sourceSets["main"].kotlin.srcDir("../src/main/java")
+    sourceSets["main"].kotlin.directories += "../src/main/java"
 
     testOptions.managedDevices.localDevices {
         create("pixel6Api35") {

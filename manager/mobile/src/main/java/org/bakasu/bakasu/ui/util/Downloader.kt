@@ -105,7 +105,6 @@ private fun requestDownloadPermissions(
     onGranted: () -> Unit,
 ) {
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-        // sdk 32+, require post_notifications permission
         permissionRequestInterface.requestPermission(
             permission = Manifest.permission.POST_NOTIFICATIONS,
             callback = { success ->
@@ -122,11 +121,9 @@ private fun requestDownloadPermissions(
             },
             requestDescription = context.getString(R.string.notification_permission_description),
         )
-    } else if (Build.VERSION.SDK_INT == Build.VERSION_CODES.S_V2) {
-        // sdk 32, no need any permission
+    } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
         onGranted()
     } else {
-        // sdk 32-, require write external storage
         permissionRequestInterface.requestPermissions(
             permissions = arrayOf(
                 Manifest.permission.READ_EXTERNAL_STORAGE,

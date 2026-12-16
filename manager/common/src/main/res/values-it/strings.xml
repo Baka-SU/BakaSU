@@ -176,7 +176,7 @@
     <string name="jailbreak_timeout">Il jailbreak potrebbe aver fallito, per favore controlla i log</string>
     <string name="jailbreak_flash_warning">Se in **modalità Jailbreak**. Flashare una partizione su un dispositivo con un **bootloader bloccato** romperà AVB (Android Verified Boot) e potrebbe impedire al dispositivo di **avviarsi\n\nAssicurati che il bootloader sia sbloccato prima di procedere!</string>
     <string name="jailbreak_flash_warning_countdown">Continua (%1$d)</string>
-    <string name="settings_auto_jailbreak_summary">Usa Magica automaticamente per aumentare i privilegi quando viene rilevato SELinux Permissivo all\'avvio. Richiede di garantire i permessi di avvio automatico a quest\'app.</string>
+    <string name="settings_auto_jailbreak_summary">Usa %1$s automaticamente per aumentare i privilegi quando viene rilevato SELinux Permissivo all\'avvio. Richiede di garantire i permessi di avvio automatico a quest\'app.</string>
     <string name="settings_soft_reboot">Riavvio software invece di riavvio completo</string>
     <string name="settings_soft_reboot_summary">Usa il riavvio software invece di un riavvio completo quando si installa, aggiorna, o quando si attivano/disattivano moduli.</string>
     <string name="settings_adb_root_summary">Avvia il demone adbd con privilegi di root</string>
@@ -259,9 +259,9 @@
     <string name="custom_settings">Impostazioni personalizzate</string>
     <string name="theme_color">Tema colori</string>
     <string name="horizon_flash_complete">Flash Completato</string>
-    <string name="horizon_preparing">Preparazione...</string>
-    <string name="horizon_copying_files">Copia dei file...</string>
-    <string name="horizon_flashing">Flash kernel in corso...</string>
+    <string name="horizon_preparing">Preparazione…</string>
+    <string name="horizon_copying_files">Copia dei file…</string>
+    <string name="horizon_flashing">Flash kernel in corso…</string>
     <string name="horizon_flash_complete_status">Flash completato</string>
     <string name="select_slot_title">Selezione lo Slot di Flash</string>
     <string name="slot_a">Slot A</string>
@@ -312,7 +312,11 @@
     <string name="error_code">codice errore</string>
     <string name="check_log">Per favore controlla il log</string>
     <string name="installing_module">Modulo in installazione %1$d/%2$d</string>
-    <string name="module_failed_count">%d Installazione del nuovo modulo fallita</string>
+    <plurals name="module_failed_count">
+        <item quantity="one">Installazione di %d modulo non riuscita</item>
+        <item quantity="many">Installazione di %d moduli non riuscita</item>
+        <item quantity="other">Installazione di %d moduli non riuscita</item>
+    </plurals>
     <string name="warning_of_meta_module_title">Richiede modulo Meta</string>
     <string name="warning_of_meta_module_summary">Questo modulo vuole montare /system, gestito dal modulo meta. Se non è presente, il modulo potrebbe non funzionare</string>
     <string name="sort_name">Nome</string>
@@ -362,7 +366,11 @@
     <string name="sus_loop_paths_description_text">I percorsi loop sono ri-flaggati come SUS_PATH ad ogni utente app non-root o all\'avvio di servizi isolati. Questo aiuta a risolvere problemi dove i percorsi aggiunti possono avere i loro status inode resettati oppure inode ricreati nel kernel</string>
     <string name="home_hook_type">Tipo di Hook</string>
     <string name="confirm_installation">Conferma Installazione</string>
-    <string name="confirm_multiple_installation">Conferma Installazione (%d file)</string>
+    <plurals name="confirm_multiple_installation">
+        <item quantity="one">Conferma Installazione (%d file)</item>
+        <item quantity="many">Conferma Installazione (%d file)</item>
+        <item quantity="other">Conferma Installazione (%d file)</item>
+    </plurals>
     <string name="install_confirm">Installa</string>
     <string name="module_package">Modulo</string>
     <string name="kernel_package">Kernel</string>
@@ -393,7 +401,11 @@
     <string name="umount_path_removed">Rimosso percorso di umount</string>
     <string name="operation_failed">Operazione fallita</string>
     <string name="changes_take_effect_immediately">Tutti i cambiamenti avranno effetto immediato.</string>
-    <string name="group_contains_apps">Contiene %d app</string>
+    <plurals name="group_contains_apps">
+        <item quantity="one">Contiene %d app</item>
+        <item quantity="many">Contiene %d app</item>
+        <item quantity="other">Contiene %d app</item>
+    </plurals>
     <string name="meta_module_disabled">il modulo non è montato, perché il metamodulo è disabilitato</string>
     <string name="meta_module_removed">Il modulo non è montato, perché il metamodulo è in eliminazione</string>
     <string name="no_meta_module_installed">Il modulo non è montato, perché il metamodulo non è installato</string>
@@ -406,7 +418,11 @@
     <string name="release">Rilasci</string>
     <string name="info">Info</string>
     <string name="source_code">Codice sorgente</string>
-    <string name="assert_support_content">%1$s,%2$d scaricamenti</string>
+    <plurals name="assert_support_content">
+        <item quantity="one">%1$s, %2$d scaricamento</item>
+        <item quantity="many">%1$s, %2$d scaricamenti</item>
+        <item quantity="other">%1$s, %2$d scaricamenti</item>
+    </plurals>
     <string name="show_detail_or_hide_detail">Nascondi o mostra dettagli</string>
     <string name="local">locale</string>
     <string name="remote">remoto</string>

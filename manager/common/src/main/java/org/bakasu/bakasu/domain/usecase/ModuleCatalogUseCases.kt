@@ -9,7 +9,7 @@ import kotlinx.coroutines.flow.map
 import org.bakasu.bakasu.data.module.ModuleCatalogRepository
 import org.bakasu.bakasu.data.module.ModuleIconRepository
 import org.bakasu.bakasu.data.module.ModuleReleaseRepository
-import org.bakasu.bakasu.data.module.registry.KernelSuRegistryRepository
+import org.bakasu.bakasu.data.module.registry.RegistryRepository
 import org.bakasu.bakasu.data.module.registry.RegistryUrls
 import org.bakasu.bakasu.data.network.NetworkRequestRepository
 import org.bakasu.bakasu.data.network.toDocument
@@ -66,14 +66,14 @@ class LoadModuleIconUseCase(private val repository: ModuleIconRepository) {
     suspend operator fun invoke(url: String, origin: String?) = repository.load(url, origin)
 }
 
-class ResolveModuleUpdateUseCase(private val repository: KernelSuRegistryRepository) {
+class ResolveModuleUpdateUseCase(private val repository: RegistryRepository) {
     suspend operator fun invoke(moduleId: String, updateJsonUrl: String, zipUrl: String, versionCode: Int) = repository.resolveUpdate(moduleId, updateJsonUrl, zipUrl, versionCode)
 
     fun isCurrent(update: ModuleUpdateVerification.Registry): Boolean = repository.isCurrent(update)
 }
 
 class GetModuleUpdateChangelogUseCase(
-    private val registry: KernelSuRegistryRepository,
+    private val registry: RegistryRepository,
     private val network: NetworkRequestRepository,
 ) {
     suspend operator fun invoke(url: String, configuredSource: String? = null): Result<ModuleReadme> = try {

@@ -76,8 +76,8 @@ class SegmentedColumnScopeConditionDetector :
         return parameter.type.canonicalText.contains(SEGMENTED_COLUMN_SCOPE)
     }
 
-    private fun UMethod.isSegmentedColumnScopeExtension(): Boolean = javaPsi?.parameterList?.parameters
-        ?.firstOrNull()
+    private fun UMethod.isSegmentedColumnScopeExtension(): Boolean = javaPsi.parameterList.parameters
+        .firstOrNull()
         ?.type
         ?.canonicalText
         ?.contains(SEGMENTED_COLUMN_SCOPE) == true

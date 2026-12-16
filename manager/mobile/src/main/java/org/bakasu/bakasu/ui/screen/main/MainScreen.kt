@@ -1,6 +1,8 @@
 package org.bakasu.bakasu.ui.screen.main
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.SpringSpec
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.MutatePriority
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
@@ -78,10 +80,18 @@ fun MainScreen(
     }
     val interceptPagerGestures = pagerMode == PagerInterceptionMode.CrossAxisInterceptor
 
-    // A tap has no gesture behind it, so it crosses the whole page on its own: it travels on
-    // the theme's spatial spec rather than the spec a fling settles on, which is tuned for the
-    // last fraction of a page and lands a tap in about a tenth of a second.
-    val navSpec = MaterialTheme.motionScheme.defaultSpatialSpec<Float>()
+    val rawNavSpec = MaterialTheme.motionScheme.defaultSpatialSpec<Float>()
+    val navSpec = remember(rawNavSpec) {
+        if (rawNavSpec is SpringSpec<Float>) {
+            spring(
+                dampingRatio = rawNavSpec.dampingRatio,
+                stiffness = rawNavSpec.stiffness,
+                visibilityThreshold = 0.5f,
+            )
+        } else {
+            rawNavSpec
+        }
+    }
     val handlePageChange: (Int) -> Unit = remember(pagerState, coroutineScope, pages, navSpec) {
         { page ->
             if (page !in pages.indices) return@remember
@@ -102,8 +112,6 @@ fun MainScreen(
                 lastRequestedPage = page
                 animateJob = coroutineScope.launch {
                     try {
-                        // A held pager gesture owns the scroll mutation at UserInput
-                        // priority. Stop it explicitly so a navigation tap always wins.
                         pagerState.scroll(MutatePriority.PreventUserInput) { }
                         pagerState.animateScrollToPage(page = page, animationSpec = navSpec)
                     } finally {

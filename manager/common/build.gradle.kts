@@ -34,7 +34,10 @@ android {
         consumerProguardFiles("consumer-rules.pro")
         externalNativeBuild {
             cmake {
-                arguments += "-DANDROID_STL=none"
+                arguments += listOf(
+                    "-DANDROID_STL=none",
+                    "-DZSTD_VERSION=${libs.versions.zstd.get()}",
+                )
                 cFlags += baseCFlags + "-std=c2x"
                 cppFlags += baseCppFlags + "-std=c++2b"
             }
@@ -53,7 +56,6 @@ android {
         release {
             externalNativeBuild {
                 cmake {
-                    arguments += "-DDEBUG_SYMBOLS_PATH=${layout.buildDirectory.get().asFile.absolutePath}/symbols"
                     arguments += "-DCMAKE_BUILD_TYPE=Release"
 
                     val releaseFlags = listOf(
@@ -99,25 +101,20 @@ android {
 }
 
 dependencies {
-    testImplementation("junit:junit:4.13.2")
-    testImplementation("org.json:json:20240303")
-    testImplementation("org.mockito:mockito-core:5.25.0")
     lintChecks(project(":lint-rules"))
     api(platform(libs.koin.bom))
     api(libs.koin.core)
     implementation(libs.koin.android)
-    implementation(libs.koin.androidx.compose)
-    implementation(libs.koin.compose.viewmodel)
+    implementation(libs.koin.compose)
 
     api(platform(libs.androidx.compose.bom))
     api(libs.androidx.compose.ui)
     api(libs.androidx.compose.foundation)
     implementation(libs.androidx.compose.material.icons.extended)
-    implementation(libs.androidx.activity.compose)
+    implementation(libs.androidx.activity)
     implementation(libs.androidx.core.splashscreen)
-    api(libs.androidx.lifecycle.viewmodel.compose)
+    api(libs.androidx.lifecycle.viewmodel)
     implementation(libs.androidx.lifecycle.runtime.compose)
-    implementation(libs.androidx.lifecycle.runtime.ktx)
     api(libs.kotlinx.coroutines.core)
     implementation(libs.kotlinx.serialization.json)
 

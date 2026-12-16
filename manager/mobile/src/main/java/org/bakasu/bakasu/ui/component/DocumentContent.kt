@@ -15,15 +15,14 @@ import androidx.compose.ui.unit.dp
 import org.bakasu.bakasu.domain.model.ModuleReadme
 import org.bakasu.bakasu.ui.component.markdown.NativeDocumentContent
 
-/** Native document body without its own vertical scroller; the containing page/dialog owns it. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun DocumentContent(
     document: ModuleReadme,
+    modifier: Modifier = Modifier,
     backgroundColor: Color = Color.Transparent,
     loading: MutableState<Boolean> = remember { mutableStateOf(true) },
     callerProvideLoadingIndicator: Boolean = false,
-    modifier: Modifier = Modifier,
 ) {
     NativeDocumentContent(
         document = document,

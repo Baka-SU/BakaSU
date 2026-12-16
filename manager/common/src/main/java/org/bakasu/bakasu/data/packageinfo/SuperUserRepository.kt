@@ -4,7 +4,6 @@ import android.app.Application
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageInfo
 import android.content.pm.PackageManager
-import android.os.Build
 import android.util.Log
 import androidx.core.net.toUri
 import com.topjohnwu.superuser.io.SuFile
@@ -195,24 +194,10 @@ class SuperUserRepository(
             )
         }
         val packageManager = application.packageManager
-        val cached = cache.packages.value
-        val packages = (cached.ifEmpty { installedPackages(packageManager) })
-            .filter { it.applicationInfo?.uid == uid }
-            .ifEmpty {
-                listOfNotNull(
-                    runCatching {
-                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                            packageManager.getPackageInfo(
-                                primaryPackageName,
-                                PackageManager.PackageInfoFlags.of(0),
-                            )
-                        } else {
-                            @Suppress("DEPRECATION")
-                            packageManager.getPackageInfo(primaryPackageName, 0)
-                        }
-                    }.getOrNull(),
-                )
-            }
+        val packages = cache.packages.value.filter { it.applicationInfo?.uid == uid }.ifEmpty {
+            val names = packageManager.getPackagesForUid(uid).orEmpty().toSet() + primaryPackageName
+            names.mapNotNull { name -> packageManager.findPackage(name) }
+        }
         val apps = packages.map { it.toDomain(packageManager, uid) }
             .sortedWith(
                 compareBy<InstalledApp> { it.packageName != primaryPackageName }
@@ -220,13 +205,6 @@ class SuperUserRepository(
             )
         require(apps.any { it.packageName == primaryPackageName })
         InstalledAppGroup(uid, primaryPackageName, apps)
-    }
-
-    private fun installedPackages(packageManager: PackageManager): List<PackageInfo> = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-        packageManager.getInstalledPackages(PackageManager.PackageInfoFlags.of(0))
-    } else {
-        @Suppress("DEPRECATION")
-        packageManager.getInstalledPackages(0)
     }
 
     private fun PackageInfo.toDomain(

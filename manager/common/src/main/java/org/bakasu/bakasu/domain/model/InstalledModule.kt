@@ -1,6 +1,7 @@
 package org.bakasu.bakasu.domain.model
 
 import androidx.annotation.StringRes
+import kotlinx.serialization.Serializable
 import org.bakasu.bakasu.R
 
 data class InstalledModule(
@@ -43,6 +44,7 @@ data class InstalledModulesState(
     val metaModuleStatus: MetaModuleStatus = MetaModuleStatus.MISSING,
 )
 
+@Serializable
 data class ModulePreferences(
     val sortEnabledFirst: Boolean = false,
     val sortActionFirst: Boolean = false,

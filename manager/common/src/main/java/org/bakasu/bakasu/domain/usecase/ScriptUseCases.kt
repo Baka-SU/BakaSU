@@ -1,16 +1,16 @@
 package org.bakasu.bakasu.domain.usecase
 
-import android.net.Uri
+import androidx.core.net.toUri
 import org.bakasu.bakasu.data.script.PreparedScript
 import org.bakasu.bakasu.data.script.ScriptRepository
 import org.bakasu.bakasu.domain.model.ExpectedFile
 
 class PeekOneshotScriptUseCase(private val repository: ScriptRepository) {
-    suspend operator fun invoke(uri: String) = repository.peekOneshot(Uri.parse(uri))
+    suspend operator fun invoke(uri: String) = repository.peekOneshot(uri.toUri())
 }
 
 class PrepareScriptUseCase(private val repository: ScriptRepository) {
-    suspend operator fun invoke(uri: String, registryId: String?, expected: ExpectedFile?, owner: String) = repository.prepare(Uri.parse(uri), registryId, expected, owner)
+    suspend operator fun invoke(uri: String, registryId: String?, expected: ExpectedFile?, owner: String) = repository.prepare(uri.toUri(), registryId, expected, owner)
 }
 
 class ReleaseScriptUseCase(private val repository: ScriptRepository) {

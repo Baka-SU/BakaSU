@@ -72,6 +72,7 @@ fun NavigationBar(
             pagerState = LocalPagerState.current,
             onPageSelected = handlePageChange,
             blurEnabled = themeConfig.isEnableBlur,
+            liquidGlass = themeConfig.liquidGlassBottomBar,
             modifier = modifier,
         ) { destination ->
             DestinationBadge(

@@ -80,7 +80,7 @@ import coil.compose.AsyncImagePainter
 import coil.compose.rememberAsyncImagePainter
 import coil.request.ImageRequest
 import com.materialkolor.PaletteStyle
-import com.materialkolor.dynamicColorScheme
+import com.materialkolor.material3.dynamicColorScheme
 import java.io.File
 import java.io.FileOutputStream
 import kotlin.math.abs
@@ -222,6 +222,7 @@ private fun ThemeInitializer(
     settings: AppSettingsRepository,
 ) {
     LaunchedEffect(systemIsDark) {
+        settings.preload()
         if (themeConfig.forceDarkMode == null) {
             cardConfig.apply {
                 load()
@@ -243,8 +244,8 @@ private fun ThemeInitializer(
         themeConfig.dynamicPaletteStyle = themeRepository.loadDynamicPaletteStyle(
             themeConfig.dynamicColorSpec,
         )
-        themeConfig.isEnableBlur = settings.getBoolean("enable_blur", false)
-        themeConfig.bottomBarStyle = BottomBarStyle.fromOrdinal(settings.getInt("bottom_bar_style", 0))
+        themeConfig.isEnableBlur = settings.background.value.blur
+        themeConfig.bottomBarStyle = BottomBarStyle.fromOrdinal(settings.background.value.bottomBarStyle)
         cardConfig.load()
         backgroundManager.loadCustomBackground()
     }
@@ -290,7 +291,6 @@ private fun BackgroundLayer(
             renderState.imagePainter = null
             renderState.blurImageBitmap = null
             renderState.seedColor = 0
-            settings.remove("cached_seed_color")
         }
     }
 
@@ -1706,14 +1706,13 @@ private fun BackgroundInitializer(
     val coroutineScope = rememberCoroutineScope()
 
     val dynamicColorFromSystem =
-        if (Build.VERSION.SDK_INT >= 31) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             colorResource(id = android.R.color.system_accent1_500).toArgb()
         } else {
             themeConfig.monetCompatSeedColor
         }
 
-    val calcedCachedSeedColor =
-        settings.getInt("cached_seed_color", dynamicColorFromSystem)
+    val calcedCachedSeedColor = settings.background.value.cachedSeedColor ?: dynamicColorFromSystem
 
     LaunchedEffect(themeConfig.isEnableBlurExp, renderState.blurViewportSize) {
         if (
@@ -1774,11 +1773,12 @@ private fun BackgroundInitializer(
 
             renderState.seedColor = calcedCachedSeedColor
             coroutineScope.launch {
-                renderState.seedColor = bitmap.extractSeedColor(
+                val seedColor = bitmap.extractSeedColor(
                     fallbackColorArgb = calcedCachedSeedColor,
                 )
-
-                settings.putInt("cached_seed_color", renderState.seedColor)
+                if (themeConfig.customBackgroundUri != uri) return@launch
+                renderState.seedColor = seedColor
+                settings.background.update { if (it.uri == uri.toString()) it.copy(cachedSeedColor = seedColor) else it }
             }
         },
     )
@@ -1865,7 +1865,7 @@ private fun createColorScheme(
     return dynamicColorScheme(
         seedColor = Color(seedColor),
         isDark = darkTheme,
-        style = PaletteStyle.valueOf(themeConfig.dynamicPaletteStyle.name),
+        style = PaletteStyle.fromName(themeConfig.dynamicPaletteStyle.name),
         specVersion = themeConfig.dynamicColorSpec,
     )
 }

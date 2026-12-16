@@ -8,6 +8,7 @@ import android.content.pm.PackageInfo
 import android.os.IBinder
 import android.os.ParcelFileDescriptor
 import android.os.RemoteException
+import android.util.Log
 import androidx.core.content.ContextCompat
 import com.topjohnwu.superuser.Shell
 import com.topjohnwu.superuser.ipc.RootService
@@ -161,6 +162,8 @@ class RootServiceRepository(
     }
 
     private fun unbindOnMain(connection: ServiceConnection) {
-        mainExecutor.execute { runCatching { RootService.unbind(connection) } }
+        mainExecutor.execute {
+            runCatching { RootService.unbind(connection) }.onFailure { Log.w("RootService", "Unbind failed", it) }
+        }
     }
 }

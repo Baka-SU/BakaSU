@@ -168,5 +168,8 @@
     <string name="error_code">fehlercode</string>
     <string name="check_log">Bitte überprüfen Sie das Log</string>
     <string name="installing_module">Modul wird installiert %1$d/%2$d</string>
-    <string name="module_failed_count">%d Fehler bei der Installation eines neuen Moduls</string>
+    <plurals name="module_failed_count">
+        <item quantity="one">Installation von %d Modul fehlgeschlagen</item>
+        <item quantity="other">Installation von %d Modulen fehlgeschlagen</item>
+    </plurals>
 </resources>

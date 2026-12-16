@@ -72,7 +72,6 @@ suspend fun prepareWebView(
     appIconDataSource: AppIconDataSource,
     webUiRepository: WebUiRepository,
     colorsCssProvider: () -> String,
-    recoverFromRenderCrash: Boolean = false,
     webViewFactory: (Activity) -> WebView = ::WebView,
 ) {
     withContext(Dispatchers.IO) {
@@ -115,7 +114,6 @@ suspend fun prepareWebView(
                 backend,
                 settingsRepository,
                 colorsCssProvider = colorsCssProvider,
-                recoverFromRenderCrash = recoverFromRenderCrash,
                 webViewFactory = webViewFactory,
                 webviewInterface = LocalWebViewInterface(webUIState, backend, packageRepository),
             )
@@ -129,13 +127,91 @@ private fun Uri.isModuleOrigin() = scheme == "https" && host == MODULE_HOST ||
 private const val MODULE_HOST = "mui.kernelsu.org"
 private const val TAG = "ModuleWebUI"
 
-/**
- * Creates a module WebView using [backend] for files, commands and the `ksu` bridge.
- * Call on the main thread after setting the module name and directory in [webUIState].
- *
- * [restrictToModule] keeps other origins out of the bridge-enabled page and opens external links
- * in the browser. [recoverFromRenderCrash] closes a failed renderer with an error.
- */
+private class ModuleWebViewClient(
+    private val activity: Activity,
+    private val webUIState: WebUIState,
+    private val backend: WebUiBackend,
+    private val webViewAssetLoader: WebViewAssetLoader,
+    private val restrictToModule: Boolean,
+    private val onPageLoaded: (() -> Unit)?,
+) : WebViewClient() {
+    override fun onPageStarted(view: WebView, url: String?, favicon: Bitmap?) {
+        webUIState.pageLoaded = false
+        webUIState.pageLoadVersion++
+        Log.i(TAG, "Page started: $url")
+    }
+
+    override fun onPageFinished(view: WebView, url: String?) {
+        webUIState.pageLoaded = true
+        Log.i(TAG, "Page finished: $url")
+        if (webUIState.uiEvent !is WebUIEvent.Error) onPageLoaded?.invoke()
+    }
+
+    override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
+        Log.e(TAG, "Resource failed: ${request.url}, mainFrame=${request.isForMainFrame}, code=${error.errorCode}, ${error.description}")
+        if (restrictToModule && request.isForMainFrame) {
+            webUIState.uiEvent = WebUIEvent.Error(activity.getString(R.string.wear_webui_load_failed))
+        }
+    }
+
+    override fun onReceivedHttpError(view: WebView, request: WebResourceRequest, errorResponse: WebResourceResponse) {
+        Log.e(TAG, "HTTP ${errorResponse.statusCode}: ${request.url}, mainFrame=${request.isForMainFrame}")
+        if (restrictToModule && request.isForMainFrame) {
+            webUIState.uiEvent = WebUIEvent.Error(activity.getString(R.string.wear_webui_load_failed))
+        }
+    }
+
+    override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
+        Log.e(TAG, "Renderer exited: crashed=${detail.didCrash()}")
+        (view.parent as? ViewGroup)?.removeView(view)
+        view.destroy()
+        webUIState.webView = null
+        webUIState.uiEvent = WebUIEvent.Error(activity.getString(R.string.operation_failed))
+        return true
+    }
+
+    override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
+        val url = request.url
+        BlobDownloadHandler.shouldInterceptRequest(request)?.let { return it }
+        if (url.scheme.equals("ksu", ignoreCase = true) && url.host.equals("icon", ignoreCase = true)) {
+            val packageName = url.path?.substring(1).orEmpty()
+            val icon = if (packageName.isEmpty()) null else backend.iconPng(packageName, 512)
+            if (icon != null) {
+                return WebResourceResponse(
+                    "image/png",
+                    null,
+                    200,
+                    "OK",
+                    mapOf("Access-Control-Allow-Origin" to "*"),
+                    ByteArrayInputStream(icon),
+                )
+            }
+        }
+        return webViewAssetLoader.shouldInterceptRequest(url) ?: if (restrictToModule && !url.isModuleOrigin()) {
+            WebResourceResponse("text/plain", null, 403, "Forbidden", emptyMap(), ByteArrayInputStream(ByteArray(0)))
+        } else {
+            null
+        }
+    }
+
+    override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
+        if (!restrictToModule || request.url.isModuleOrigin()) return false
+        if (request.url.scheme == "https" && request.url.host == INTERNAL_BLOB_DOWNLOAD_HOST) return false
+        if (request.isForMainFrame && request.url.scheme in listOf("https", "http")) {
+            runCatching { activity.startActivity(Intent(Intent.ACTION_VIEW, request.url)) }
+                .onFailure { Log.w(TAG, "Could not open external link", it) }
+        }
+        return true
+    }
+
+    override fun doUpdateVisitedHistory(view: WebView?, url: String?, isReload: Boolean) {
+        webUIState.webCanGoBack = view?.canGoBack() ?: false
+        if (webUIState.isInsetsEnabled) webUIState.webView?.evaluateJavascript(webUIState.currentInsets.js, null)
+        view?.evaluateJavascript(loadDownloadJs(activity), null)
+        super.doUpdateVisitedHistory(view, url, isReload)
+    }
+}
+
 @SuppressLint("SetJavaScriptEnabled")
 fun createWebView(
     activity: Activity,
@@ -144,7 +220,6 @@ fun createWebView(
     settingsRepository: AppSettingsRepository,
     restrictToModule: Boolean = false,
     colorsCssProvider: () -> String,
-    recoverFromRenderCrash: Boolean = false,
     onPageLoaded: (() -> Unit)? = null,
     webViewFactory: (Activity) -> WebView = ::WebView,
     webviewInterface: WebViewInterface = WebViewInterface(webUIState, backend),
@@ -156,7 +231,7 @@ fun createWebView(
     webView.setBackgroundColor(Color.TRANSPARENT)
 
     WebView.setWebContentsDebuggingEnabled(
-        settingsRepository.getBoolean("enable_web_debugging", false),
+        settingsRepository.platform.value.webDebugging,
     )
 
     webView.settings.apply {
@@ -180,87 +255,7 @@ fun createWebView(
         )
         .build()
 
-    // WebViewClient
-    webView.webViewClient = object : WebViewClient() {
-        override fun onPageStarted(view: WebView, url: String?, favicon: Bitmap?) {
-            webUIState.pageLoaded = false
-            Log.i(TAG, "Page started: $url")
-        }
-
-        override fun onPageFinished(view: WebView, url: String?) {
-            webUIState.pageLoaded = true
-            Log.i(TAG, "Page finished: $url")
-            if (webUIState.uiEvent !is WebUIEvent.Error) onPageLoaded?.invoke()
-        }
-
-        override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
-            Log.e(TAG, "Resource failed: ${request.url}, mainFrame=${request.isForMainFrame}, code=${error.errorCode}, ${error.description}")
-            if (restrictToModule && request.isForMainFrame) {
-                webUIState.uiEvent = WebUIEvent.Error(activity.getString(R.string.wear_webui_load_failed))
-            }
-        }
-
-        override fun onReceivedHttpError(view: WebView, request: WebResourceRequest, errorResponse: WebResourceResponse) {
-            Log.e(TAG, "HTTP ${errorResponse.statusCode}: ${request.url}, mainFrame=${request.isForMainFrame}")
-            if (restrictToModule && request.isForMainFrame) {
-                webUIState.uiEvent = WebUIEvent.Error(activity.getString(R.string.wear_webui_load_failed))
-            }
-        }
-
-        override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
-            Log.e(TAG, "Renderer exited: crashed=${detail.didCrash()}")
-            if (!recoverFromRenderCrash) {
-                return super.onRenderProcessGone(view, detail)
-            }
-            (view.parent as? ViewGroup)?.removeView(view)
-            view.destroy()
-            webUIState.webView = null
-            webUIState.uiEvent = WebUIEvent.Error(activity.getString(R.string.operation_failed))
-            return true
-        }
-
-        override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
-            val url = request.url
-            BlobDownloadHandler.shouldInterceptRequest(request)?.let { return it }
-            if (url.scheme.equals("ksu", ignoreCase = true) && url.host.equals("icon", ignoreCase = true)) {
-                val packageName = url.path?.substring(1)
-                if (!packageName.isNullOrEmpty()) {
-                    val icon = backend.iconPng(packageName, 512)
-                    if (icon != null) {
-                        return WebResourceResponse(
-                            "image/png",
-                            null,
-                            200,
-                            "OK",
-                            mapOf("Access-Control-Allow-Origin" to "*"),
-                            ByteArrayInputStream(icon),
-                        )
-                    }
-                }
-            }
-            return webViewAssetLoader.shouldInterceptRequest(url) ?: if (restrictToModule && !url.isModuleOrigin()) {
-                WebResourceResponse("text/plain", null, 403, "Forbidden", emptyMap(), ByteArrayInputStream(ByteArray(0)))
-            } else {
-                null
-            }
-        }
-
-        override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
-            if (!restrictToModule || request.url.isModuleOrigin()) return false
-            if (request.url.scheme == "https" && request.url.host == INTERNAL_BLOB_DOWNLOAD_HOST) return false
-            if (request.isForMainFrame && request.url.scheme in listOf("https", "http")) {
-                runCatching { activity.startActivity(Intent(Intent.ACTION_VIEW, request.url)) }
-            }
-            return true
-        }
-
-        override fun doUpdateVisitedHistory(view: WebView?, url: String?, isReload: Boolean) {
-            webUIState.webCanGoBack = view?.canGoBack() ?: false
-            if (webUIState.isInsetsEnabled) webUIState.webView?.evaluateJavascript(webUIState.currentInsets.js, null)
-            view?.evaluateJavascript(loadDownloadJs(activity), null)
-            super.doUpdateVisitedHistory(view, url, isReload)
-        }
-    }
+    webView.webViewClient = ModuleWebViewClient(activity, webUIState, backend, webViewAssetLoader, restrictToModule, onPageLoaded)
 
     // WebChromeClient
     webView.webChromeClient = object : WebChromeClient() {

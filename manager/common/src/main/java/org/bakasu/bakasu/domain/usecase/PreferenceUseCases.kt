@@ -1,31 +1,12 @@
 package org.bakasu.bakasu.domain.usecase
 
 import org.bakasu.bakasu.data.AppSettingsRepository
+import org.bakasu.bakasu.domain.model.AppPreferences
 
-class GetBooleanPreferenceUseCase(private val repository: AppSettingsRepository) {
-    operator fun invoke(key: String, defaultValue: Boolean = false) = repository.getBoolean(key, defaultValue)
+class GetAppPreferencesUseCase(private val repository: AppSettingsRepository) {
+    operator fun invoke(): AppPreferences = repository.app.value
 }
 
-class SetBooleanPreferenceUseCase(private val repository: AppSettingsRepository) {
-    operator fun invoke(key: String, value: Boolean) = repository.putBoolean(key, value)
-}
-
-class GetStringPreferenceUseCase(private val repository: AppSettingsRepository) {
-    operator fun invoke(key: String, defaultValue: String? = null) = repository.getString(key, defaultValue)
-}
-
-class SetStringPreferenceUseCase(private val repository: AppSettingsRepository) {
-    operator fun invoke(key: String, value: String?) = repository.putString(key, value)
-}
-
-class GetStringSetPreferenceUseCase(private val repository: AppSettingsRepository) {
-    operator fun invoke(key: String, defaultValue: Set<String> = emptySet()) = repository.getStringSet(key, defaultValue)
-}
-
-class SetStringSetPreferenceUseCase(private val repository: AppSettingsRepository) {
-    operator fun invoke(key: String, value: Set<String>) = repository.putStringSet(key, value)
-}
-
-class RemovePreferenceUseCase(private val repository: AppSettingsRepository) {
-    operator fun invoke(key: String) = repository.remove(key)
+class UpdateAppPreferencesUseCase(private val repository: AppSettingsRepository) {
+    operator fun invoke(transform: (AppPreferences) -> AppPreferences): AppPreferences = repository.app.update(transform)
 }
