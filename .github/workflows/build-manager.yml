@@ -14,6 +14,7 @@ on:
       - 'kernel/**'
       - 'userspace/**'
       - 'scripts/ksubot.py'
+      - 'scripts/generate_pages.py'
   pull_request:
   workflow_call:
 
@@ -410,3 +411,41 @@ jobs:
           APK_RELEASE=apk/release/*.apk
           chmod +x telegram-bot-api-binary
           python3 $GITHUB_WORKSPACE/scripts/ksubot.py $APK_RELEASE
+
+  deploy-pages:
+    needs: [repack-manager]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check Cloudflare secrets
+        id: check
+        run: |
+          if [ -n "${{ secrets.CLOUDFLARE_API_TOKEN }}" ] && [ -n "${{ secrets.CLOUDFLARE_ACCOUNT_ID }}" ]; then
+            echo "DEPLOY=true" >> $GITHUB_OUTPUT
+          else
+            echo "DEPLOY=false" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Checkout
+        if: steps.check.outputs.DEPLOY == 'true'
+        uses: actions/checkout@v7
+
+      - name: Download Release artifact
+        if: steps.check.outputs.DEPLOY == 'true'
+        uses: actions/download-artifact@v8
+        with:
+          name: Manager-release
+          path: ./pages
+
+      - name: Generate Pages site
+        if: steps.check.outputs.DEPLOY == 'true'
+        run: python3 scripts/generate_pages.py
+
+      - name: Deploy to Cloudflare Pages
+        if: steps.check.outputs.DEPLOY == 'true'
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages deploy ./pages --project-name=bakasu-nightly --branch=main
