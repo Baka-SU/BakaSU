@@ -18,6 +18,10 @@
 #include "infra/android_ns.h"
 #include "uapi/supercall.h"
 #include "supercall/internal.h"
+#include "feature/sucompat.h"
+#ifdef CONFIG_KSU_TRACEPOINT_HOOK
+#include "hook/tp_marker.h"
+#endif
 #include "arch.h"
 #include "klog.h" // IWYU pragma: keep
 
@@ -130,7 +134,17 @@ int ksu_handle_sys_reboot(int magic1, int magic2, unsigned int cmd, void __user 
         return -EINVAL;
 
     if (!ksu_is_current_android_ns())
-        return -EPERM;
+        return -EINVAL;
+
+#ifdef CONFIG_KSU_TRACEPOINT_HOOK
+    if (!ksu_task_marked(current)) {
+        return -EINVAL;
+    }
+#else
+    if (ksu_is_current_proc_unprivillege()) {
+        return -EINVAL;
+    }
+#endif
 
 #ifdef CONFIG_KSU_DEBUG
     pr_info("sys_reboot: intercepted call! magic: 0x%x id: %d\n", magic1, magic2);
