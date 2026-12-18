@@ -698,4 +698,5 @@
     <string name="superuser_service_start_failed">Не удалось запустить RootService. Повторная попытка загрузки приложений.</string>
     <string name="superuser_packages_load_failed">Не удалось загрузить приложения из RootService. Пожалуйста, повторите попытку.</string>
     <string name="repo_api_mmrl">MMRL API</string>
+    <string name="external_link_open_failed">Не удалось открыть ссылку</string>
 </resources>

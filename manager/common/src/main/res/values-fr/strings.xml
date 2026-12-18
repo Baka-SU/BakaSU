@@ -545,7 +545,7 @@
     <string name="require_kernel_version">Mise à jour du noyau requise. Appuyer ici pour installer.</string>
     <string name="require_kernel_version_gki">Mise à jour du noyau requise</string>
     <string name="enable_floating_bottom_bar">Barre de navigation flottante</string>
-    <string name="enable_floating_bottom_bar_summary">Barre de navigation flottante à la manière du dock Apple</string>
+    <string name="enable_floating_bottom_bar_summary">Affiche une barre flottante centrée. Appuyer ou faire glisser pour naviguer entre les pages.</string>
     <string name="settings_soft_reboot">Redémarrage logiciel plutôt que complet</string>
     <string name="settings_soft_reboot_summary">Redémarre en mode logiciel plutôt qu\'un redémarrage complet de l\'appareil après l\'installation, la mise à jour ou l\'activation de modules</string>
     <string name="advanced_options">Options avancées</string>
@@ -701,4 +701,9 @@
     <string name="susfs_uid_filter_search">Rechercher des applications</string>
     <string name="susfs_uid_filter_loading">Chargement des applications…</string>
     <string name="local_network_permission_description">Autorisation d\'accès au réseau local requise pour vérifier les mises à jour des modules auprès d\'hôtes situés sur le réseau local</string>
+    <string name="settings_top_bar_blur_radius">Rayon de floutage progressif</string>
+    <string name="settings_top_bar_blur_radius_value">%1$d dp</string>
+    <string name="settings_enable_glass_top_app_bar">Activer le floutage progressif</string>
+    <string name="settings_enable_glass_top_app_bar_summary">Active un floutage progressif pour la barre supérieure et la barre inférieure</string>
+    <string name="settings_enable_glass_top_app_bar_warning">Fonctionnalité expérimentale. Utiliser à vos propres risques.</string>
 </resources>
