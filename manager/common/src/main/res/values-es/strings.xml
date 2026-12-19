@@ -629,8 +629,6 @@
     <string name="superuser_service_start_failed">RootService incorrecto para iniciar. Reintente cargar las aplicaciones.</string>
     <string name="superuser_packages_load_failed">Incorrecto al cargar aplicaciones desde RootService. Reintente.</string>
     <string name="susfs_priority_uid_filter_title">Filtro de prioridad UID</string>
-    <string name="susfs_priority_uid_filter_search">Buscar apls</string>
-    <string name="susfs_priority_uid_filter_loading">Cargando apls…</string>
     <string name="susfs_sus_path_uid_filter_title">Visibilidad de ruta SUS</string>
     <string name="susfs_uid_filter_search">Buscar apls</string>
     <string name="susfs_uid_filter_loading">Cargando apls…</string>

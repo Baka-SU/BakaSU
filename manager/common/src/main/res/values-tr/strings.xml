@@ -696,8 +696,6 @@
     <string name="local_network_permission_description">Yerel ağ ana bilgisayarlarından modül güncellemelerini denetlemek için yerel ağ izni gereklidir.</string>
     <string name="susfs_priority_uid_filter_title">Öncelikli UID filtresi</string>
     <string name="susfs_priority_uid_filter_description">UID\'leri öncelik ve G/Ç önceliği sistem çağrılarından gizlenecek uygulamaları seçin. 10000–19999 arasındaki uygulama UID\'leri için geçerlidir. Değişiklikler anında etkinleşir ve yeniden başlatmadan sonra geri yüklenir. Aynı UID\'yi paylaşan uygulamalar birlikte etkilenir.</string>
-    <string name="susfs_priority_uid_filter_search">Uygulama ara</string>
-    <string name="susfs_priority_uid_filter_loading">Uygulamalar yükleniyor…</string>
     <string name="susfs_sus_path_uid_filter_title">SUS yolu görünürlüğü</string>
     <string name="susfs_sus_path_uid_filter_description">SUSFS tarafından gizlenen yolları görebilecek uygulamaları seçin. Diğer normal uygulamalar bu yolları göremez. Yalnızca 10000–19999 arasındaki uygulama UID\'leri seçilebilir. Değişiklikler anında etkinleşir ve yeniden başlatmadan sonra geri yüklenir. Aynı UID\'yi paylaşan uygulamalar birlikte etkilenir.</string>
     <string name="susfs_uid_filter_search">Uygulama ara</string>
