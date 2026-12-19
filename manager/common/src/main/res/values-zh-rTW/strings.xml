@@ -536,7 +536,7 @@
     <string name="advanced_options">進階選項</string>
     <string name="allow_shell">保持向 Shell 授予 Root 權限</string>
     <string name="allow_shell_summary">保持允許 adb shell 調用 su，非必要請勿啟用</string>
-    <string name="enable_adb">開機時強制開啟 ADB 調試</string>
+    <string name="enable_adb">啟動時強制啟用 adb</string>
     <string name="enable_adb_summary">強制開啟 USB 偵錯並停用 adb 驗證，非必要請勿啟用</string>
     <string name="install_force_backup">備份為原廠映像</string>
     <string name="install_force_backup_summary">請確保你選擇的 boot 映像是原廠映像</string>
@@ -547,4 +547,9 @@
     <string name="repo_support">支援</string>
     <string name="repo_homepage">首頁</string>
     <string name="module_flash_complete">模組刷寫完成</string>
+    <string name="about_app_icon"><![CDATA[這些圖示版權歸%1$s所有,保留所有權利。]]></string>
+    <string name="settings_shell_su_adb_only">限制 shell root 權限為 ADB</string>
+    <string name="settings_shell_su_adb_only_summary">啟用對 shell 的額外檢查：只有由 adbd 或 KernelSU root 程序啟動的 shell 程序才能取得 root 權限</string>
+    <string name="script_downloading">正在下載腳本：%s</string>
+    <string name="external_link_open_failed">無法開啟連結</string>
 </resources>

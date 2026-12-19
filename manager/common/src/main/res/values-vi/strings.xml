@@ -15,11 +15,11 @@
     <string name="selinux_status_enforcing">Thực thi</string>
     <string name="selinux_status_permissive">Cho phép</string>
     <string name="unknown">Không xác định</string>
-    <string name="superuser">Superuser</string>
+    <string name="superuser">Siêu người dùng</string>
     <string name="module_failed_to_enable">Thất bại khi bật mô-đun: %s</string>
     <string name="module_failed_to_disable">Thất bại khi tắt mô-đun: %s</string>
     <string name="module_empty">Không có mô-đun nào được cài đặt</string>
-    <string name="module">Mô-đun</string>
+    <string name="module">Các Mô-đun</string>
     <string name="module_repo">Kho Mô-đun</string>
     <string name="module_sort_action_first">Sắp xếp (Hành động trước)</string>
     <string name="module_sort_star_first">Sắp xếp (Số sao trước)</string>
@@ -68,13 +68,13 @@
     <string name="settings_umount_modules_default">Umount mô-đun theo mặc định</string>
     <string name="settings_umount_modules_default_summary">Giá trị mặc định chung cho tùy chọn \"Umount mô-đun\" trong Hồ sơ Ứng dụng. Nếu được bật, tùy chọn này sẽ loại bỏ mọi sửa đổi mô-đun đối với hệ thống áp dụng cho các ứng dụng chưa có một hồ sơ được đặt</string>
     <string name="profile_umount_modules_summary">Bật tùy chọn này sẽ cho phép KernelSU khôi phục bất kỳ tệp nào đã được sửa đổi bởi các mô-đun cho ứng dụng này</string>
-    <string name="profile_selinux_domain">Miền SELinux</string>
+    <string name="profile_selinux_domain">Lãnh địa</string>
     <string name="profile_selinux_rules">Quy tắc</string>
     <string name="module_update">Cập nhật</string>
     <string name="module_downloading">Đang tải xuống mô-đun: %s</string>
     <string name="module_start_downloading">Bắt đầu tải xuống: %s</string>
     <string name="new_version_available">Phiên bản mới %s đã có sẵn, nhấn để cập nhật</string>
-    <string name="launch_app">Mở</string>
+    <string name="launch_app">Phóng</string>
     <string name="force_stop_app" formatted="false">Buộc dừng</string>
     <string name="restart_app">Khởi động lại</string>
     <string name="failed_to_update_sepolicy">Cập nhật quy tắc SELinux cho %s thất bại</string>
@@ -98,7 +98,7 @@
     <string name="app_profile_template_save_failed">Lưu mẫu thất bại</string>
     <string name="app_profile_template_import_empty">Bộ nhớ tạm đang trống!</string>
     <string name="grant_root_failed">Cấp quyền root thất bại!</string>
-    <string name="action">Khởi chạy</string>
+    <string name="action">Hoạt động</string>
     <string name="close">Đóng</string>
     <string name="direct_install">Cài đặt trực tiếp (Khuyến nghị)</string>
     <string name="select_file">Chọn một image mà cần được vá</string>
@@ -334,7 +334,7 @@
     <string name="settings_sulog_summary">Ghi lại các sự kiện liên quan đến root vào các tệp sulog của KernelSU.</string>
     <string name="theme_settings">Cài đặt chủ đề</string>
     <string name="background_crop_apply">Áp dụng</string>
-    <string name="background_crop_reset">Khôi phục</string>
+    <string name="background_crop_reset">Cài lại</string>
     <string name="background_crop_loading">Đang tải hình ảnh</string>
     <string name="background_crop_rotation_angle">Xoay</string>
     <string name="slot_a">Slot A</string>
@@ -425,7 +425,7 @@
     <string name="more_than_one_kernel_file">Nhiều hơn 1 tệp anykernel3 được tìm thấy trong các tệp đầu vào</string>
     <string name="module_shortcut_copy_scheme">Sao chép cơ chế URL</string>
     <string name="module_shortcut_scheme_copied">Cơ chế URL đã được sao chép</string>
-    <string name="GKI_install_methods">Flash AnyKernel3</string>
+    <string name="GKI_install_methods">Cài AnyKernel3</string>
     <string name="predictive_back_exit_direction">Hướng Thoát</string>
     <string name="predictive_back_animation_scale">Tỷ lệ</string>
     <string name="settings_enable_swipe_dismiss">Cử chỉ vuốt quay lại</string>
@@ -465,14 +465,14 @@
     <string name="dynamic_manager_clear_confirm_title">Dọn trình quản lý động</string>
     <string name="dynamic_manager_clear_confirm_message">Bạn có chắc mình muốn dọn cấu hình trình quản lý động?</string>
     <string name="enable_floating_bottom_bar">Thanh phía dưới nổi</string>
-    <string name="enable_floating_bottom_bar_summary">Sử dụng thanh phía dưới nổi kiểu Apple.</string>
+    <string name="enable_floating_bottom_bar_summary">Hiển thị thanh nổi ở giữa màn hình. Chạm hoặc kéo để chuyển trang.</string>
     <string name="module_webui_alert">Tin nhắn từ Mô-đun %s</string>
     <string name="reverse_order">Thứ tự đảo ngược</string>
     <string name="persistent">Kiên trì</string>
     <string name="require_manager_version">Yêu cầu cập nhật trình quản lý</string>
     <string name="require_kernel_version">Yêu cầu cập nhật kernel. Nhấn để cài đặt.</string>
     <string name="require_kernel_version_gki">Yêu cầu cập nhật kernel</string>
-    <string name="readme">Readme</string>
+    <string name="readme">Tệp Readme</string>
     <string name="release">Các bản phát hành</string>
     <plurals name="assert_support_content">
         <item quantity="other">%1$s, %2$d lượt tải xuống</item>
@@ -503,17 +503,17 @@
     <string name="susfs_standard_logging">Ghi nhật ký</string>
     <string name="susfs_standard_logging_desc">Bật nhật ký kernel SUSFS. Hãy bật nó trước khi báo cáo các lỗi liên quan đến SUSFS.</string>
     <string name="susfs_standard_avc_log_spoofing">Giả mạo Nhật ký AVC</string>
-    <string name="susfs_standard_avc_log_spoofing_desc">Giả mạo tcontext \'su\' trong nhật ký AVC. Ngăn chặn các ứng dụng phát hiện su bằng cách khai thác Android cũ.</string>
+    <string name="susfs_standard_avc_log_spoofing_desc">Giả mạo ngữ cảnh \'su\' trong nhật ký avc. Ngăn chặn các ứng dụng phát hiện su bằng lỗ hổng bảo mật Android cũ.</string>
     <string name="susfs_standard_hide_sus_mnts">Ẩn các Điểm gắn kết SUS đối với các Tiến trình Không phải SU</string>
     <string name="susfs_standard_hide_sus_mnts_desc">Ẩn các điểm gắn kết sus đối với các tiến trình không phải su. Việc này sẽ bỏ qua các cài đặt umount của trình quản lý. Hành vi mặc định là chỉ ẩn đối với các ứng dụng nằm trong danh sách umount.</string>
-    <string name="susfs_standard_uname">Uname</string>
+    <string name="susfs_standard_uname">Tên Unix</string>
     <string name="susfs_standard_uname_version">Phiên bản</string>
     <string name="susfs_standard_uname_release">Phát hành</string>
     <string name="susfs_standard_uname_tab_manual">Thủ công</string>
     <string name="susfs_standard_uname_tab_slot_info">Thông tin slot</string>
     <string name="susfs_standard_uname_slot_info_load_failed">Thất bại khi tải thông tin slot khởi động</string>
     <string name="susfs_standard_uname_slot_info_empty">Không có thông tin slot khởi động nào được tìm thấy</string>
-    <string name="susfs_standard_cmdline_or_bootconfig">Cmdline / Bootconfig</string>
+    <string name="susfs_standard_cmdline_or_bootconfig">Dòng lệnh / Cấu hình khởi động</string>
     <string name="susfs_standard_cmdline_path">Đường dẫn đến tệp cmdline/bootconfig giả</string>
     <string name="susfs_standard_current_value">Hiện tại: %1$s</string>
     <string name="susfs_standard_not_set">Chưa đặt</string>
@@ -632,7 +632,7 @@
     <string name="repo_collapse_changelog">Thu gọn nhật ký thay đổi</string>
     <string name="repo_select_install_asset">Chọn một tập tin để cài đặt</string>
     <string name="module_repo_script_badge">Script</string>
-    <string name="script_run">Khởi chạy</string>
+    <string name="script_run">Chạy</string>
     <string name="script_run_title">Chạy lệnh</string>
     <string name="script_preparing">Đang xác minh và giải nén…</string>
     <string name="script_error_title">Không thể chạy tập lệnh này</string>
@@ -680,4 +680,20 @@
     <plurals name="repo_module_count">
         <item quantity="other">%1$d module</item>
     </plurals>
+    <string name="external_link_open_failed">Không thể mở liên kết</string>
+    <string name="open">Mở</string>
+    <string name="local_network_permission_description">Cần quyền mạng nội bộ để kiểm tra cập nhật mô-đun từ máy chủ cục bộ.</string>
+    <string name="susfs_priority_uid_filter_title">Bộ lọc UID ưu tiên</string>
+    <string name="susfs_priority_uid_filter_description">Chọn các ứng dụng cần ẩn UID khỏi lời gọi hệ thống (syscall) về độ ưu tiên và độ ưu tiên I/O. Áp dụng cho các ứng dụng có UID từ 10000–19999. Thay đổi có hiệu lực ngay lập tức và được khôi phục sau khi khởi động lại. Các ứng dụng dùng chung UID sẽ bị ảnh hưởng cùng nhau.</string>
+    <string name="susfs_priority_uid_filter_search">Tìm kiếm ứng dụng</string>
+    <string name="susfs_priority_uid_filter_loading">Đang tải ứng dụng…</string>
+    <string name="susfs_sus_path_uid_filter_title">Hiển thị đường dẫn SUS</string>
+    <string name="susfs_sus_path_uid_filter_description">Chọn các ứng dụng có thể thấy các đường dẫn bị ẩn bởi SUSFS. Các ứng dụng thông thường khác không thể thấy các đường dẫn này. Chỉ có thể chọn các ứng dụng có UID từ 10000–19999. Thay đổi có hiệu lực ngay lập tức và được khôi phục sau khi khởi động lại. Các ứng dụng dùng chung UID sẽ bị ảnh hưởng cùng nhau.</string>
+    <string name="susfs_uid_filter_search">Tìm ứng dụng</string>
+    <string name="susfs_uid_filter_loading">Đang tải ứng dụng…</string>
+    <string name="settings_top_bar_blur_radius">Bán kính làm mờ tăng dần</string>
+    <string name="settings_top_bar_blur_radius_value">%1$d dp</string>
+    <string name="settings_enable_glass_top_app_bar">Bật chế độ làm mờ dần</string>
+    <string name="settings_enable_glass_top_app_bar_summary">Bật hiệu ứng làm mờ dần cho thanh trên cùng và thanh dưới cùng</string>
+    <string name="settings_enable_glass_top_app_bar_warning">Đây là tính năng thử nghiệm, hãy tự chịu rủi ro khi sử dụng</string>
 </resources>
