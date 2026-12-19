@@ -685,8 +685,6 @@
     <string name="local_network_permission_description">Cần quyền mạng nội bộ để kiểm tra cập nhật mô-đun từ máy chủ cục bộ.</string>
     <string name="susfs_priority_uid_filter_title">Bộ lọc UID ưu tiên</string>
     <string name="susfs_priority_uid_filter_description">Chọn các ứng dụng cần ẩn UID khỏi lời gọi hệ thống (syscall) về độ ưu tiên và độ ưu tiên I/O. Áp dụng cho các ứng dụng có UID từ 10000–19999. Thay đổi có hiệu lực ngay lập tức và được khôi phục sau khi khởi động lại. Các ứng dụng dùng chung UID sẽ bị ảnh hưởng cùng nhau.</string>
-    <string name="susfs_priority_uid_filter_search">Tìm kiếm ứng dụng</string>
-    <string name="susfs_priority_uid_filter_loading">Đang tải ứng dụng…</string>
     <string name="susfs_sus_path_uid_filter_title">Hiển thị đường dẫn SUS</string>
     <string name="susfs_sus_path_uid_filter_description">Chọn các ứng dụng có thể thấy các đường dẫn bị ẩn bởi SUSFS. Các ứng dụng thông thường khác không thể thấy các đường dẫn này. Chỉ có thể chọn các ứng dụng có UID từ 10000–19999. Thay đổi có hiệu lực ngay lập tức và được khôi phục sau khi khởi động lại. Các ứng dụng dùng chung UID sẽ bị ảnh hưởng cùng nhau.</string>
     <string name="susfs_uid_filter_search">Tìm ứng dụng</string>
