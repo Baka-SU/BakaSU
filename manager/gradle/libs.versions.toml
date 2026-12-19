@@ -10,7 +10,7 @@ materialComponents = "1.14.0"
 capsule = "2.1.4"
 compose-bom = "2026.12.00"
 lifecycle = "2.11.1"
-activity-compose = "1.13.0"
+activity-compose = "1.13.1"
 core-splashscreen = "1.2.0"
 kotlinx-coroutines = "1.11.0"
 kotlinx-serialization = "1.13.0"
@@ -42,7 +42,7 @@ zstd = "1.6.0"
 okhttp = "5.5.1"
 spotless = "8.12.0"
 ktlint = "1.8.0"
-compose-rules = "0.6.7"
+compose-rules = "0.7.0"
 
 [plugins]
 cnwearoverlay = { id = "cc.star0.wear.lib.cnwearoverlay", version = "1.3.1" }
