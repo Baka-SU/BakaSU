@@ -809,7 +809,7 @@
     <string name="wear_bridge_receiver_waiting">Готово. Очікування запиту від годинника.</string>
     <string name="wear_bridge_my_watch">Мій годинник</string>
     <string name="wear_bridge_no_watch">Годинник ще не додано</string>
-    <string name="wear_bridge_connect_steps">Спершу з’єднайте телефон і годинник через Bluetooth.\n1. Увімкніть приймач на цьому телефоні.\n2. Надішліть запит на доступ до веб-інтерфейсу (WebUI) або посилання через програму керування годинником (Watch Manager).\n3. Звірте шестизначний код і, якщо він збігається, підтвердьте дію на обох пристроях.</string>
+    <string name="wear_bridge_connect_steps">Спершу з’єднайте телефон і годинник через Bluetooth.\n1. Увімкніть приймач на цьому телефоні.\n2. Надішліть запит на доступ до веб-інтерфейсу (WebUI) або посилання через додаток керування годинником (Watch Manager).\n3. Звірте шестизначний код і, якщо він збігається, підтвердьте дію на обох пристроях.</string>
     <string name="wear_bridge_remember_summary">Коли вимкнено, кожен запит потребує підтвердження на обох пристроях.</string>
     <string name="wear_bridge_permissions_background">Дозволи та фоновий доступ</string>
     <string name="wear_bridge_nearby_permission">Пристрої поблизу</string>
