@@ -748,4 +748,14 @@
     <string name="wear_bridge_receiving">Siap menerima permintaan dari jam tangan</string>
     <string name="wear_bridge_background_help">Biarkan penerima tetap aktif. Permintaan latar belakang muncul sebagai notifikasi; ketuk untuk melanjutkan. Koneksi ulang latar belakang sistem bersifat opsional dan tergantung pada ponsel Anda.</string>
     <string name="wear_bridge_app_settings">Pengaturan aplikasi ponsel</string>
+    <string name="force_stop_app_success">Aplikasi dihentikan paksa</string>
+    <string name="proxy_keep_credentials">Kosongkan kedua kolom untuk mempertahankan info masuk yang tersimpan.</string>
+    <string name="proxy_invalid_username">Hapus titik dua dan karakter kontrol dari nama pengguna</string>
+    <string name="proxy_invalid_password">Hapus karakter kontrol dari kata sandi.</string>
+    <string name="proxy_summary">Atur proksi untuk permintaan HTTP dalam aplikasi.</string>
+    <string name="settings_group_miscellaneous">Lain-lain</string>
+    <string name="proxy_credential_too_long">Gunakan paling banyak 255 byte UTF-8.</string>
+    <string name="dynamic_manager_source_debug">Debug</string>
+    <string name="selected_slot">Slot yang dipilih: %1$s</string>
+    <string name="wear_bridge_phone_help">Aktifkan penerima dan berikan akses perangkat di sekitar. Saat menyambungkan, bandingkan kode enam digit dan setujui di kedua perangkat. Anda dapat menyimpan jam tangan ini agar tidak diminta konfirmasi lagi di kemudian hari.</string>
 </resources>
