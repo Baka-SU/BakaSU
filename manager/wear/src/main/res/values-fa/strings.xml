@@ -1,3 +1,32 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="wear_icon_copyright">کپی‌رایت نماد</string>
+    <string name="wear_appearance_theme">رنگ‌های تم</string>
+    <string name="wear_long_press_haptics">بازخورد فشار طولانی</string>
+    <string name="wear_keep_screen_on">روشن نگه‌داشتن صفحه</string>
+    <string name="wear_block_back_key">مسدودکردن کلید بازگشت</string>
+    <string name="wear_mode_lkm">LKM</string>
+    <string name="wear_enabled">فعال شد</string>
+    <string name="wear_disabled">غیرفعال شد</string>
+    <string name="wear_refresh">تازه‌سازی</string>
+    <string name="wear_loading">درحال بارگذاری</string>
+    <string name="wear_details">جزئیات</string>
+    <string name="wear_enable_module">فعال‌سازی ماژول</string>
+    <string name="wear_root_access">دسترسی روت</string>
+    <string name="wear_profile_mode">حالت پروفایل برنامه</string>
+    <string name="wear_uninstall_module">لغو نصب ماژول</string>
+    <string name="wear_uninstall_message">ماژول بعد از یک راه‌اندازی مجدد حذف شد.</string>
+    <string name="wear_mode_builtin">داخلی</string>
+    <string name="wear_uid">UID</string>
+    <string name="wear_gid">GID</string>
+    <string name="wear_webui">رابط کاربری وب</string>
+    <string name="wear_web_page">صفحه وب</string>
+    <string name="wear_watch_webui">باز کردن روی ساعت</string>
+    <string name="wear_picker_mode">انتخاب‌گر پرونده</string>
+    <string name="wear_no_system_file_picker">هیچ برنامه‌ای نمی‌تواند این عمل را مدیریت کند</string>
+    <string name="wear_auto">خودکار</string>
+    <string name="wear_builtin_picker">انتخاب‌گر داخلی</string>
+    <string name="wear_system_picker">انتخاب‌گر سامانه</string>
+    <string name="wear_phone">بازکردن روی تلفن</string>
+    <string name="wear_close_panel">بستن منو</string>
 </resources>
