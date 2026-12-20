@@ -9,6 +9,7 @@
 #include <linux/slab.h>
 #include <linux/uaccess.h>
 #include <linux/vmalloc.h>
+#include <linux/eventpoll.h>
 
 #include "compat/kernel_compat.h"
 #include "policy/allowlist.h"
