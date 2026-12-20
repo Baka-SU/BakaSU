@@ -234,7 +234,10 @@ mod android {
                 .by_index(index)
                 .with_context(|| format!("failed to inspect ZIP entry {index}"))?;
 
-            names.push((index, entry.name().to_owned()));
+            let name = entry
+                .name()
+                .with_context(|| format!("failed to decode name of ZIP entry {index}"))?;
+            names.push((index, name.into_owned()));
         }
 
         let index = select_update_binary(names.iter().map(|(index, name)| (*index, name)))?;
