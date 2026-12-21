@@ -465,10 +465,14 @@ jobs:
     needs: [repack-manager]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    # Serialize deployments so two runs never publish at the same time.
+    permissions:
+      actions: read
+      contents: read
+    # Keep every pending deployment queued (the default only keeps the newest
+    # one) and let each one decide whether it is still the latest build.
     concurrency:
       group: deploy-pages-production
-      cancel-in-progress: false
+      queue: max
 
     steps:
       - name: Check Cloudflare secrets
@@ -495,13 +499,19 @@ jobs:
         if: steps.check.outputs.DEPLOY == 'true'
         run: python3 scripts/generate_pages.py
 
-      - name: Check for newer main commit
+      - name: Check for newer build run
         id: latest
         if: steps.check.outputs.DEPLOY == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          latest_sha=$(git ls-remote origin refs/heads/main | cut -f1)
-          if [ "$latest_sha" != "$GITHUB_SHA" ]; then
-            echo "::warning::Skipping deployment: main is at ${latest_sha}, this run built ${GITHUB_SHA}."
+          # `push.paths` filters mean a newer main commit may not have a build
+          # at all. Only superseded runs have a newer run of this workflow.
+          newer=$(gh api \
+            "repos/${GITHUB_REPOSITORY}/actions/workflows/build-manager.yml/runs?event=push&branch=main&per_page=50" \
+            --jq "[.workflow_runs[] | select(.id > ${GITHUB_RUN_ID})] | length")
+          if [ "$newer" -gt 0 ]; then
+            echo "::warning::Skipping deployment: ${newer} newer Build Manager run(s) for main exist."
             echo "DEPLOY=false" >> "$GITHUB_OUTPUT"
           else
             echo "DEPLOY=true" >> "$GITHUB_OUTPUT"
@@ -513,4 +523,10 @@ jobs:
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          # Wrangler's automatic project creation needs a TTY, so create the
+          # project non-interactively on the first deployment.
+          preCommands: |
+            if ! wrangler pages project list --json | grep -q '"bakasu-nightly"'; then
+              wrangler pages project create bakasu-nightly --production-branch=main
+            fi
           command: pages deploy ./pages --project-name=bakasu-nightly --branch=main
