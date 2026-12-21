@@ -22,6 +22,7 @@ data class InstalledModule(
     val webUiIconPath: String?,
     val dirId: String,
     val moduleUpdate: ModuleUpdateMetadata?,
+    val actionsUpdateError: ActionsMessage? = null,
 )
 
 class ModuleActions(module: InstalledModule, removalPending: Boolean) {
@@ -32,7 +33,7 @@ class ModuleActions(module: InstalledModule, removalPending: Boolean) {
     private val available = !removalPending && !module.remove
     val canOpenWebUi = available && module.enabled && module.hasWebUi
     val canExecute = available && module.enabled && module.hasActionScript
-    val canUpdate = available && !module.moduleUpdate?.zipUrl.isNullOrBlank()
+    val canUpdate = available && (module.moduleUpdate?.actionsArtifact != null || !module.moduleUpdate?.zipUrl.isNullOrBlank())
 }
 
 data class InstalledModulesState(

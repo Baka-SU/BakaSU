@@ -1,5 +1,6 @@
 package org.bakasu.bakasu.ui.viewmodel
 
+import android.net.Uri
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -17,15 +18,19 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import org.bakasu.bakasu.data.module.ModulePreferencesRepository
+import org.bakasu.bakasu.data.module.actions.ActionsUpdates
+import org.bakasu.bakasu.domain.model.ActionsArtifact
 import org.bakasu.bakasu.domain.model.InstalledModule
 import org.bakasu.bakasu.domain.model.ManagerDevice
 import org.bakasu.bakasu.domain.model.MetaModuleStatus
 import org.bakasu.bakasu.domain.model.ModuleUpdateVerification
 import org.bakasu.bakasu.domain.usecase.CalculateInstalledModuleSizeUseCase
+import org.bakasu.bakasu.domain.usecase.ConfigureActionsSourceUseCase
 import org.bakasu.bakasu.domain.usecase.GetAppPreferencesUseCase
 import org.bakasu.bakasu.domain.usecase.GetModuleUpdateChangelogUseCase
 import org.bakasu.bakasu.domain.usecase.IsSoftRebootPreferredUseCase
 import org.bakasu.bakasu.domain.usecase.ObserveInstalledModulesUseCase
+import org.bakasu.bakasu.domain.usecase.PrepareActionsBuildUseCase
 import org.bakasu.bakasu.domain.usecase.RebootUseCase
 import org.bakasu.bakasu.domain.usecase.RefreshInstalledModulesUseCase
 import org.bakasu.bakasu.domain.usecase.ResolveModuleUpdateUseCase
@@ -105,6 +110,8 @@ class ModuleViewModel(
     private val getModuleUpdateChangelog: GetModuleUpdateChangelogUseCase,
     private val savedState: SavedStateHandle,
     private val device: ManagerDevice,
+    private val configureActionsSource: ConfigureActionsSourceUseCase,
+    private val prepareActionsBuild: PrepareActionsBuildUseCase,
 ) : ViewModel() {
     private val sourceState = observeInstalledModules()
     private var refreshJob: Job? = null
@@ -139,6 +146,10 @@ class ModuleViewModel(
         )
     }.stateIn(viewModelScope, SharingStarted.Eagerly, ModuleUiState())
     val uiState: StateFlow<ModuleUiState> = state
+
+    suspend fun actionsSource(id: String) = runCatching { configureActionsSource.source(id) }
+    suspend fun prepareActions(module: InstalledModule, selection: ActionsUpdates.BuildSelection?, selected: ActionsArtifact?) = prepareActionsBuild(module, selection, selected)
+    fun releasePreparedActions(uri: Uri) = prepareActionsBuild.release(uri)
 
     suspend fun resolveUpdate(module: InstalledModule): ModuleUpdateVerification {
         val update = module.moduleUpdate ?: return ModuleUpdateVerification.Rejected
