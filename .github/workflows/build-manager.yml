@@ -519,14 +519,12 @@ jobs:
 
       - name: Deploy to Cloudflare Pages
         if: steps.check.outputs.DEPLOY == 'true' && steps.latest.outputs.DEPLOY == 'true'
-        uses: cloudflare/wrangler-action@v3
+        uses: cloudflare/wrangler-action@v4
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           # Wrangler's automatic project creation needs a TTY, so create the
           # project non-interactively on the first deployment.
           preCommands: |
-            if ! wrangler pages project list --json | grep -q '"bakasu-nightly"'; then
-              wrangler pages project create bakasu-nightly --production-branch=main
-            fi
+            if ! npx --no-install wrangler pages project list --json | grep -q '"bakasu-nightly"'; then npx --no-install wrangler pages project create bakasu-nightly --production-branch=main; fi
           command: pages deploy ./pages --project-name=bakasu-nightly --branch=main
