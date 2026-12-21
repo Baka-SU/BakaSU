@@ -26,6 +26,7 @@ import org.bakasu.bakasu.data.module.registry.DownloadVerificationException
 import org.bakasu.bakasu.data.module.registry.RegistryDownloadStore
 import org.bakasu.bakasu.data.module.registry.copyForInstall
 import org.bakasu.bakasu.domain.model.LkmSelection
+import org.bakasu.bakasu.domain.model.requireActions
 import org.bakasu.bakasu.parseKmi
 import org.json.JSONArray
 import org.json.JSONObject
@@ -208,12 +209,16 @@ class KsuCliRepository(context: Context) {
         Log.w(TAG, "install result: $result, cost: ${SystemClock.elapsedRealtime() - start}ms")
     }
 
-    fun listModules(): String {
+    fun listModules(): String = listModules(requireSuccess = false)
+
+    fun listModules(requireSuccess: Boolean): String {
         val shell = getRootShell()
 
-        val out = shell.newJob()
-            .add("${getKsuDaemonPath()} module list").to(ArrayList(), null).exec().out
-        return out.joinToString("\n").ifBlank { "[]" }
+        val result = shell.newJob()
+            .add("${getKsuDaemonPath()} module list").to(ArrayList(), null).exec()
+        val out = result.out.joinToString("\n")
+        if (requireSuccess) requireActions(result.isSuccess && out.isNotBlank(), R.string.actions_list_failed)
+        return out.ifBlank { "[]" }
     }
 
     fun getModuleCount(): Int {

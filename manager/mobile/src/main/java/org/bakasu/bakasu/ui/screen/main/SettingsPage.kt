@@ -101,6 +101,7 @@ import org.bakasu.bakasu.R
 import org.bakasu.bakasu.domain.model.ProxyConfig
 import org.bakasu.bakasu.domain.model.ProxyType
 import org.bakasu.bakasu.domain.usecase.GenerateBugreportUseCase
+import org.bakasu.bakasu.ui.component.ActionsTokenDialog
 import org.bakasu.bakasu.ui.component.AppTopAppBar
 import org.bakasu.bakasu.ui.component.ConfirmResult
 import org.bakasu.bakasu.ui.component.DialogHandle
@@ -154,6 +155,7 @@ fun SettingsPage(bottomPadding: Dp) {
     val proxyDialog = rememberProxyDialog(uiState.proxy) {
         settingsViewModel.dispatch(SettingsUiAction.SetProxy(it))
     }
+    val actionsLogin = rememberCustomDialog { dismiss -> ActionsTokenDialog(onDismiss = dismiss) }
 
     LaunchedEffect(Unit) {
         settingsViewModel.dispatch(SettingsUiAction.LoadFeatureSettings)
@@ -217,6 +219,18 @@ fun SettingsPage(bottomPadding: Dp) {
                 bottom = innerPadding.calculateBottomPadding() + bottomPadding + 15.dp,
             ),
         ) {
+            item {
+                SegmentedColumn(title = stringResource(R.string.actions_mode), content = {
+                    item {
+                        SettingsBaseWidget(
+                            icon = Icons.TwoTone.Security,
+                            title = stringResource(R.string.actions_token_title),
+                            description = stringResource(R.string.actions_token_description),
+                            onClick = { actionsLogin.show() },
+                        )
+                    }
+                })
+            }
             if (homeState.systemStatus.isFullFeatured) {
                 item {
                     val modeItems = listOf(
