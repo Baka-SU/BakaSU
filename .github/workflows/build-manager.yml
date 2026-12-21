@@ -465,6 +465,10 @@ jobs:
     needs: [repack-manager]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    # Serialize deployments so two runs never publish at the same time.
+    concurrency:
+      group: deploy-pages-production
+      cancel-in-progress: false
 
     steps:
       - name: Check Cloudflare secrets
@@ -491,8 +495,20 @@ jobs:
         if: steps.check.outputs.DEPLOY == 'true'
         run: python3 scripts/generate_pages.py
 
-      - name: Deploy to Cloudflare Pages
+      - name: Check for newer main commit
+        id: latest
         if: steps.check.outputs.DEPLOY == 'true'
+        run: |
+          latest_sha=$(git ls-remote origin refs/heads/main | cut -f1)
+          if [ "$latest_sha" != "$GITHUB_SHA" ]; then
+            echo "::warning::Skipping deployment: main is at ${latest_sha}, this run built ${GITHUB_SHA}."
+            echo "DEPLOY=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "DEPLOY=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Deploy to Cloudflare Pages
+        if: steps.check.outputs.DEPLOY == 'true' && steps.latest.outputs.DEPLOY == 'true'
         uses: cloudflare/wrangler-action@v3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}

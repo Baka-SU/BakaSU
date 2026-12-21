@@ -3,7 +3,6 @@
 
 import html
 import os
-import re
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -40,13 +39,19 @@ def main() -> None:
     redirects: list[str] = []
     seen_arches: set[str] = set()
     rows: list[str] = []
+    skipped: list[str] = []
 
     for apk in apks:
         size = apk.stat().st_size
         if size > MAX_CF_PAGES_FILE_BYTES:
-            raise SystemExit(
-                f"{apk.name} is {format_size(size)}, exceeding Cloudflare Pages' 25 MiB limit."
+            print(
+                f"::warning::{apk.name} is {format_size(size)}, exceeding Cloudflare Pages' "
+                "25 MiB limit; skipping."
             )
+            # Remove it from the publish directory so the upload does not fail.
+            apk.unlink()
+            skipped.append(apk.name)
+            continue
 
         arch = detect_arch(apk.name)
         if arch != "other" and arch not in seen_arches:
@@ -130,7 +135,10 @@ def main() -> None:
 </html>
 """
     (PAGES_DIR / "index.html").write_text(index_html, encoding="utf-8")
-    print(f"Generated {PAGES_DIR} with {len(apks)} APK(s) and {len(redirects)} redirect(s).")
+    print(
+        f"Generated {PAGES_DIR} with {len(apks) - len(skipped)} APK(s), "
+        f"{len(redirects)} redirect(s), and {len(skipped)} skipped."
+    )
 
 
 if __name__ == "__main__":
