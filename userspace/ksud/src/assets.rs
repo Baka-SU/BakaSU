@@ -179,10 +179,16 @@ fn repacked_lkms() -> Result<Option<zip::ZipArchive<std::fs::File>>> {
 pub fn list_supported_kmi() -> Result<Vec<String>> {
     #[cfg(all(target_os = "android", feature = "repack-lkm"))]
     if let Some(archive) = repacked_lkms()? {
-        return Ok(archive
-            .file_names()
-            .filter_map(|file| file.strip_suffix(LKM_SUFFIX).map(str::to_owned))
-            .collect());
+        use anyhow::Context;
+
+        let mut list = Vec::new();
+        for file in archive.file_names() {
+            let file = file.context("Failed to decode repacked LKM archive entry name")?;
+            if let Some(kmi) = file.strip_suffix(LKM_SUFFIX) {
+                list.push(kmi.to_owned());
+            }
+        }
+        return Ok(list);
     }
 
     let mut list = Vec::new();
