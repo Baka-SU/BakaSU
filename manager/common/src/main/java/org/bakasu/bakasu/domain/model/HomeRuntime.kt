@@ -51,4 +51,5 @@ data class HomeDashboardState(
     val isCoreDataLoaded: Boolean = false,
     val isExtendedDataLoaded: Boolean = false,
     val isRefreshing: Boolean = false,
+    val showKsudWarning: Boolean = false,
 )

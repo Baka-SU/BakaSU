@@ -94,6 +94,7 @@ import org.bakasu.bakasu.domain.model.KernelStatus
 import org.bakasu.bakasu.domain.model.ManagerUpdateChannel
 import org.bakasu.bakasu.domain.model.ManagerUpdateInfo
 import org.bakasu.bakasu.domain.usecase.EnqueueManagerUpdateUseCase
+import org.bakasu.bakasu.domain.usecase.IsSoftRebootPreferredUseCase
 import org.bakasu.bakasu.magica.MagicaService
 import org.bakasu.bakasu.ui.component.AppTopAppBar
 import org.bakasu.bakasu.ui.component.KsuIsValid
@@ -136,6 +137,7 @@ fun HomePage(
     val context = LocalContext.current
     val viewModel = koinViewModel<HomeViewModel>()
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val isSoftRebootPreferred = koinInject<IsSoftRebootPreferredUseCase>()
 
     LaunchedEffect(Unit) {
         viewModel.dispatch(HomeUiAction.AwaitInitialData)
@@ -158,6 +160,9 @@ fun HomePage(
     val scrollState = rememberScrollState()
     val navigator = LocalNavigator.current
     val loadingDialog = rememberLoadingDialog()
+    val ksudWarningConfirmDialog = rememberConfirmDialog(
+        onConfirm = { viewModel.dispatch(HomeUiAction.RebootForKsudWarning) },
+    )
     val scope = rememberCoroutineScope()
 
     Scaffold(
@@ -318,6 +323,47 @@ fun HomePage(
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.onErrorContainer,
                                 modifier = Modifier.size(18.dp),
+                            )
+                        },
+                    )
+                    Spacer(modifier = Modifier.height(10.dp))
+                }
+
+                if (uiState.showKsudWarning) {
+                    val ksudWarningMessage = stringResource(
+                        if (uiState.systemStatus.isLateLoadMode) {
+                            R.string.home_late_load_warning
+                        } else {
+                            R.string.home_ksud_not_loaded_warning
+                        },
+                    )
+                    val rebootTitle = stringResource(R.string.home_ksud_warning_confirm_title)
+                    val confirmMessage = stringResource(
+                        R.string.home_ksud_warning_confirm_message,
+                        stringResource(
+                            if (isSoftRebootPreferred()) {
+                                R.string.home_ksud_warning_action_soft_reboot
+                            } else {
+                                R.string.home_ksud_warning_action_reboot
+                            },
+                        ),
+                    )
+                    val confirmLabel = stringResource(R.string.reboot)
+                    WarningCard(
+                        message = ksudWarningMessage,
+                        icon = {
+                            Icon(
+                                imageVector = Icons.TwoTone.Error,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onErrorContainer,
+                                modifier = Modifier.size(18.dp),
+                            )
+                        },
+                        onClick = {
+                            ksudWarningConfirmDialog.showConfirm(
+                                title = rebootTitle,
+                                content = confirmMessage,
+                                confirm = confirmLabel,
                             )
                         },
                     )
