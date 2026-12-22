@@ -31,6 +31,7 @@ import org.bakasu.bakasu.domain.usecase.GetKernelStatusUseCase
 import org.bakasu.bakasu.domain.usecase.GetManagerRuntimeInfoUseCase
 import org.bakasu.bakasu.domain.usecase.GetSuSFSStatusUseCase
 import org.bakasu.bakasu.domain.usecase.IsNetworkAvailableUseCase
+import org.bakasu.bakasu.domain.usecase.IsSoftRebootPreferredUseCase
 import org.bakasu.bakasu.domain.usecase.RebootUseCase
 import org.bakasu.bakasu.domain.usecase.UpdateAppPreferencesUseCase
 
@@ -43,6 +44,7 @@ sealed interface HomeUiAction {
     data class SetNavigationBarBadge(val enabled: Boolean) : HomeUiAction
     data class SetHomeCardIcons(val enabled: Boolean) : HomeUiAction
     data class Reboot(val reason: String) : HomeUiAction
+    data object RebootForKsudWarning : HomeUiAction
 }
 
 sealed interface HomeUiEvent {
@@ -64,6 +66,7 @@ class HomeViewModel(
     private val getPreferences: GetAppPreferencesUseCase,
     private val updatePreferences: UpdateAppPreferencesUseCase,
     private val reboot: RebootUseCase,
+    private val isSoftRebootPreferred: IsSoftRebootPreferredUseCase,
 ) : ViewModel() {
     val uiState = combine(
         homeStateRepository.state,
@@ -137,9 +140,11 @@ class HomeViewModel(
                     }
                     val managers = async { getManagerRuntimeInfo() }
                     val susfs = async { getSuSFSStatus() }
+                    val ksudInitialized = async { ksuCliRepository.isLastSuccessfulBoot() }
                     val basicInfo = basic.await()
                     val managerInfo = managers.await()
                     val susfsInfo = susfs.await()
+                    val isKsudInitialized = ksudInitialized.await()
                     homeStateRepository.update { current ->
                         current.copy(
                             systemInfo = HomeSystemInfo(
@@ -161,6 +166,9 @@ class HomeViewModel(
                             ),
                             isInitialDataLoaded = true,
                             isExtendedDataLoaded = true,
+                            showKsudWarning = kernelStatus.isManager &&
+                                kernelStatus.isFullFeatured &&
+                                !isKsudInitialized,
                         )
                     }
                 } catch (error: CancellationException) {
@@ -204,6 +212,13 @@ class HomeViewModel(
 
             is HomeUiAction.Reboot -> viewModelScope.launch {
                 reboot(action.reason).onFailure {
+                    mutableEvents.tryEmit(HomeUiEvent.Error(it.message.orEmpty()))
+                }
+            }
+
+            HomeUiAction.RebootForKsudWarning -> viewModelScope.launch {
+                val reason = if (isSoftRebootPreferred()) "soft_reboot" else ""
+                reboot(reason).onFailure {
                     mutableEvents.tryEmit(HomeUiEvent.Error(it.message.orEmpty()))
                 }
             }

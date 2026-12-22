@@ -1,6 +1,6 @@
 use std::{path::Path, time::Instant};
 
-use anyhow::{Context, Result};
+use anyhow::{Context, Result, bail};
 use log::{error, info, warn};
 
 use crate::{
@@ -37,6 +37,12 @@ fn request_fastbootd_reboot() -> bool {
 }
 
 pub fn on_post_fs_data() -> Result<()> {
+    if let Err(e) = std::fs::remove_file(LAST_SUCCESS_BOOT_ID_PATH)
+        && e.kind() != std::io::ErrorKind::NotFound
+    {
+        warn!("failed to clear last successful boot id: {e:#}");
+    }
+
     if let Err(e) = ksucalls::ensure_uapi_version_matched() {
         error!("{e:#}, skip on_post_fs_data");
         return Ok(());
@@ -224,6 +230,9 @@ pub fn on_boot_completed() {
     }
 
     ksucalls::report_boot_complete();
+    if let Err(e) = write_last_success_boot_id() {
+        warn!("failed to write last successful boot id: {e:#}");
+    }
     info!("on_boot_completed triggered!");
 
     crate::android::preinit::on_boot_completed();
@@ -233,6 +242,24 @@ pub fn on_boot_completed() {
     if !is_safe_mode() {
         crate::android::susfs::init_event::on_boot_completed();
     }
+}
+
+const LAST_SUCCESS_BOOT_ID_PATH: &str =
+    const_format::concatcp!(defs::WORKING_DIR, ".last_success_boot_id");
+
+pub(crate) fn write_last_success_boot_id() -> Result<()> {
+    let boot_id = std::fs::read_to_string("/proc/sys/kernel/random/boot_id")
+        .context("failed to read boot_id device node")?
+        .trim()
+        .to_owned();
+    if boot_id.is_empty() {
+        bail!("boot_id device node is empty");
+    }
+
+    std::fs::write(LAST_SUCCESS_BOOT_ID_PATH, boot_id.as_bytes())
+        .with_context(|| format!("failed to write {LAST_SUCCESS_BOOT_ID_PATH}"))?;
+
+    Ok(())
 }
 
 fn catch_bootlog(logname: &str, command: &[&str]) -> Result<()> {

@@ -43,6 +43,7 @@ import org.bakasu.bakasu.R
 import org.bakasu.bakasu.domain.model.HomeDashboardState
 import org.bakasu.bakasu.domain.model.ManagerUpdateChannel
 import org.bakasu.bakasu.domain.model.ManagerUpdateInfo
+import org.bakasu.bakasu.domain.usecase.IsSoftRebootPreferredUseCase
 import org.bakasu.bakasu.ui.component.rememberCustomDialog
 import org.bakasu.bakasu.ui.wear.LocalDynamicScheme
 import org.bakasu.bakasu.ui.wear.component.Chip
@@ -58,6 +59,7 @@ import org.bakasu.bakasu.ui.wear.component.rememberDialogExit
 import org.bakasu.bakasu.ui.wear.component.rememberManagerUpdateDialog
 import org.bakasu.bakasu.ui.wear.component.settings.SettingsJumpPageWidget
 import org.bakasu.bakasu.wear.R as AppR
+import org.koin.compose.koinInject
 
 /**
  * @author Hanhan_awa
@@ -78,10 +80,12 @@ fun HomePage(
     onOpenPanel: () -> Unit,
     listState: TransformingLazyColumnState = rememberTransformingLazyColumnState(),
     onInstall: (() -> Unit)? = null,
+    onReboot: (String) -> Unit = {},
     backToTop: Boolean = false,
     hasOperationsPanel: Boolean = false,
 ) {
     val unknown = stringResource(R.string.unknown)
+    val isSoftRebootPreferred = koinInject<IsSoftRebootPreferredUseCase>()
     val status = state.systemStatus
     val info = state.systemInfo
     val seccomp = seccompStatusText(state)
@@ -92,6 +96,25 @@ fun HomePage(
         }
         if (status.ksuVersion != null && !status.isRootAvailable) {
             add(HomeWarning(AppR.string.wear_warning_root, stringResource(R.string.grant_root_failed), isError = true))
+        }
+        if (state.showKsudWarning) {
+            add(
+                HomeWarning(
+                    AppR.string.wear_warning_ksud_not_loaded,
+                    stringResource(
+                        R.string.home_ksud_warning_confirm_message,
+                        stringResource(
+                            if (isSoftRebootPreferred()) {
+                                R.string.home_ksud_warning_action_soft_reboot
+                            } else {
+                                R.string.home_ksud_warning_action_reboot
+                            },
+                        ),
+                    ),
+                    isError = true,
+                    onAction = { onReboot(if (isSoftRebootPreferred()) "soft_reboot" else "") },
+                ),
+            )
         }
         if (status.isManager && status.kernelUAPIVersion != status.managerUAPIVersion) {
             val kernelInstall = status.lkmMode == true && (status.kernelUAPIVersion ?: 1) <= status.managerUAPIVersion

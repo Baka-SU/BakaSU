@@ -643,6 +643,7 @@ private fun MainPages(
                     openPanel,
                     listState,
                     onInstall = onInstall,
+                    onReboot = { onHome(HomeUiAction.Reboot(it)) },
                     hasOperationsPanel = true,
                     backToTop = true,
                 )
