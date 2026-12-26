@@ -19,7 +19,7 @@
     <string name="wear_mode_builtin">داخلی</string>
     <string name="wear_uid">UID</string>
     <string name="wear_gid">GID</string>
-    <string name="wear_webui">رابط کاربری وب</string>
+    <string name="wear_webui" translatable="false">WebUI</string>
     <string name="wear_web_page">صفحه وب</string>
     <string name="wear_watch_webui">باز کردن روی ساعت</string>
     <string name="wear_picker_mode">انتخاب‌گر پرونده</string>
@@ -123,7 +123,7 @@
     <string name="wear_readme_summary">محتوای README</string>
     <string name="wear_release_summary">تاریخچه انتشار</string>
     <string name="wear_author_summary">نویسنده ماژول</string>
-    <string name="wear_download">بترگیری</string>
+    <string name="wear_download">بارگیری</string>
     <string name="wear_downloading">درحال بارگیری</string>
     <string name="wear_update_download">بارگیری بروزرسانی</string>
     <string name="wear_update_changelog_summary">برای بارگذاری تغییرات ضربه بزنید</string>
@@ -144,4 +144,80 @@
     <string name="wear_download_started">شروع شد</string>
     <string name="wear_browser_load_failed">نمی‌توان این صفحه را بارگذاری کرد.</string>
     <string name="wear_color_brightness">روشنایی</string>
+    <string name="wear_storage_permission_message">بدون روت، انتخاب‌گر پرونده برای نمایش پرونده‌های حافظه داخلی به دسترسی همه پرونده‌ها نیاز دارد.</string>
+    <string name="wear_info_summary">شناسه · خلاصه · نویسندگان</string>
+    <string name="wear_webui_summary">باز کردن رابط کاربری وب ماژول</string>
+    <string name="wear_action_summary">اجرای اسکریپت عمل ماژول</string>
+    <string name="wear_uninstall_summary">پس از راه‌اندازی مجدد حذف می‌شود</string>
+    <string name="wear_update_to">بروزرسانی به %1$s</string>
+    <string name="wear_restore_module_summary">لغو حذف پیش از راه‌اندازی مجدد</string>
+    <string name="wear_badge_root">روت</string>
+    <string name="wear_badge_umount">UMOUNT</string>
+    <string name="wear_badge_custom">سفارشی</string>
+    <string name="wear_badge_default">پیش‌فرض</string>
+    <string name="wear_badge_manager">مدیریت‌کننده</string>
+    <string name="wear_time_immersive">زمان تمام‌صفحه</string>
+    <string name="wear_search_input">یک عبارت جست‌وجو وارد کنید</string>
+    <string name="wear_search_advanced">جست‌وجوی پیشرفته</string>
+    <string name="wear_search_history">تاریخچه جست‌وجو</string>
+    <string name="wear_search_history_empty">هیچ تاریخچه جست‌وجویی وجود ندارد</string>
+    <string name="wear_downloads">بارگیری‌ها</string>
+    <string name="wear_downloads_empty">هیچ بارگیری ماژولی وجود ندارد</string>
+    <string name="wear_display_interaction">رفتار صفحه و بازخورد لمسی</string>
+    <string name="wear_repository_url_hint">نشانی سرور مخزن را وارد کنید</string>
+    <string name="wear_web_tools">کنترل‌های صفحه</string>
+    <string name="wear_web_scale">اندازه صفحه: %1$d%%</string>
+    <string name="wear_web_text_scale">اندازه متن: %1$d%%</string>
+    <string name="wear_web_reset">بازنشانی موقعیت و اندازه صفحه</string>
+    <string name="wear_search_umount_paths">جست‌وجوی مسیرهای unmount</string>
+    <string name="wear_recommended_languages">زبان‌های توصیه‌شده</string>
+    <string name="wear_other_languages">زبان‌های دیگر</string>
+    <string name="wear_template_search">جست‌وجوی الگوها</string>
+    <string name="wear_template_empty">هیچ الگویی وجود ندارد</string>
+    <string name="wear_template_no_matches">هیچ الگوی منطبقی وجود ندارد</string>
+    <string name="wear_template_created">الگو ایجاد شد</string>
+    <string name="wear_download_remove_title">بارگیری حذف شود؟</string>
+    <string name="wear_download_remove_message">این انتقال لغو و وظیفه آن حذف شود؟ پرونده‌های ZIP کامل‌شده نگه داشته می‌شوند.</string>
+    <string name="wear_download_clear_all">پاک کردن همه</string>
+    <string name="wear_download_clear_message">همه وظیفه‌های بارگیری ماژول لغو و حذف شوند؟ پرونده‌های ZIP کامل‌شده نگه داشته می‌شوند.</string>
+    <string name="wear_download_record_missing">این سابقه بارگیری دیگر در دسترس نیست.</string>
+    <string name="wear_color_hue">فام</string>
+    <string name="wear_color_saturation">اشباع</string>
+    <string name="wear_color_hex">رنگ هگز</string>
+    <string name="wear_non_watch_title">ساخت ساعت روی این دستگاه</string>
+    <string name="wear_non_watch_message">این APK ساخت Wear OS از BakaSU است که برای ساعت‌ها طراحی شده. APK موبایل را روی تلفن‌ها و تبلت‌ها نصب کنید.</string>
+    <string name="wear_susfs_add_path">افزودن مسیر پنهان</string>
+    <string name="wear_susfs_add_kstat">افزودن ورودی Kstat</string>
+    <string name="wear_susfs_add_redirect">افزودن تغییر مسیر باز کردن</string>
+    <string name="wear_susfs_add_map">افزودن نقشه پنهان</string>
+    <string name="wear_susfs_applied">اعمال و ذخیره شد.</string>
+    <string name="wear_susfs_saved_restart">ذخیره شد. برای اعمال، دوباره راه‌اندازی کنید.</string>
+    <string name="wear_susfs_incomplete">کامل نشد. پیش‌نویس شما نگه داشته شد؛ وضعیت کرنل ممکن است تغییر کرده باشد. پیش از تلاش دوباره، پیکربندی را بررسی کنید.</string>
+    <string name="wear_susfs_batch_effect">%1$s\nورودی‌های موفق اعمال و ذخیره شدند.</string>
+    <string name="wear_susfs_batch_incomplete">%1$s\nورودی‌های موفق اعمال و ذخیره شدند. ورودی‌های ناقص ممکن است وضعیت کرنل را تغییر داده باشند.</string>
+    <string name="wear_susfs_apply_save">اعمال و ذخیره</string>
+    <string name="wear_susfs_logging_summary">گزارش‌های کرنل برای عیب‌یابی</string>
+    <string name="wear_susfs_avc_summary">پنهان کردن محتوای su در گزارش‌های AVC</string>
+    <string name="wear_susfs_mounts_summary">پنهان کردن سوارشده‌ها؛ تنظیمات سوار نشده مدیریت‌کننده را بازنویسی می‌کند</string>
+    <string name="wear_susfs_delete_confirm">این ورودی ذخیره‌شده حذف شود؟ برای اعمال حذف، دوباره راه‌اندازی کنید.</string>
+    <string name="wear_susfs_disabled_title">مدیریت‌کننده SUSFS غیرفعال است</string>
+    <string name="wear_susfs_capability_missing_title">ویژگی کرنل در دسترس نیست</string>
+    <string name="wear_susfs_capability_unknown_title">ویژگی کرنل تایید نشده است</string>
+    <string name="wear_susfs_map_warning_title">محدودیت‌های پنهان کردن نقشه</string>
+    <string name="wear_susfs_capability_missing">کرنل %1$s را گزارش نکرد. ذخیره کردن غیرفعال است.</string>
+    <string name="wear_susfs_capability_unknown">نمی‌توان ویژگی کرنل %1$s را از ویژگی‌های گزارش‌شده تایید کرد. ذخیره غیرفعال است.</string>
+    <string name="wear_susfs_uid_unavailable">در فهرست فعلی برنامه‌ها در دسترس نیست</string>
+    <string name="wear_susfs_uid_load_failed_reason">بارگذاری فهرست برنامه‌ها شکست خورد. لطفاً دوباره تلاش کنید.</string>
+    <string name="wear_susfs_empty_entries_hint">برای اقدامات پایین بکشید</string>
+    <string name="wear_managed_by">مدیریت‌شده توسط %1$s</string>
+    <string name="wear_template_name_empty">نام الگو نمی‌تواند خالی باشد</string>
+    <string name="wear_password_mask" translatable="false">•</string>
+    <string name="wear_icon_author" translatable="false">OukaroMF</string>
+    <string name="wear_project_license" translatable="false">GPL-3.0</string>
+    <string name="wear_ui_scale" translatable="false">%1$.2fx</string>
+    <string name="wear_joined" translatable="false">%1$s · %2$s</string>
+    <string name="wear_susfs_backup_file_name" translatable="false">susfs_backup.json</string>
+    <string name="wear_download_percent" translatable="false">%1$d%%</string>
+    <string name="wear_download_size" translatable="false">%1$s / %2$s</string>
+    <string name="wear_update_version" translatable="false">%1$s → %2$s</string>
 </resources>

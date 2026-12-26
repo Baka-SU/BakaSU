@@ -1,3 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="wear_password_mask" translatable="false">•</string>
+    <string name="wear_icon_author" translatable="false">OukaroMF</string>
+    <string name="wear_project_license" translatable="false">GPL-3.0</string>
+    <string name="wear_ui_scale" translatable="false">%1$.2fx</string>
+    <string name="wear_joined" translatable="false">%1$s · %2$s</string>
+    <string name="wear_susfs_backup_file_name" translatable="false">susfs_backup.json</string>
+    <string name="wear_download_percent" translatable="false">%1$d%%</string>
+    <string name="wear_download_size" translatable="false">%1$s / %2$s</string>
+    <string name="wear_update_version" translatable="false">%1$s → %2$s</string>
+    <string name="wear_webui" translatable="false">WebUI</string>
 </resources>

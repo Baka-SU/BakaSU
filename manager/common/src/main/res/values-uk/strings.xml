@@ -6,7 +6,7 @@
     <string name="home_click_to_install">Натисніть, щоб встановити</string>
     <string name="home_working">Працює</string>
     <string name="home_unsupported">Не підтримується</string>
-    <string name="home_unsupported_reason">Драйвер KernelSU не виявлено у вашому ядрі. Можливо, у вас неправильне ядро.</string>
+    <string name="home_unsupported_reason">Драйвер KernelSU не виявлено у вашому ядрі. Можливо, у вас неправильне ядро?</string>
     <string name="home_kernel">Версія ядра</string>
     <string name="home_susfs_version">Версія SuSFS</string>
     <string name="home_manager_version">Версія менеджера</string>
@@ -77,7 +77,7 @@
     <string name="send_log">Надіслати логи</string>
     <string name="safe_mode">Безпечний режим</string>
     <string name="jailbreak_mode">Режим Jailbreak</string>
-    <string name="home_jailbreak">Jailbreak</string>
+    <string name="home_jailbreak">Злам</string>
     <string name="jailbreak_timeout">Jailbreak, можливо, не вдався. Будь ласка, перевірте журнали</string>
     <string name="jailbreak_flash_warning">Ви перебуваєте в **режимі Jailbreak**. Прошивка розділу на пристрої із **заблокованим завантажувачем** порушить AVB (Android Verified Boot) і може призвести до **збою завантаження**.\n\nПереконайтеся, що завантажувач розблоковано, перш ніж продовжити!</string>
     <string name="jailbreak_flash_warning_countdown">Продовжити (%1$d)</string>
@@ -94,7 +94,7 @@
     <string name="home_learn_kernelsu_url">https://kernelsu.org/guide/what-is-kernelsu.html</string>
     <string name="home_click_to_learn_kernelsu">Дізнайтеся, як встановити KernelSU та використовувати модулі</string>
     <string name="home_support_title">Підтримати нас</string>
-    <string name="home_support_content">KernelSU є, і завжди буде, безкоштовним та з відкритим вихідним кодом. Однак ви можете показати нам свою підтримку, зробивши пожертву.</string>
+    <string name="home_support_content">KernelSU є, і завжди буде, безкоштовним та з відкритим вихідним кодом. Однак ви можете показати нам свою підтримку, зробивши пожертву</string>
     <string name="profile_default">За замовчуванням</string>
     <string name="profile_template">Шаблон</string>
     <string name="profile_custom">Власний</string>
@@ -104,12 +104,12 @@
     <string name="profile_namespace_individual">Індивідуальний</string>
     <string name="profile_groups">Групи</string>
     <string name="profile_capabilities">Можливості</string>
-    <string name="profile_flags">Flags</string>
+    <string name="profile_flags">Прапорці</string>
     <string name="profile_flags_desc_no_new_privs">Запобігти подальшому підвищенню привілеїв через KernelSU в контексті цього root-профілю.</string>
     <string name="profile_selinux_context">Контекст SELinux</string>
     <string name="profile_umount_modules">Розмонтувати модулі</string>
     <string name="failed_to_update_app_profile">Не вдалося оновити профіль додатка для %s</string>
-    <string name="debug_version_notice">Ви використовуєте налагоджувальну збірку менеджера. Якщо ви не знаєте, що таке налагоджувальна версія, негайно перейдіть на випускну збірку.</string>
+    <string name="debug_version_notice">Ви використовуєте налагоджувальну збірку менеджера. Якщо ви не знаєте, що таке налагоджувальна версія, негайно перейдіть на випускну збірку</string>
     <string name="unofficial_version_notice">Менеджер, який ви використовуєте, не є офіційним менеджером %s, і ви можете не отримати необхідних дозволів.</string>
     <string name="conflict_with_apatch">Виявлено APatch. Деякі функції можуть не працювати.</string>
     <string name="settings_umount_modules_default">Розмонтовувати модулі за замовчуванням</string>
@@ -121,7 +121,7 @@
     <string name="module_downloading">Завантаження модуля: %s</string>
     <string name="module_start_downloading">Початок завантаження: %s</string>
     <string name="module_action_success">Дію модуля виконано успішно.</string>
-    <string name="new_version_available">Доступна нова версія %s, натисніть для оновлення.</string>
+    <string name="new_version_available">Доступна нова версія %s, натисніть для оновлення</string>
     <string name="launch_app">Запустити</string>
     <string name="force_stop_app" formatted="false">Примусово зупинити</string>
     <string name="restart_app">Перезапустити</string>
@@ -168,9 +168,9 @@
     <string name="settings_uninstall_temporary">Тимчасово видалити</string>
     <string name="settings_uninstall_permanent">Видалити назавжди</string>
     <string name="settings_restore_stock_image">Відновити стоковий образ</string>
-    <string name="settings_uninstall_temporary_message">Тимчасово видалити KernelSU, відновлення до початкового стану після наступного перезавантаження.</string>
-    <string name="settings_uninstall_permanent_message">Повне та остаточне видалення KernelSU (Root та всі модулі).</string>
-    <string name="settings_restore_stock_image_message">Відновити стоковий заводський образ (якщо існує резервна копія), зазвичай використовується перед OTA; якщо потрібно видалити KernelSU, використовуйте \"Видалити назавжди\".</string>
+    <string name="settings_uninstall_temporary_message">Тимчасово видалити KernelSU, відновлення до початкового стану після наступного перезавантаження</string>
+    <string name="settings_uninstall_permanent_message">Повне та остаточне видалення KernelSU (Root та всі модулі)</string>
+    <string name="settings_restore_stock_image_message">Відновити стоковий заводський образ (якщо існує резервна копія), зазвичай використовується перед OTA; якщо потрібно видалити KernelSU, використовуйте \"Видалити назавжди\"</string>
     <string name="flashing">Прошивка</string>
     <string name="flash_success">Прошивка успішна</string>
     <string name="flash_failed">Прошивка не вдалася</string>
@@ -214,7 +214,7 @@
     <string name="settings_sucompat">Перенаправлення бінарного файлу su</string>
     <string name="settings_sucompat_summary">Дозволяє додаткам з правами Суперкористувача в профілі додатка отримати оболонку суперкористувача шляхом виконання /system/bin/su; діє тільки для нових процесів.</string>
     <string name="settings_kernel_umount">Розмонтування ядра</string>
-    <string name="settings_kernel_umount_summary">Поведінка розмонтування на рівні ядра, контрольована KernelSU</string>
+    <string name="settings_kernel_umount_summary">Розмонтувати модулі з ядра в профілі застосунку</string>
     <string name="feature_status_unsupported_summary">Ядро не підтримує цю функцію</string>
     <string name="settings_mode_disable_until_reboot">Вимкнути до перезавантаження</string>
     <string name="settings_mode_disable_always">Завжди вимкнено</string>
@@ -272,7 +272,7 @@
     <string name="background_set_success">Фон успішно встановлено</string>
     <string name="background_removed">Видалено власні фони</string>
     <string name="icon_switch_title">Альтернативна іконка</string>
-    <string name="icon_switch_summary">Змінити іконку запуску на іконку KernelSU.</string>
+    <string name="icon_switch_summary">Змінити іконку запуску на іконку KernelSU</string>
     <string name="icon_switched">Іконку змінено</string>
     <string name="module_webui_alert">Повідомлення від модуля %s</string>
     <string name="no_such_module">Модуль %s не існує</string>
@@ -317,9 +317,9 @@
     <string name="kstat_config_description_add">• add_sus_kstat: Додати шлях перед прив\'язаним монтуванням, зберігаючи оригінальну інформацію</string>
     <string name="kstat_config_description_update">• update_sus_kstat: Оновити цільовий ino, залишивши розмір та блоки без змін</string>
     <string name="kstat_config_description_update_full_clone">• update_sus_kstat_full_clone: Оновити лише ino, залишивши інші оригінальні значення</string>
-    <string name="susfs_backup_description">Створити резервну копію всіх конфігурацій SuSFS. Файл резервної копії включатиме всі налаштування, шляхи та конфігурації.</string>
+    <string name="susfs_backup_description">Створити резервну копію всіх конфігурацій SuSFS. Файл резервної копії включатиме всі налаштування, шляхи та конфігурації</string>
     <string name="restore">Відновлення</string>
-    <string name="susfs_restore_description">Відновити конфігурації SuSFS з файлу резервної копії. Це перезапише всі поточні налаштування.</string>
+    <string name="susfs_restore_description">Відновити конфігурації SuSFS з файлу резервної копії. Це перезапише всі поточні налаштування</string>
     <string name="delete">Видалити</string>
     <string name="search_apps">Пошук додатків</string>
     <string name="search_modules">Пошук модулів</string>
@@ -450,7 +450,7 @@
     <string name="susfs_standard_uname_tab_slot_info">Інформація про слот</string>
     <string name="susfs_standard_uname_slot_info_load_failed">Не вдалося завантажити інформацію про завантажувальний слот</string>
     <string name="susfs_standard_uname_slot_info_empty">Інформацію про завантажуваний слот не знайдено</string>
-    <string name="susfs_standard_cmdline_or_bootconfig">Командний рядок / Конфігурація завантаження</string>
+    <string name="susfs_standard_cmdline_or_bootconfig" translatable="false">Cmdline / Bootconfig</string>
     <string name="susfs_standard_cmdline_path">Шлях до фальшивого файлу командного рядка/конфігурації завантаження</string>
     <string name="susfs_standard_current_value">Поточний: %1$s</string>
     <string name="susfs_standard_not_set">Не встановлено</string>
@@ -468,7 +468,7 @@
     <string name="susfs_entry_import_file_not_text">Файл не є дійсним UTF-8 текстом</string>
     <string name="susfs_path_subtype_path">Звичайний шлях SUS</string>
     <string name="susfs_path_subtype_loop">Шлях SUS Loop</string>
-    <string name="susfs_path_is_loop">Loop</string>
+    <string name="susfs_path_is_loop">Цикл</string>
     <string name="susfs_path_is_not_loop">Звичайний</string>
     <string name="susfs_kstat_subtype_normal">Звичайний</string>
     <string name="susfs_kstat_subtype_full_clone">Повний клон</string>
@@ -496,7 +496,7 @@
     <string name="susfs_backup_import">Імпорт Конфігурації</string>
     <string name="susfs_backup_export_success">Конфігурацію успішно експортовано</string>
     <string name="susfs_backup_import_success">Конфігурацію успішно імпортовано</string>
-    <string name="susfs_backup_export_failed">Не вдалося імпортувати конфігурацію</string>
+    <string name="susfs_backup_export_failed">Не вдалося експортувати конфігурацію</string>
     <string name="susfs_backup_import_failed">Не вдалося імпортувати конфігурацію</string>
     <string name="susfs_backup_import_confirm_title">Підтвердити імпорт</string>
     <string name="susfs_backup_import_confirm_message">Це перезапише поточну конфігурацію SuSFS. Продовжити?</string>
@@ -532,7 +532,7 @@
     <string name="settings_check_module_update">Перевірити оновлення модуля</string>
     <string name="settings_check_module_update_summary">Автоматична перевірка встановленого модуля оновлень</string>
     <string name="settings_custom_monospace_font_summary">Використовувати вбудований шрифт JetBrains Mono для відображення журналу, щоб уникнути проблем із моноширинним розташуванням символів у системі</string>
-    <string name="susfs_config_disable_warning">Вбудований менеджер SUSFS вимкнено.\nУвімкніть його або встановіть сторонній модуль, щоб використовувати функції SUSFS.</string>
+    <string name="susfs_config_disable_warning">Вбудований менеджер SUSFS вимкнено. Увімкніть його або встановіть сторонній модуль, щоб використовувати функції SUSFS.</string>
     <string name="susfs_enable_config_summary">Увімкнути вбудований менеджер SUSFS. Може конфліктувати зі сторонніми модулями.</string>
     <string name="susfs_enable_config">Менеджер SUSFS</string>
     <string name="settings_custom_monospace_font">Використовувати вбудований моноширинний шрифт</string>
@@ -577,7 +577,7 @@
     <string name="internal_server_error">Внутрішня помилка сервера</string>
     <string name="repo_configure">Налаштування репозиторію</string>
     <string name="repo_api_type">Стиль API</string>
-    <string name="repo_api_kernel_su">API модулів KernelSU</string>
+    <string name="repo_api_kernel_su" translatable="false">KernelSU Modules API</string>
     <string name="repo_api_mmrl">MMRL API</string>
     <string name="repo_server_url">URL-сервера</string>
     <string name="repo_sort">Сортувати</string>
@@ -633,7 +633,7 @@
     <string name="repo_sha256">SHA-256: %1$s</string>
     <string name="repo_using_cache">Відображення збережених даних репозиторію.</string>
     <string name="repo_health_stale">Метадані репозиторію для цього модуля можуть бути застарілими.</string>
-    <string name="repo_detail_error">Не вдалося оновити інформацію про модуль</string>
+    <string name="repo_detail_error">Не вдалося оновити інформацію про модуль.</string>
     <string name="repo_no_releases">Релізів немає.</string>
     <string name="repo_download_progress">Завантаження %1$s: %2$d%%</string>
     <string name="repo_open_link">Відкрити %1$s</string>
@@ -652,7 +652,7 @@
     <string name="script_run_title">Виконати скрипт</string>
     <string name="script_preparing">Перевірка та видобування…</string>
     <string name="script_error_title">Не вдається запустити цей скрипт</string>
-    <string name="script_error_unverified">Це завантаження не вдалося перевірити.\nЗавантажте його ще раз.</string>
+    <string name="script_error_unverified">Це завантаження не вдалося перевірити. Завантажте його ще раз.</string>
     <string name="script_error_verify_failed">Невідповідність розміру SHA-256. Файл видалено, будь ласка, завантажте його ще раз.</string>
     <string name="script_error_not_oneshot">Цей ZIP-архів не є одноразовим скриптом (module.prop не оголошує oneshot=true).</string>
     <string name="script_error_id_mismatch">ID у module.prop не відповідає цьому запису реєстру.</string>
@@ -676,7 +676,7 @@
     <string name="script_last_run_version">Останній запуск: %1$s (код версії %2$d),код виходу %3$d</string>
     <string name="script_never_run">Ще не запущено на цьому пристрої</string>
     <string name="script_run_confirm">Запустити \"%s\" з правами root зараз?</string>
-    <string name="script_result_success">Скрипт успішно завершено.</string>
+    <string name="script_result_success">Скрипт успішно завершено</string>
     <string name="script_result_not_applicable">Цей скрипт не застосовується до цього пристрою (код виходу 2).</string>
     <string name="script_result_failed">Скрипт завершився помилкою з кодом виходу %d.</string>
     <string name="script_param_required">Це поле обов\'язкове</string>
@@ -696,7 +696,7 @@
     <string name="kernel_flash_complete">Ядро прошито</string>
     <string name="patch_complete">Патч завершено</string>
     <string name="settings_flash_card_background">Фон картки на екрані прошивки</string>
-    <string name="settings_flash_card_background_summary">Намалюйте фон картки за журналом прошивки. Завжди ввімкнено, поки встановлено власний фон.</string>
+    <string name="settings_flash_card_background_summary">Намалюйте фон картки за журналом прошивки.\nЗавжди ввімкнено, поки встановлено власний фон.</string>
     <string name="feature_status_forced_summary">Ця функція примусово встановлена конфігурацією завантаження і не може бути змінена</string>
     <string name="external_link_open_failed">Неможливо відкрити посилання</string>
     <string name="open">Відкрити</string>
@@ -750,7 +750,7 @@
     <string name="animation_speed_custom">%1$.2f×</string>
     <string name="dpi_preview">%1$s: %2$d</string>
     <string name="dynamic_manager_source_debug">Налагодження</string>
-    <string name="dynamic_manager_source_toolkit">Інструменти KernelSU</string>
+    <string name="dynamic_manager_source_toolkit" translatable="false">KernelSU Toolkit</string>
     <string name="dynamic_manager_source_kernel">Ядро</string>
     <string name="liquid_glass_bottom_bar">Рідке Скло</string>
     <string name="liquid_glass_bottom_bar_summary">Надати плаваючій нижній панелі ефект скла в стилі iOS.\nПотрібно ввімкнути розмиття.</string>
@@ -823,4 +823,34 @@
     <string name="wear_bridge_background_failed">Не вдалося налаштувати фонове перепідключення. Спробуйте ще раз.</string>
     <string name="wear_bridge_device_management">Керування пристроями</string>
     <string name="wear_theme_color_applied">Колір теми застосовано.</string>
+    <string name="susfs_kstat_field_ino" translatable="false">ino</string>
+    <string name="susfs_kstat_field_dev" translatable="false">dev</string>
+    <string name="susfs_kstat_field_nlink" translatable="false">nlink</string>
+    <string name="susfs_kstat_field_size" translatable="false">size</string>
+    <string name="susfs_kstat_field_atime" translatable="false">atime</string>
+    <string name="susfs_kstat_field_atime_nsec" translatable="false">atime_nsec</string>
+    <string name="susfs_kstat_field_mtime" translatable="false">mtime</string>
+    <string name="susfs_kstat_field_mtime_nsec" translatable="false">mtime_nsec</string>
+    <string name="susfs_kstat_field_ctime" translatable="false">ctime</string>
+    <string name="susfs_kstat_field_ctime_nsec" translatable="false">ctime_nsec</string>
+    <string name="susfs_kstat_field_blocks" translatable="false">blocks</string>
+    <string name="susfs_kstat_field_blksize" translatable="false">blksize</string>
+    <string name="project_url" translatable="false">https://github.com/Baka-SU/BakaSU</string>
+    <string name="app_version" translatable="false">%1$s (%2$d)</string>
+    <string name="palette_tonal_spot" translatable="false">Tonal Spot</string>
+    <string name="palette_neutral" translatable="false">Neutral</string>
+    <string name="palette_vibrant" translatable="false">Vibrant</string>
+    <string name="palette_expressive" translatable="false">Expressive</string>
+    <string name="palette_rainbow" translatable="false">Rainbow</string>
+    <string name="palette_fruit_salad" translatable="false">Fruit Salad</string>
+    <string name="palette_monochrome" translatable="false">Monochrome</string>
+    <string name="palette_fidelity" translatable="false">Fidelity</string>
+    <string name="palette_content" translatable="false">Content</string>
+    <string name="palette_cmf" translatable="false">CMF</string>
+    <string name="color_spec" translatable="false">Spec %1$s</string>
+    <string name="telegram_group_url" translatable="false">https://t.me/BakaSU_Grp</string>
+    <string name="magica_name" translatable="false">Magica</string>
+    <string name="settings_adb_root" translatable="false">ADB Root</string>
+    <string name="profile" translatable="false">App Profile</string>
+    <string name="predictive_back_animation_miuix" translatable="false">Miuix</string>
 </resources>

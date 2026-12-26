@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="learn_more">Saznajte više</string>
+    <string name="home_not_installed">Nije instalirano</string>
+    <string name="home">Početna</string>
+    <string name="home_click_to_install">Kliknite za instalaciju</string>
+    <string name="home_unsupported">Nije podržano</string>
+    <string name="home_working">Radi</string>
+    <string name="home_susfs_version">Verzija SuSFS-a</string>
+    <string name="home_kernel">Verzija kernela</string>
+    <string name="home_unsupported_reason">Na vašem kernelu nije otkriven KernelSU upravljački program. Jeste li koristili pogrešan kernel?</string>
+    <string name="selinux_status_disabled">Onemogućeno</string>
+    <string name="selinux_status_enforcing">Prisilno</string>
+    <string name="selinux_status_permissive">Permisivno</string>
+    <string name="home_seccomp_status">Seccomp status</string>
+    <string name="seccomp_status_not_supported">Nije podržano</string>
+    <string name="seccomp_status_disabled">Onemogućeno</string>
+    <string name="home_manager_version">Verzija managera</string>
+    <string name="seccomp_status_filter">Filtar</string>
+    <string name="seccomp_status_unknown">Nepoznato</string>
+    <string name="unknown">Nepoznato</string>
+    <string name="seccomp_status_strict">Strogo</string>
+    <string name="home_selinux_status">SELinux status</string>
+    <string name="sulog_log_files">Datoteke dnevnika</string>
+    <string name="superuser">Superkorisnik</string>
+    <string name="sulog_disabled_title">SU dnevnik nije omogućen</string>
+    <string name="sulog_failed_to_load">Učitavanje SU dnevnika nije uspjelo</string>
+    <string name="sulog_unsupported_title">SU dnevnik nije podržan</string>
+    <string name="sulog_clean_title">Očisti dnevnik</string>
+    <string name="sulog_enable_action">Omogući</string>
+    <string name="sulog_filter_root_execve">Root execve</string>
+    <string name="sulog_filter_sucompat">Klasični SU</string>
+    <string name="sulog_filter_daemon_restart">Ponovno pokretanje daemona</string>
+    <string name="sulog_filter_title">Filtriraj prema vrsti</string>
+    <string name="sulog_drop_count">%s izgubljeno</string>
+    <string name="sulog_event_dropped">Događaj odbačen</string>
+    <string name="sulog_entry_unknown_event">Nepoznat događaj</string>
+    <string name="module_empty">Nema instaliranih modula</string>
+    <string name="module">Moduli</string>
+    <string name="module_repo">Repozitorij modula</string>
+    <string name="module_sort_action_first">Sortiraj (radnja prva)</string>
+    <string name="module_failed_to_disable">Onemogućavanje modula nije uspjelo: %s</string>
+    <string name="module_sort_star_first">Sortiraj (zvjezdice prve)</string>
+    <string name="module_sort_enabled_first">Sortiraj (omogućeni prvi)</string>
+    <string name="install">Instaliraj</string>
+    <string name="uninstall">Deinstaliraj</string>
+    <string name="reboot">Ponovno pokretanje</string>
+    <string name="reboot_userspace">Ponovno pokretanje korisničkog prostora</string>
+    <string name="reboot_recovery">Ponovno pokretanje u Recovery</string>
+    <string name="reboot_bootloader">Ponovno pokretanje u Bootloader</string>
+    <string name="reboot_soft">Meko ponovno pokretanje</string>
+    <string name="reboot_edl">Ponovno pokretanje u EDL</string>
+    <string name="about">O aplikaciji</string>
+    <string name="about_app_icon"><![CDATA[Sve ikone zadržavaju SVA PRAVA i autorska prava pripadaju %1$s]]></string>
+    <string name="reboot_download">Ponovno pokretanje u Download način</string>
+    <string name="join_telegram_group">Pridružite se zajednici</string>
+    <string name="join_telegram_group_detail">Pridružite se našem Telegram kanalu</string>
+    <string name="open_source_license">Licenca otvorenog koda</string>
+    <string name="get_source_code">Provjerite izvorni kod</string>
+    <string name="no_license_text">Nema dostupnog teksta licence.</string>
+    <string name="sulog_filter_ioctl_grant_root">Dodijeli root</string>
+    <string name="sulog_daemon_restart_count">ponovno pokretanje #%s</string>
+    <string name="magica_name" translatable="false">Magica</string>
+    <string name="settings_adb_root" translatable="false">ADB Root</string>
+    <string name="profile" translatable="false">App Profile</string>
+    <string name="predictive_back_animation_miuix" translatable="false">Miuix</string>
+    <string name="susfs_standard_uname" translatable="false">Uname</string>
+    <string name="susfs_standard_cmdline_or_bootconfig" translatable="false">Cmdline / Bootconfig</string>
+    <string name="dynamic_manager_source_toolkit" translatable="false">KernelSU Toolkit</string>
+    <string name="repo_api_kernel_su" translatable="false">KernelSU Modules API</string>
+    <string name="susfs_kstat_field_ino" translatable="false">ino</string>
+    <string name="susfs_kstat_field_dev" translatable="false">dev</string>
+    <string name="susfs_kstat_field_nlink" translatable="false">nlink</string>
+    <string name="susfs_kstat_field_size" translatable="false">size</string>
+    <string name="susfs_kstat_field_atime" translatable="false">atime</string>
+    <string name="susfs_kstat_field_atime_nsec" translatable="false">atime_nsec</string>
+    <string name="susfs_kstat_field_mtime" translatable="false">mtime</string>
+    <string name="susfs_kstat_field_mtime_nsec" translatable="false">mtime_nsec</string>
+    <string name="susfs_kstat_field_ctime" translatable="false">ctime</string>
+    <string name="susfs_kstat_field_ctime_nsec" translatable="false">ctime_nsec</string>
+    <string name="susfs_kstat_field_blocks" translatable="false">blocks</string>
+    <string name="susfs_kstat_field_blksize" translatable="false">blksize</string>
+    <string name="project_url" translatable="false">https://github.com/Baka-SU/BakaSU</string>
+    <string name="app_version" translatable="false">%1$s (%2$d)</string>
+    <string name="palette_tonal_spot" translatable="false">Tonal Spot</string>
+    <string name="palette_neutral" translatable="false">Neutral</string>
+    <string name="palette_vibrant" translatable="false">Vibrant</string>
+    <string name="palette_expressive" translatable="false">Expressive</string>
+    <string name="palette_rainbow" translatable="false">Rainbow</string>
+    <string name="palette_fruit_salad" translatable="false">Fruit Salad</string>
+    <string name="palette_monochrome" translatable="false">Monochrome</string>
+    <string name="palette_fidelity" translatable="false">Fidelity</string>
+    <string name="palette_content" translatable="false">Content</string>
+    <string name="palette_cmf" translatable="false">CMF</string>
+    <string name="color_spec" translatable="false">Spec %1$s</string>
+    <string name="telegram_group_url" translatable="false">https://t.me/BakaSU_Grp</string>
+</resources>

@@ -8,7 +8,7 @@
     <string name="settings_sucompat">Preusmeri su binarni fajl</string>
     <string name="settings_sucompat_summary">Preusmeri /system/bin/su na ksud za aplikacije sa dozvolom Superkorisnika u Profilu aplikacije; efektivno samo za nove procese.</string>
     <string name="settings_kernel_umount">Kernel umount</string>
-    <string name="settings_kernel_umount_summary">Ponašanje umount-a na nivou kernela kontrolisano od strane KernelSU-a</string>
+    <string name="settings_kernel_umount_summary">Odmontiraj module iz kernela u profilu aplikacije</string>
     <string name="learn_more">Сазнај Више</string>
     <string name="home_unsupported">Неподржано</string>
     <string name="home_susfs_version">SuSFS Верзија</string>
@@ -63,7 +63,7 @@
     <string name="reboot_download">Restartuj u režim preuzimanja</string>
     <string name="reboot_edl">Restartuj u EDL</string>
     <string name="about">O</string>
-    <string name="about_app_icon"><![CDATA[Sva Prava na Ikone su Zaštićena Zadržana i autorska prava prava posudeju %1$s]]></string>
+    <string name="about_app_icon"><![CDATA[Sva prava na ikonama su zadržana i autorska prava pripadaju %1$s]]></string>
     <string name="get_source_code">Proveri izvorni kod</string>
     <string name="get_source_code_detail">Proveri izvorni kod na GitHub</string>
     <string name="join_telegram_group">Pridruži se zajednici</string>
@@ -90,7 +90,41 @@
     <string name="settings_auto_jailbreak">Automatski jailbreak</string>
     <string name="settings_auto_jailbreak_summary">Automatski koristi %1$s za podizanje nivoa privilegija kada se pri pokretanju sistema otkrije SELinux u režimu Permissive. Zahteva da ovoj aplikaciji odobrite dozvolu za automatsko pokretanje.</string>
     <string name="settings_soft_reboot">Meko restartovanje umesto ponovnog pokretanja</string>
-    <string name="settings_soft_reboot_summary">Koristi meko restartovanje umesto potpunog ponovnog pokretanja sistema prilikom instaliranja, ažuriranja, ili uključivanja i isključivanja modula</string>
-    <string name="settings_adb_root_summary">Pokreni ADB demon sa root privilegijama</string>
+    <string name="settings_soft_reboot_summary">Koristi meko restartovanje umesto potpunog ponovnog pokretanja sistema prilikom instaliranja, ažuriranja, ili uključivanja i isključivanja modula.</string>
+    <string name="settings_adb_root_summary">Pokreni adbd daemon sa root privilegijama</string>
     <string name="settings_selinux_hide">Sakrij izmenu SELinux-a</string>
+    <string name="magica_name" translatable="false">Magica</string>
+    <string name="settings_adb_root" translatable="false">ADB Root</string>
+    <string name="profile" translatable="false">App Profile</string>
+    <string name="predictive_back_animation_miuix" translatable="false">Miuix</string>
+    <string name="dynamic_manager_source_toolkit" translatable="false">KernelSU Toolkit</string>
+    <string name="repo_api_kernel_su" translatable="false">KernelSU Modules API</string>
+    <string name="susfs_kstat_field_ino" translatable="false">ino</string>
+    <string name="susfs_kstat_field_dev" translatable="false">dev</string>
+    <string name="susfs_kstat_field_nlink" translatable="false">nlink</string>
+    <string name="susfs_kstat_field_size" translatable="false">size</string>
+    <string name="susfs_kstat_field_atime" translatable="false">atime</string>
+    <string name="susfs_kstat_field_atime_nsec" translatable="false">atime_nsec</string>
+    <string name="susfs_kstat_field_mtime" translatable="false">mtime</string>
+    <string name="susfs_kstat_field_mtime_nsec" translatable="false">mtime_nsec</string>
+    <string name="susfs_kstat_field_ctime" translatable="false">ctime</string>
+    <string name="susfs_kstat_field_ctime_nsec" translatable="false">ctime_nsec</string>
+    <string name="susfs_kstat_field_blocks" translatable="false">blocks</string>
+    <string name="susfs_kstat_field_blksize" translatable="false">blksize</string>
+    <string name="project_url" translatable="false">https://github.com/Baka-SU/BakaSU</string>
+    <string name="app_version" translatable="false">%1$s (%2$d)</string>
+    <string name="palette_tonal_spot" translatable="false">Tonal Spot</string>
+    <string name="palette_neutral" translatable="false">Neutral</string>
+    <string name="palette_vibrant" translatable="false">Vibrant</string>
+    <string name="palette_expressive" translatable="false">Expressive</string>
+    <string name="palette_rainbow" translatable="false">Rainbow</string>
+    <string name="palette_fruit_salad" translatable="false">Fruit Salad</string>
+    <string name="palette_monochrome" translatable="false">Monochrome</string>
+    <string name="palette_fidelity" translatable="false">Fidelity</string>
+    <string name="palette_content" translatable="false">Content</string>
+    <string name="palette_cmf" translatable="false">CMF</string>
+    <string name="color_spec" translatable="false">Spec %1$s</string>
+    <string name="telegram_group_url" translatable="false">https://t.me/BakaSU_Grp</string>
+    <string name="susfs_standard_uname" translatable="false">Uname</string>
+    <string name="susfs_standard_cmdline_or_bootconfig" translatable="false">Cmdline / Bootconfig</string>
 </resources>

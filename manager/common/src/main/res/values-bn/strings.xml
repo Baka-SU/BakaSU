@@ -5,7 +5,7 @@
     <string name="home_click_to_install">ইনস্টল করার জন্য ক্লিক করুন</string>
     <string name="home_working">ওয়ার্কিং</string>
     <string name="home_unsupported">অসমর্থিত</string>
-    <string name="home_unsupported_reason">KernelSU শুধুমাত্র GKI কার্নেল সমর্থন করে</string>
+    <string name="home_unsupported_reason">আপনার কার্নেলে কোনো KernelSU ড্রাইভার পাওয়া যায়নি, ভুল কার্নেল?</string>
     <string name="home_kernel">কার্নেল সংস্করণ</string>
     <string name="home_manager_version">ম্যানেজার সংস্করণ</string>
     <string name="home_selinux_status">SELinux-এর অবস্থা</string>
@@ -42,7 +42,7 @@
     <string name="home_learn_kernelsu_url">https://kernelsu.org/guide/what-is-kernelsu.html</string>
     <string name="home_click_to_learn_kernelsu">কিভাবে কার্নেলএসইউ ইনস্টল করতে হয় এবং মডিউল ব্যবহার করতে হয় তা শিখুন</string>
     <string name="home_support_title">সাপোর্ট টাইটেল</string>
-    <string name="home_support_content">কার্নেলএসইউ বিনামূল্যে এবং ওপেন সোর্স, এবং সবসময় থাকবে। আপনি সবসময় একটি অনুদান দিয়ে আপনার কৃতজ্ঞতা প্রদর্শন করতে পারেন.</string>
+    <string name="home_support_content">কার্নেলএসইউ বিনামূল্যে এবং ওপেন সোর্স, এবং সবসময় থাকবে। আপনি সবসময় একটি অনুদান দিয়ে আপনার কৃতজ্ঞতা প্রদর্শন করতে পারেন</string>
     <string name="profile_groups">গ্রুপস</string>
     <string name="profile_capabilities">যোগ্যতা</string>
     <string name="profile_selinux_context">এসই লিনাক্স কনটেক্সট</string>
@@ -54,8 +54,76 @@
     <string name="settings_sucompat">su বাইনারি রি-রুট করুন</string>
     <string name="settings_sucompat_summary">অ্যাপ প্রোফাইলে সুপার ইউজার অনুমতি প্রাপ্ত অ্যাপগুলির জন্য /system/bin/su কে ksud এ রিডাইরেক্ট করুন; শুধুমাত্র নতুন প্রসেসের জন্য কার্যকর।</string>
     <string name="settings_kernel_umount">কার্নেল আনমাউন্ট</string>
-    <string name="settings_kernel_umount_summary">KernelSU দ্বারা নিয়ন্ত্রিত কার্নেল-লেভেল আনমাউন্ট আচরণ</string>
+    <string name="settings_kernel_umount_summary">অ্যাপ প্রোফাইলে কার্নেল থেকে মডিউল আনমাউন্ট করুন</string>
     <string name="learn_more">বিস্তারিত জানুন</string>
     <string name="home_susfs_version">SuSFS সংস্করণ</string>
     <string name="home_seccomp_status">Seccomp-এর অবস্থা</string>
+    <string name="seccomp_status_not_supported">সমর্থিত নয়</string>
+    <string name="seccomp_status_disabled">ডিজেবল</string>
+    <string name="seccomp_status_unknown">অজানা</string>
+    <string name="sulog">SU লগ</string>
+    <string name="sulog_log_files">লগ ফাইল</string>
+    <string name="sulog_failed_to_load">SU লগ লোড করতে ব্যর্থ</string>
+    <string name="sulog_disabled_title">SU লগ সক্রিয় নেই</string>
+    <string name="sulog_unsupported_title">SU লগ সমর্থিত নয়</string>
+    <string name="seccomp_status_filter">ফিল্টার</string>
+    <string name="sulog_enable_action">সক্রিয় করুন</string>
+    <string name="sulog_filter_title">ধরন অনুযায়ী ফিল্টার</string>
+    <string name="sulog_filter_root_execve">রুট execve</string>
+    <string name="sulog_filter_sucompat">ক্লাসিক SU</string>
+    <string name="sulog_filter_ioctl_grant_root">রুট অনুমতি দিন</string>
+    <string name="sulog_clean_title">লগ পরিষ্কার করুন</string>
+    <string name="sulog_event_dropped">ইভেন্ট ড্রপড</string>
+    <string name="sulog_filter_daemon_restart">ডেমন রিস্টার্ট</string>
+    <string name="sulog_entry_unknown_event">অজানা ইভেন্ট</string>
+    <string name="sulog_daemon_restart_count">রিস্টার্ট #%s</string>
+    <string name="module_repo">মডিউল রেপো</string>
+    <string name="sulog_drop_count">%s হারিয়েছে</string>
+    <string name="module_sort_star_first">সাজান (স্টার আগে)</string>
+    <string name="module_sort_enabled_first">সাজান (সক্রিয় আগে)</string>
+    <string name="reboot_soft">সফট রিস্টার্ট</string>
+    <string name="about_app_icon"><![CDATA[আইকনগুলোর সর্বস্বত্ব সংরক্ষিত এবং কপিরাইট %1$s-এর অধীনে]]></string>
+    <string name="sulog_search_placeholder">লগ অনুসন্ধান</string>
+    <string name="get_source_code">সোর্স কোড দেখুন</string>
+    <string name="join_telegram_group_detail">আমাদের টেলিগ্রাম চ্যানেলে যোগ দিন</string>
+    <string name="join_telegram_group">কমিউনিটিতে যোগ দিন</string>
+    <string name="open_source_license_settings_description">তৃতীয় পক্ষের ওপেন-সোর্স লাইব্রেরি এবং তাদের লাইসেন্স দেখুন</string>
+    <string name="module_sort_action_first">সাজান (অ্যাকশন আগে)</string>
+    <string name="get_source_code_detail">GitHub-এ সোর্স কোড দেখুন</string>
+    <string name="visit_home_page">হোম পেজে যান</string>
+    <string name="open_source_license">ওপেন সোর্স লাইসেন্স</string>
+    <string name="magica_name" translatable="false">Magica</string>
+    <string name="settings_adb_root" translatable="false">ADB Root</string>
+    <string name="profile" translatable="false">App Profile</string>
+    <string name="predictive_back_animation_miuix" translatable="false">Miuix</string>
+    <string name="susfs_standard_cmdline_or_bootconfig" translatable="false">Cmdline / Bootconfig</string>
+    <string name="dynamic_manager_source_toolkit" translatable="false">KernelSU Toolkit</string>
+    <string name="susfs_kstat_field_ino" translatable="false">ino</string>
+    <string name="susfs_kstat_field_dev" translatable="false">dev</string>
+    <string name="susfs_kstat_field_nlink" translatable="false">nlink</string>
+    <string name="susfs_kstat_field_size" translatable="false">size</string>
+    <string name="susfs_kstat_field_atime" translatable="false">atime</string>
+    <string name="susfs_kstat_field_atime_nsec" translatable="false">atime_nsec</string>
+    <string name="susfs_kstat_field_mtime" translatable="false">mtime</string>
+    <string name="susfs_kstat_field_mtime_nsec" translatable="false">mtime_nsec</string>
+    <string name="susfs_kstat_field_ctime" translatable="false">ctime</string>
+    <string name="susfs_kstat_field_ctime_nsec" translatable="false">ctime_nsec</string>
+    <string name="susfs_kstat_field_blocks" translatable="false">blocks</string>
+    <string name="susfs_kstat_field_blksize" translatable="false">blksize</string>
+    <string name="project_url" translatable="false">https://github.com/Baka-SU/BakaSU</string>
+    <string name="app_version" translatable="false">%1$s (%2$d)</string>
+    <string name="palette_tonal_spot" translatable="false">Tonal Spot</string>
+    <string name="palette_neutral" translatable="false">Neutral</string>
+    <string name="palette_vibrant" translatable="false">Vibrant</string>
+    <string name="palette_expressive" translatable="false">Expressive</string>
+    <string name="palette_rainbow" translatable="false">Rainbow</string>
+    <string name="palette_fruit_salad" translatable="false">Fruit Salad</string>
+    <string name="palette_monochrome" translatable="false">Monochrome</string>
+    <string name="palette_fidelity" translatable="false">Fidelity</string>
+    <string name="palette_content" translatable="false">Content</string>
+    <string name="palette_cmf" translatable="false">CMF</string>
+    <string name="color_spec" translatable="false">Spec %1$s</string>
+    <string name="telegram_group_url" translatable="false">https://t.me/BakaSU_Grp</string>
+    <string name="repo_api_kernel_su" translatable="false">KernelSU Modules API</string>
+    <string name="susfs_standard_uname" translatable="false">Uname</string>
 </resources>

@@ -70,7 +70,7 @@
     <string name="sulog_clean_title">پاکسازی گزارش</string>
     <string name="sulog_filter_root_execve">اجرای ریشه</string>
     <string name="sulog_filter_sucompat">SU قدیمی</string>
-    <string name="script_param_too_long">حداکثر %d کاراکتر</string>
+    <string name="script_param_too_long">محدودیت %d کاراکتر است</string>
     <string name="flashing">فلش کردن</string>
     <string name="repo_module_author_value">نویسنده: %1$s</string>
     <string name="script_param_invalid">مقدار نامعتبر</string>
@@ -80,7 +80,7 @@
     <string name="home_status_info">اطلاعات وضعیت</string>
     <string name="superuser_root_access_required">دسترسی روت برای بارگذاری برنامه‌ها مورد نیاز است.</string>
     <string name="home_pr_build_warning">این یک ساخت اشکال‌زدایی PR است. در محیط عملیاتی از آن استفاده نکنید!</string>
-    <string name="module_sort_star_first">مرتب کردن(اول استارزها)</string>
+    <string name="module_sort_star_first">مرتب کردن(اول ستاره‌ها)</string>
     <string name="sort_usage_freq">میزان استفاده</string>
     <string name="download_cancel">لغو کردن</string>
     <string name="settings_check_module_update">بررسی بروزرسانی‌های ماژول</string>
@@ -458,4 +458,389 @@
     <string name="animation_speed_one_and_quarter">1.25x</string>
     <string name="animation_speed_one_and_half">1.5x</string>
     <string name="animation_speed_double">2x</string>
+    <string name="settings_group_kernel_features">ویژگی‌های کرنل</string>
+    <string name="settings_group_configuration">پیکربندی</string>
+    <string name="settings_group_manager">مدیریت‌کننده</string>
+    <string name="settings_group_network">شبکه</string>
+    <string name="animation_speed">سرعت انیمیشن</string>
+    <string name="animation_speed_off">خاموش</string>
+    <string name="animation_speed_half">0.5x</string>
+    <string name="animation_speed_three_quarters">0.75x</string>
+    <string name="animation_speed_custom">%1$.2fx</string>
+    <string name="proxy_invalid_username">دو نقطه و کاراکترهای کنترلی را از نام کاربری حذف کنید.</string>
+    <string name="proxy_save_failed">نمی‌توان تنظیمات پروکسی را ذخیره کرد. تنظیمات قبلی شما هنوز در حال استفاده است.</string>
+    <string name="proxy_invalid_host">یک نام میزبان یا آدرس IP معتبر بدون پروتکل یا درگاه وارد کنید.</string>
+    <string name="proxy_invalid_port">یک درگاه از 1 تا 65535 وارد کنید.</string>
+    <string name="proxy_summary">پروکسی را برای درخواست‌های HTTP درون برنامه پیکربندی کنید.</string>
+    <string name="install_inactive_slot">نصب در اسلات غیرفعال (پس از OTA)</string>
+    <string name="install_inactive_slot_warning">دستگاه شما پس از راه‌اندازی مجدد **به اجبار** در اسلات غیرفعال فعلی بوت خواهد شد!\nفقط پس از اتمام OTA از این گزینه استفاده کنید.\nادامه می‌دهید؟</string>
+    <string name="settings_restore_stock_image_message">تصویر کارخانه‌ای استوک را بازگردانید (در صورت وجود پشتیبان)، که معمولاً قبل از OTA استفاده می‌شود؛ اگر نیاز به لغو نصب KernelSU دارید، لطفاً از «لغو نصب دائمی» استفاده کنید</string>
+    <string name="settings_group_miscellaneous">متفرقه</string>
+    <string name="settings_pager_gesture_mode">حالت ژست صفحه‌گردانی</string>
+    <string name="settings_pager_gesture_cross_axis">محور متقاطع</string>
+    <string name="app_dpi_summary">تنظیم تراکم نمایش صفحه فقط برای برنامه فعلی</string>
+    <string name="dpi_preview">%1$s: %2$d</string>
+    <string name="proxy_credential_too_long">حداکثر 255 بایت UTF-8 استفاده کنید.</string>
+    <string name="proxy_invalid_password">کاراکترهای کنترلی را از رمز عبور حذف کنید.</string>
+    <string name="language_system_default">پیروی از سامانه</string>
+    <string name="settings_background_dim">تنظیم تیرگی پس‌زمینه</string>
+    <string name="installing_module">درحال نصب ماژول %1$d/%2$d</string>
+    <string name="error_code">کد خطا</string>
+    <string name="settings_language">زبان برنامه</string>
+    <string name="module_update_json">JSON بروزرسانی</string>
+    <string name="module_update_json_copied">نشانی JSON بروزرسانی در کلیپ‌بورد کپی شد</string>
+    <string name="show_more_module_info">نمایش اطلاعات بیشتر ماژول</string>
+    <string name="show_more_module_info_summary">نمایش اطلاعات اضافی ماژول مانند نشانی‌های JSON بروزرسانی</string>
+    <string name="persistent">پایدار</string>
+    <string name="kstat_config_description_add_statically">- add_sus_kstat_statically: اطلاعات stat ثابت برای پرونده‌ها/پوشه‌ها</string>
+    <string name="kstat_config_description_add">- add_sus_kstat: افزودن مسیر پیش از bind mount و ذخیره اطلاعات stat اصلی</string>
+    <string name="kstat_config_description_update">- update_sus_kstat: بروزرسانی ino هدف، با حفظ بدون تغییر اندازه و بلوک‌ها</string>
+    <string name="delete">حذف</string>
+    <string name="search_apps">جست‌وجوی برنامه‌ها</string>
+    <string name="add">افزودن</string>
+    <string name="search_modules">جست‌وجوی ماژول‌ها</string>
+    <string name="dynamic_manager_title">پیکربندی مدیریت‌کننده پویا</string>
+    <string name="dynamic_manager_enabled_summary">فعال (اندازه: %s)</string>
+    <string name="sus_loop_paths_description_text">مسیرهای حلقه‌ای در هر راه‌اندازی برنامه کاربری غیرریشه یا سرویس جداشده دوباره با برچسب SUS_PATH علامت‌گذاری می‌شوند. این کار به رفع مشکلاتی کمک می‌کند که در آن وضعیت inode مسیرهای افزوده‌شده ممکن است بازنشانی شود یا inode در کرنل دوباره ایجاد شود</string>
+    <string name="sus_maps_description_title">پنهان کردن پرونده واقعی mmapشده از نقشه‌های مختلف در /proc/self/</string>
+    <string name="sus_maps_description_text">پنهان کردن مسیرهای واقعی پرونده نقشه‌برداری‌های حافظه از /proc/self/[maps|smaps|smaps_rollup|map_files|mem|pagemap]. لطفاً توجه کنید: این ویژگی از پنهان کردن نقشه‌برداری‌های حافظه ناشناس پشتیبانی نمی‌کند و همچنین نمی‌تواند قلاب‌های درون‌خطی یا قلاب‌های PLT ناشی از خود کتابخانه تزریق‌شده را پنهان کند</string>
+    <string name="sus_maps_debug_info">ابتدا PID و UID برنامه هدف را با ps -enf پیدا کنید، سپس مسیرهای مرتبط را در /proc/&lt;pid&gt;/maps بررسی کنید و شماره دستگاه‌ها را با شماره‌های /proc/1/mountinfo مقایسه کنید تا از یکسان‌بودن مطمئن شوید. عملکرد پنهان کردن نقشه تنها زمانی به‌درستی کار می‌کند که شماره دستگاه‌ها مطابقت داشته باشند</string>
+    <string name="hash_must_be_64_chars">هش باید 64 کاراکتر هگزادسیمال باشد</string>
+    <string name="no_any_umount_path">هیچ مسیر umount موجودی نیست</string>
+    <string name="umount_flags">فلگ‌های جداکردن</string>
+    <string name="umount_flags_hint">0=جداسازی معمولی، 2=MNT_DETACH</string>
+    <string name="confirm_delete">تایید حذف</string>
+    <string name="umount_path_manager">مدیریت مسیرهای Umount</string>
+    <string name="kstat_config_description_title">توضیحات پیکربندی Kstat</string>
+    <string name="umount_path_added">مسیر Umount اضافه شد</string>
+    <string name="umount_path_removed">مسیر Umount حذف شد</string>
+    <string name="operation_failed">عملیات شکست خورد</string>
+    <string name="confirm_delete_umount_path">آیا مطمئنید که می‌خواهید مسیر %s را حذف کنید؟</string>
+    <string name="storage_permission_denied">بارگیری شکست خورد: مجوز حافظه خارجی الزامی است</string>
+    <string name="changes_take_effect_immediately">همه تغییرات بلافاصله اعمال می‌شوند.</string>
+    <string name="local_network_permission_description">مجوز شبکه محلی برای بررسی بروزرسانی‌های ماژول از میزبان‌های شبکه محلی مورد نیاز است.</string>
+    <string name="susfs_tab_standard">استاندارد</string>
+    <string name="susfs_tab_sus_path">مسیر SUS</string>
+    <string name="susfs_tab_status">وضعیت</string>
+    <string name="susfs_tab_open_redirect">تغییر مسیر باز کردن</string>
+    <string name="susfs_tab_sus_map">نقشه SUS</string>
+    <string name="susfs_status_version">نسخه SUSFS</string>
+    <string name="susfs_status_variant">گونه</string>
+    <string name="susfs_status_enabled_features">ویژگی‌های فعال</string>
+    <string name="susfs_status_no_data">داده‌ای وجود ندارد</string>
+    <string name="susfs_enable_config">مدیریت‌کننده SUSFS</string>
+    <string name="susfs_enable_config_summary">فعال کردن مدیریت‌کننده داخلی SUSFS. ممکن است با ماژول‌های شخص ثالث تعارض داشته باشد.</string>
+    <string name="susfs_config_disable_warning">مدیریت‌کننده داخلی SUSFS غیرفعال است. برای استفاده از ویژگی‌های SUSFS آن را فعال کنید یا یک ماژول شخص ثالث نصب کنید.</string>
+    <string name="susfs_standard_logging">ثبت وقایع</string>
+    <string name="susfs_standard_avc_log_spoofing">جعل گزارش AVC</string>
+    <string name="susfs_standard_avc_log_spoofing_desc">جعل tcontext مربوط به \'su\' در گزارش avc. جلوگیری از شناسایی su توسط برنامه‌ها از طریق اکسپلویت قدیمی اندروید.</string>
+    <string name="susfs_standard_hide_sus_mnts">پنهان کردن سوارشده‌های SUS برای پردازش‌های غیر SU</string>
+    <string name="susfs_standard_hide_sus_mnts_desc">سوارشده‌های sus را برای پردازش‌های غیر su پنهان می‌کند. این کار تنظیمات umount مدیریت‌کننده را دور می‌زند. رفتار پیش‌فرض پنهان کردن فقط برای برنامه‌های موجود در لیست umount است.</string>
+    <string name="susfs_standard_uname">Uname</string>
+    <string name="susfs_standard_uname_version">نسخه</string>
+    <string name="susfs_standard_logging_desc">گزارش کرنل SUSFS را فعال می‌کند. پیش از گزارش اشکالات مربوط به SUSFS آن را فعال کنید.</string>
+    <string name="susfs_standard_uname_tab_manual">دستی</string>
+    <string name="susfs_standard_uname_tab_slot_info">اطلاعات اسلات</string>
+    <string name="susfs_standard_uname_slot_info_load_failed">بارگذاری اطلاعات اسلات بوت شکست خورد</string>
+    <string name="susfs_tab_sus_kstat">SUS Kstat</string>
+    <string name="susfs_standard_uname_slot_info_empty">هیچ اطلاعات اسلات بوت یافت نشد</string>
+    <string name="susfs_standard_cmdline_path">مسیر پرونده جعلی cmdline/bootconfig</string>
+    <string name="susfs_standard_current_value">فعلی: %1$s</string>
+    <string name="susfs_standard_uname_release">انتشار</string>
+    <string name="susfs_standard_not_set">تنظیم نشده</string>
+    <string name="susfs_entry_no_entries">هیچ ورودی وجود ندارد</string>
+    <string name="susfs_entry_no_entries_hint">برای افزودن یکی روی «افزودن ورودی» کلیک کنید</string>
+    <string name="susfs_entry_cancel">لغو</string>
+    <string name="susfs_standard_cmdline_or_bootconfig">Cmdline / Bootconfig</string>
+    <string name="susfs_entry_select_subtype">زیرنوع ورودی را انتخاب کنید</string>
+    <string name="susfs_entry_path_label">مسیر</string>
+    <string name="susfs_entry_import_success">تعداد %1$d درون‌ریزی شد، %2$d ناموفق</string>
+    <string name="susfs_entry_import_hint">هر خط یک ورودی. کامنت‌ها پشتیبانی می‌شوند.</string>
+    <string name="susfs_entry_import_file_failed">خواندن پرونده شکست خورد</string>
+    <string name="susfs_entry_import_file_not_text">پرونده متن UTF-8 معتبری نیست</string>
+    <string name="susfs_entry_import_from_file">درون‌ریزی از پرونده</string>
+    <string name="susfs_path_subtype_loop">مسیر SUS حلقه‌ای</string>
+    <string name="susfs_path_is_loop">حلقه</string>
+    <string name="susfs_path_is_not_loop">معمولی</string>
+    <string name="susfs_path_subtype_path">مسیر SUS معمولی</string>
+    <string name="susfs_kstat_subtype_normal">معمولی</string>
+    <string name="susfs_kstat_subtype_statically">ایستا</string>
+    <string name="susfs_kstat_spoof_type">نوع جعل</string>
+    <string name="susfs_kstat_statically_fields">رشته‌های ثابت (اختیاری، به‌طور پیش‌فرض خالی بگذارید)</string>
+    <string name="susfs_redirect_target_path">مسیر</string>
+    <string name="susfs_kstat_subtype_full_clone">کلون کامل</string>
+    <string name="susfs_redirect_description">تغییر مسیر باز کردن مسیر هدف به مسیری تعیین‌شده توسط کاربر برای پردازش‌های مطابق با طرح UID انتخاب‌شده.</string>
+    <string name="susfs_redirect_uid_schemes_description">طرح‌های UID:\n0: پردازش‌های غیربرنامه‌ای (UID &lt; 10000)\n1: پردازش‌های ریشه با UID 0 بیرون از دامنه SU\n2: همه پردازش‌های غیر SU (با احتیاط استفاده کنید)\n3: پردازش‌های برنامه‌ای unmountشده با UID ≥ 10000 (با احتیاط استفاده کنید)\n4: همه پردازش‌های unmountشده، شامل بیشتر پردازش‌های ایجادشده توسط init (با احتیاط استفاده کنید)</string>
+    <string name="susfs_redirect_important_notes">نکات مهم:\n• هر دو مسیر هدف و مسیر تغییر‌مسیریافته باید پیش از افزودن ورودی وجود داشته باشند.\n• باید مجوزهای SELinux را برای هر دو مسیر پیکربندی کنید.\n• تغییر مسیر فقط بر پردازش‌های مطابق با طرح UID انتخاب‌شده تاثیر می‌گذارد.</string>
+    <string name="susfs_redirect_uid_scheme">طرح UID</string>
+    <string name="susfs_uid_scheme_non_app">غیربرنامه</string>
+    <string name="susfs_uid_scheme_root_except_su">ریشه به‌جز SU</string>
+    <string name="susfs_redirect_entry_description">%1$s · %2$s</string>
+    <string name="susfs_entry_manual_add">افزودن ورودی</string>
+    <string name="susfs_uid_scheme_unmounted">سوار نشد</string>
+    <string name="susfs_map_subtype">نقشه SUS</string>
+    <string name="susfs_save">ذخیره</string>
+    <string name="susfs_uid_scheme_unmounted_app">برنامه سوار نشده</string>
+    <string name="susfs_operation_success">عملیات موفق بود</string>
+    <string name="susfs_operation_failed">عملیات شکست خورد</string>
+    <plurals name="module_failed_count">
+        <item quantity="one">نصب %d ماژول شکست خورد</item>
+        <item quantity="other">نصب %d ماژول‌ها شکست خورد</item>
+    </plurals>
+    <plurals name="group_contains_apps">
+        <item quantity="one">شامل %d برنامه</item>
+        <item quantity="other">شامل %d برنامه</item>
+    </plurals>
+    <string name="susfs_uid_scheme_non_su">غیر SU</string>
+    <string name="susfs_value_default">پیش‌فرض</string>
+    <string name="susfs_backup_export">برون‌ریزی پیکربندی</string>
+    <string name="susfs_backup_import">درون‌ریزی پیکربندی</string>
+    <string name="susfs_backup_export_success">پیکربندی با موفقیت برون‌ریزی شد</string>
+    <string name="susfs_backup_import_success">پیکربندی با موفقیت درون‌ریزی شد</string>
+    <string name="susfs_backup_export_failed">برون‌ریزی پیکربندی شکست خورد</string>
+    <string name="susfs_backup_import_failed">درون‌ریزی پیکربندی شکست خورد</string>
+    <string name="susfs_backup_import_confirm_title">تایید درون‌ریزی</string>
+    <string name="susfs_backup_import_confirm_message">این کار پیکربندی فعلی SuSFS را بازنویسی می‌کند. ادامه می‌دهید؟</string>
+    <string name="susfs_backup_import_label">درون‌ریزی</string>
+    <string name="susfs_backup_restore_default">بازگردانی پیش‌فرض</string>
+    <string name="susfs_backup_restore_default_desc">حذف پیکربندی فعلی SuSFS.</string>
+    <string name="dynamic_manager_settings_summary">مدیریت امضای مدیریت‌کننده پویا</string>
+    <string name="dynamic_manager_current_status">پیکربندی فعلی</string>
+    <string name="dynamic_manager_manual_config">پیکربندی دستی امضا</string>
+    <string name="dynamic_manager_manual_config_summary">تنظیم اندازه و هش امضای سفارشی</string>
+    <string name="dynamic_manager_clear_config">پاکسازی مدیریت‌کننده پویا</string>
+    <string name="dynamic_manager_clear_config_summary">غیرفعال کردن پیکربندی مدیریت‌کننده پویا</string>
+    <string name="dynamic_manager_fixed_manager_summary">%1$s\nمدیریت‌شده توسط %2$s</string>
+    <string name="dynamic_manager_source_debug">اشکال‌زدایی</string>
+    <string name="dynamic_manager_source_toolkit" translatable="false">KernelSU Toolkit</string>
+    <string name="dynamic_manager_source_kernel">کرنل</string>
+    <string name="dynamic_manager_grant_confirm_title">تایید مجوز؟</string>
+    <string name="dynamic_manager_grant_confirm_message">برنامه انتخاب‌شده به مدیریت‌کننده پویا تبدیل می‌شود. اگر از قبل مدیریت‌کننده پویایی پیکربندی شده باشد، بلافاصله نامعتبر می‌شود.\n\nاین کار بالاترین سطح مجوز را برای این دستگاه اعطا می‌کند. اگر نمی‌دانید این به چه معناست، لغو کنید.</string>
+    <string name="dynamic_manager_clear_confirm_title">پاکسازی مدیریت‌کننده پویا</string>
+    <string name="dynamic_manager_clear_confirm_message">آیا مطمئنید که می‌خواهید پیکربندی مدیریت‌کننده پویا را پاک کنید؟</string>
+    <string name="home_version_info">اطلاعات نسخه</string>
+    <string name="home_short_info">کاربر ممتاز: %1$d، ماژول‌ها: %2$d</string>
+    <string name="home_kernel_version">نسخه درایور کرنل</string>
+    <string name="search_no_any_match">هیچ محتوایی مطابقت نداشت</string>
+    <string name="beta_version_available">نسخه بتای جدید %1$d دردسترس است، برای ارتقا کلیک کنید</string>
+    <string name="beta_update_check_failed">بررسی بروزرسانی بتا شکست خورد. برای تازه‌سازی پایین بکشید و دوباره تلاش کنید.</string>
+    <string name="manager_update_stable">بروزرسانی پایدار</string>
+    <string name="manager_update_beta">بروزرسانی بتا</string>
+    <string name="manager_update_details">نسخه: %1$s (%2$d)\nمعماری: %3$s</string>
+    <string name="settings_check_beta_update">بررسی بروزرسانی‌های بتا</string>
+    <string name="settings_check_beta_update_summary">بررسی خودکار ساخت‌های بتا از شاخه اصلی</string>
+    <string name="enable_floating_bottom_bar">نوار پایینی شناور</string>
+    <string name="enable_floating_bottom_bar_summary">استفاده از نوار پایینی شناور در مرکز.</string>
+    <string name="liquid_glass_bottom_bar">شیشه مایع</string>
+    <string name="liquid_glass_bottom_bar_summary">به نوار پایینی شناور افکت شیشه‌ای به سبک iOS بدهید.\nنیازمند فعال بودن تاری است.</string>
+    <string name="ak3_select_zip">یک پرونده زیپ AnyKernel3 برای فلش کردن انتخاب کنید</string>
+    <string name="install_upload_lkm_file_summary">استفاده از یک پرونده .ko سفارشی به‌جای LKM داخلی</string>
+    <string name="skip_ksud">ksud را نصب نکن</string>
+    <string name="skip_ksud_summary">لغو نصب ksud. این را فعال نکنید مگر اینکه کاملاً ضروری باشد.</string>
+    <string name="repo_add_repository">افزودن مخزن</string>
+    <string name="repo_configure">تنظیمات مخزن</string>
+    <string name="repo_api_type">سبک API</string>
+    <string name="repo_api_kernel_su" translatable="false">KernelSU Modules API</string>
+    <string name="repo_api_mmrl">MMRL API</string>
+    <string name="repo_server_url">نشانی سرور</string>
+    <string name="repo_sort">مرتب کردن</string>
+    <string name="repo_manage">مدیریت مخزن‌ها</string>
+    <string name="repo_select_repository">انتخاب مخزن</string>
+    <string name="repo_remove">حذف مخزن</string>
+    <string name="repo_remove_action">حذف</string>
+    <string name="repo_remove_message">%1$s از منابع شما حذف شود؟ ماژول‌های نصب‌شده روی دستگاه شما باقی می‌مانند.</string>
+    <string name="repo_edit_name">ویرایش نام</string>
+    <string name="repo_display_name">نام نمایشی</string>
+    <string name="repo_display_name_hint">برای استفاده از نام مخزن خالی بگذارید. نشانی بدون تغییر می‌ماند.</string>
+    <string name="repo_save_name">ذخیره</string>
+    <string name="repo_error_module_archive">این بارگیری یک ZIP ماژول معتبر نیست. انتشار دیگری را امتحان کنید.</string>
+    <string name="repo_error_url">پیوند مخزن را بررسی کرده و دوباره تلاش کنید.</string>
+    <string name="repo_error_feed">این نشانی یک مخزن ماژول معتبر برنگرداند. نشانی را بررسی کنید.</string>
+    <string name="repo_error_network">تازه‌سازی ناموفق بود</string>
+    <string name="repo_error_http">%1$s (HTTP %2$d)</string>
+    <string name="repo_error_storage">ذخیره مخزن‌ها ناموفق بود. کمی فضا آزاد کنید و دوباره تلاش کنید.</string>
+    <string name="repo_module_unavailable">از این مخزن در دسترس نیست</string>
+    <string name="repo_document_error">بارگذاری README ناموفق بود</string>
+    <string name="repo_no_readme">README در دسترس نیست</string>
+    <plurals name="repo_download_count">
+        <item quantity="one">%1$d بارگیری</item>
+        <item quantity="many">%1$d descargas</item>
+        <item quantity="other">%1$d بارگیری</item>
+    </plurals>
+    <string name="repo_download">بارگیری</string>
+    <string name="repo_download_asset">بارگیری %1$s</string>
+    <string name="repo_changelog_error">بارگذاری فهرست تغییرات ناموفق بود</string>
+    <string name="module_meta_label">META</string>
+    <string name="repo_source_empty">هیچ ماژولی در این مخزن وجود ندارد</string>
+    <string name="repo_refresh_failed">تازه‌سازی ناموفق بود</string>
+    <string name="repo_kernel_su">KernelSU رسمی</string>
+    <string name="repo_kernel_su_description">مخزن رسمی ماژول‌های KernelSU</string>
+    <string name="repo_download_url_blocked">پیوند بارگیری مخزن مسدود شد.</string>
+    <string name="repo_download_verify_failed">تایید %1$s ناموفق بود. پرونده نصب نشد.</string>
+    <string name="repo_install_verify_failed">پرونده ماژول تایید نشد و نصب نشد.</string>
+    <string name="repo_update_unverifiable">این بروزرسانی مخزن قابل تایید نبود.</string>
+    <string name="repo_stars">ستاره‌های GitHub</string>
+    <string name="repo_license">مجوز</string>
+    <string name="repo_homepage">صفحه اصلی</string>
+    <string name="repo_support">پشتیبانی</string>
+    <string name="repo_source_commit">کامیت: %1$s</string>
+    <string name="repo_release_page">صفحه انتشار</string>
+    <string name="repo_immutable_release">انتشار تغییرناپذیر</string>
+    <string name="repo_sha256">SHA-256: %1$s</string>
+    <string name="repo_using_cache">نمایش داده‌های ذخیره‌شده مخزن.</string>
+    <string name="repo_health_stale">فراداده مخزن برای این ماژول ممکن است قدیمی باشد.</string>
+    <string name="repo_detail_error">جزئیات ماژول تازه‌سازی نشد.</string>
+    <string name="repo_no_releases">هیچ انتشاری در دسترس نیست.</string>
+    <string name="repo_download_progress">درحال بارگیری %1$s: %2$d%%</string>
+    <string name="repo_open_link">باز کردن %1$s</string>
+    <plurals name="repo_module_count">
+        <item quantity="one">%1$d ماژول</item>
+        <item quantity="many">%1$d módulos</item>
+        <item quantity="other">%1$d ماژول</item>
+    </plurals>
+    <string name="repo_install_latest">نصب جدیدترین</string>
+    <string name="repo_expand_changelog">گسترش فهرست تغییرات</string>
+    <string name="repo_collapse_changelog">جمع کردن فهرست تغییرات</string>
+    <string name="repo_select_install_asset">یک پرونده برای نصب انتخاب کنید</string>
+    <string name="module_repo_script_badge">اسکریپت</string>
+    <string name="script_run">اجرا</string>
+    <string name="script_run_title">اجرای اسکریپت</string>
+    <string name="script_preparing">درحال تایید و استخراج…</string>
+    <string name="script_error_title">این اسکریپت قابل اجرا نیست</string>
+    <string name="script_error_unverified">این بارگیری قابل تایید نبود. لطفاً دوباره آن را بارگیری کنید.</string>
+    <string name="script_error_verify_failed">ناهمخوانی اندازه یا SHA-256. پرونده حذف شد، لطفاً دوباره آن را بارگیری کنید.</string>
+    <string name="script_error_not_oneshot">این ZIP یک اسکریپت یک‌باره نیست (module.prop مقدار oneshot=true را اعلام نمی‌کند).</string>
+    <string name="script_error_id_mismatch">شناسه موجود در module.prop با این ورودی دفترچه ثبت مطابقت ندارد.</string>
+    <string name="script_error_missing_prop">module.prop وجود ندارد.</string>
+    <string name="script_error_missing_action">action.sh وجود ندارد.</string>
+    <string name="script_error_unsafe">این ZIP شامل ورودی‌های ناامن است (مسیرهای مطلق، «..»، پیوندهای نمادین یا پرونده‌های ویژه).</string>
+    <string name="script_error_too_large">این ZIP برای استخراج بیش از حد بزرگ است (محدودیت: 64 MiB).</string>
+    <string name="script_error_corrupt">این ZIP آسیب‌دیده است یا از قالبی پشتیبانی‌نشده استفاده می‌کند.</string>
+    <string name="script_error_params">params.json نامعتبر است: %s</string>
+    <string name="script_error_generic">آماده‌سازی اسکریپت شکست خورد: %s</string>
+    <string name="script_notice">این اسکریپت یک بار با امتیازات روت اجرا می‌شود؛ چیزی نصب نمی‌شود. پیش از اجرا، کد منبع را بررسی کنید.</string>
+    <string name="script_local_notice">این ZIP یک اسکریپت یک‌باره است. می‌توانید آن را یک بار بدون نصب اجرا کنید، یا به‌هرحال به‌عنوان ماژول نصب کنید.</string>
+    <string name="script_install_anyway">به‌هرحال به‌عنوان ماژول نصب کن</string>
+    <string name="script_source">کد منبع action.sh</string>
+    <string name="script_expand_source">گسترش کد منبع</string>
+    <string name="script_collapse_source">جمع کردن کد منبع</string>
+    <string name="script_source_truncated">(کوتاه‌شده)</string>
+    <string name="script_last_run">آخرین اجرا: %1$s، کد خروج %2$d</string>
+    <string name="script_last_run_version">آخرین اجرا: %1$s (کدنسخه %2$d)، کد خروج %3$d</string>
+    <string name="script_never_run">هنوز روی این دستگاه اجرا نشده است</string>
+    <string name="script_run_confirm">«%s» اکنون با امتیازات روت اجرا شود؟</string>
+    <string name="script_result_success">اسکریپت با موفقیت کامل شد</string>
+    <string name="script_result_not_applicable">این اسکریپت برای این دستگاه قابل اعمال نیست (کد خروج 2).</string>
+    <string name="script_result_failed">اسکریپت با کد خروج %d شکست خورد.</string>
+    <string name="script_param_required">این فیلد الزامی است</string>
+    <string name="script_param_invalid_characters">شکستن خط مجاز نیست</string>
+    <string name="script_param_not_integer">یک عدد صحیح وارد کنید</string>
+    <string name="script_param_below_min">باید حداقل %d باشد</string>
+    <string name="script_param_above_max">باید حداکثر %d باشد</string>
+    <string name="repo_module_version_value">نسخه: %1$s (%2$d)</string>
+    <string name="superuser_service_start_failed">RootService راه‌اندازی نشد. برای بارگذاری برنامه‌ها دوباره تلاش کنید.</string>
+    <string name="superuser_packages_load_failed">بارگذاری برنامه‌ها از RootService شکست خورد. لطفاً دوباره تلاش کنید.</string>
+    <string name="scroll_to_top">بازگشت به بالا</string>
+    <string name="wear_webui_load_failed">بارگذاری صفحه ماژول ساعت ناموفق بود. اتصال تلفن و پرونده‌های WebUI ماژول را بررسی کنید.</string>
+    <string name="wear_link_open_failed">باز کردن پیوند ناموفق بود</string>
+    <string name="selected_slot">اسلات انتخاب‌شده: %1$s</string>
+    <string name="module_changelog_failed">دریافت فهرست تغییرات شکست خورد: %s</string>
+    <string name="home_support_url">https://patreon.com/weishu</string>
+    <string name="wear_bridge">پیوند ساعت</string>
+    <string name="wear_bridge_summary">دریافت درخواست‌های WebUI ماژول و پیوند از ساعت شما</string>
+    <string name="wear_bridge_disconnect">حذف ساعت</string>
+    <string name="wear_bridge_unsupported">این دستگاه از اتصال بلوتوث مورد نیاز پشتیبانی نمی‌کند.</string>
+    <string name="wear_bridge_permission_required">برای اتصال به تلفن، دسترسی به دستگاه‌های اطراف را مجاز کنید.</string>
+    <string name="wear_bridge_bluetooth_disabled">بلوتوث را روی هر دو دستگاه روشن کنید.</string>
+    <string name="wear_bridge_setup_required">گیرنده را در مدیریت‌کننده تلفن فعال کنید.</string>
+    <string name="wear_bridge_connect_failed">اتصال ناموفق بود. بررسی کنید که هر دو دستگاه نزدیک هستند و گیرنده تلفن فعال است.</string>
+    <string name="wear_bridge_association_unsupported">پیوند دستگاه همراه در این تلفن در دسترس نیست.</string>
+    <string name="wear_bridge_notification_required">برای تایید درخواست‌ها هنگام قرار داشتن مدیریت‌کننده در پس‌زمینه، اعلان‌های تلفن را مجاز کنید.</string>
+    <string name="wear_bridge_notification">برای بررسی درخواست ساعت خود ضربه بزنید.</string>
+    <string name="wear_bridge_notification_title">درخواست ساعت در انتظار تایید</string>
+    <string name="wear_bridge_receiving">آماده دریافت درخواست‌ها از ساعت</string>
+    <string name="wear_bridge_background_help">گیرنده را فعال نگه دارید. درخواست‌های پس‌زمینه به‌صورت اعلان نمایش داده می‌شوند؛ برای ادامه ضربه بزنید. اتصال مجدد پس‌زمینه سامانه اختیاری است و به تلفن شما بستگی دارد.</string>
+    <string name="wear_bridge_app_settings">تنظیمات برنامه تلفن</string>
+    <string name="wear_bridge_phone_help">گیرنده را فعال کنید و دسترسی به دستگاه‌های اطراف را اعطا کنید. هنگام جفت‌سازی، کد شش‌رقمی را مقایسه کرده و روی هر دو دستگاه تایید کنید. می‌توانید ساعت را به خاطر بسپارید تا از درخواست‌های بعدی صرف‌نظر شود.</string>
+    <string name="wear_bridge_disconnect_message">%1$s حذف شود، تایید ذخیره‌شده و پیوند سامانه‌ای آن پاک شود و گیرنده خاموش گردد؟</string>
+    <string name="wear_phone_not_connected">ساعت به تلفنی متصل نیست</string>
+    <string name="wear_phone_result_unknown">تایید نتیجه ممکن نشد. تلفن خود را بررسی کنید.</string>
+    <string name="wear_bridge_active_connection">متصل به %1$s</string>
+    <string name="wear_phone_connection_failed">اتصال به تلفن امکان‌پذیر نیست</string>
+    <string name="wear_phone_checking">درحال بررسی اتصال تلفن</string>
+    <string name="wear_bridge_connecting">درحال اتصال به تلفن</string>
+    <string name="wear_bridge_confirming">روی تلفن خود تایید کنید</string>
+    <string name="wear_bridge_permission_short">مجوز بلوتوث رد شد</string>
+    <string name="wear_bridge_bluetooth_short">بلوتوث را روشن کنید</string>
+    <string name="wear_bridge_pair_short">هیچ تلفن جفت‌شده‌ای وجود ندارد</string>
+    <string name="wear_bridge_notification_short">اعلان‌های تلفن را مجاز کنید</string>
+    <string name="wear_bridge_not_paired">یک تلفن را در تنظیمات بلوتوث جفت کنید.</string>
+    <string name="wear_bridge_rejected">درخواست رد شد</string>
+    <string name="wear_bridge_receiver">دریافت درخواست‌های ساعت</string>
+    <string name="wear_bridge_remember">اجازه دادن به این ساعت بدون پرسش در دفعه بعد</string>
+    <string name="wear_bridge_allow_once">کدها مطابقت دارند، اجازه بده</string>
+    <string name="wear_bridge_pairing_code">کد جفت‌سازی: %1$s</string>
+    <string name="wear_bridge_compare_code">فقط در صورت مطابقت کدها، روی هر دو دستگاه تایید کنید.</string>
+    <string name="wear_bridge_wait_for_watch">در انتظار تایید روی ساعت شما…</string>
+    <string name="wear_bridge_request_title">درخواست از ساعت شما</string>
+    <string name="wear_bridge_request_from">دستگاه: %1$s</string>
+    <string name="wear_bridge_request_webui">این WebUI ماژول باز شود؟ پرونده‌ها و فرمان‌های آن توسط ساعت مدیریت خواهند شد.</string>
+    <string name="wear_bridge_request_link">این پیوند در مرورگر تلفن باز شود؟</string>
+    <string name="wear_bridge_background_restore">اتصال مجدد پس‌زمینه سامانه (اختیاری)</string>
+    <string name="wear_bridge_phone_title">اتصال ساعت</string>
+    <string name="wear_bridge_receiver_section">گیرنده</string>
+    <string name="wear_bridge_receiver_off">گیرنده خاموش است</string>
+    <string name="wear_bridge_receiver_starting">درحال راه‌اندازی گیرنده…</string>
+    <string name="wear_bridge_receiver_not_ready">گیرنده آماده نیست. آن را خاموش و دوباره روشن کنید.</string>
+    <string name="wear_bridge_receiver_waiting">آماده است. در انتظار درخواست ساعت.</string>
+    <string name="wear_bridge_my_watch">ساعت من</string>
+    <string name="wear_bridge_no_watch">هنوز هیچ ساعتی اضافه نشده است</string>
+    <string name="wear_bridge_connect_steps">ابتدا تلفن و ساعت خود را از طریق بلوتوث جفت کنید.\n1. گیرنده را روی این تلفن روشن کنید.\n2. یک درخواست WebUI یا پیوند از مدیریت‌کننده ساعت ارسال کنید.\n3. کد شش‌رقمی را مقایسه کرده و در صورت مطابقت روی هر دو دستگاه تایید کنید.</string>
+    <string name="wear_bridge_remember_summary">وقتی خاموش است، هر درخواست نیاز به تایید روی هر دو دستگاه دارد.</string>
+    <string name="wear_bridge_permissions_background">مجوزها و دسترسی پس‌زمینه</string>
+    <string name="wear_bridge_nearby_permission">دستگاه‌های اطراف</string>
+    <string name="wear_bridge_phone_permission_required">برای دریافت درخواست‌ها از ساعت خود، دسترسی به دستگاه‌های اطراف را مجاز کنید.</string>
+    <string name="wear_bridge_notifications_permission">اعلان‌ها</string>
+    <string name="wear_bridge_permission_allowed">مجاز</string>
+    <string name="wear_bridge_permission_not_allowed">مجاز نیست. برای باز کردن تنظیمات ضربه بزنید.</string>
+    <string name="wear_bridge_background_unassociated">به سامانه اجازه دهید وقتی ساعت شما نزدیک است گیرنده را بازیابی کند.</string>
+    <string name="wear_bridge_background_associating">در انتظار تایید سامانه…</string>
+    <string name="wear_bridge_background_associated">این ساعت با برنامه پیوند داده شده است.</string>
+    <string name="wear_bridge_background_failed">راه‌اندازی اتصال مجدد پس‌زمینه ناموفق بود. لطفاً دوباره تلاش کنید.</string>
+    <string name="wear_bridge_device_management">مدیریت دستگاه</string>
+    <string name="wear_theme_color_applied">رنگ تم اعمال شد.</string>
+    <string name="susfs_priority_uid_filter_title">فیلتر UID اولویت</string>
+    <string name="susfs_priority_uid_filter_description">برنامه‌هایی را انتخاب کنید که UID آن‌ها باید از فراخوان‌های سیستمی اولویت و اولویت I/O پنهان شود. برای UID برنامه‌های 10000–19999 اعمال می‌شود. تغییرات بلافاصله اعمال می‌شوند و پس از راه‌اندازی مجدد بازگردانی می‌شوند. برنامه‌هایی که یک UID را به اشتراک می‌گذارند با هم تحت تاثیر قرار می‌گیرند.</string>
+    <string name="susfs_sus_path_uid_filter_title">قابلیت مشاهده مسیر SUS</string>
+    <string name="susfs_sus_path_uid_filter_description">برنامه‌هایی را انتخاب کنید که بتوانند مسیرهای پنهان‌شده توسط SUSFS را ببینند. سایر برنامه‌های معمولی نمی‌توانند این مسیرها را ببینند. فقط UID برنامه‌های 10000–19999 قابل انتخاب هستند. تغییرات بلافاصله اعمال می‌شوند و پس از راه‌اندازی مجدد بازگردانی می‌شوند. برنامه‌هایی که یک UID را به اشتراک می‌گذارند با هم تحت تاثیر قرار می‌گیرند.</string>
+    <string name="magica_name" translatable="false">Magica</string>
+    <string name="settings_adb_root" translatable="false">ADB Root</string>
+    <string name="profile" translatable="false">App Profile</string>
+    <string name="predictive_back_animation_miuix" translatable="false">Miuix</string>
+    <string name="susfs_kstat_field_ino" translatable="false">ino</string>
+    <string name="susfs_kstat_field_dev" translatable="false">dev</string>
+    <string name="susfs_kstat_field_nlink" translatable="false">nlink</string>
+    <string name="susfs_kstat_field_size" translatable="false">size</string>
+    <string name="susfs_kstat_field_atime" translatable="false">atime</string>
+    <string name="susfs_kstat_field_atime_nsec" translatable="false">atime_nsec</string>
+    <string name="susfs_kstat_field_mtime" translatable="false">mtime</string>
+    <string name="susfs_kstat_field_mtime_nsec" translatable="false">mtime_nsec</string>
+    <string name="susfs_kstat_field_ctime" translatable="false">ctime</string>
+    <string name="susfs_kstat_field_ctime_nsec" translatable="false">ctime_nsec</string>
+    <string name="susfs_kstat_field_blocks" translatable="false">blocks</string>
+    <string name="susfs_kstat_field_blksize" translatable="false">blksize</string>
+    <string name="project_url" translatable="false">https://github.com/Baka-SU/BakaSU</string>
+    <string name="app_version" translatable="false">%1$s (%2$d)</string>
+    <string name="palette_tonal_spot" translatable="false">Tonal Spot</string>
+    <string name="palette_neutral" translatable="false">Neutral</string>
+    <string name="palette_vibrant" translatable="false">Vibrant</string>
+    <string name="palette_expressive" translatable="false">Expressive</string>
+    <string name="palette_rainbow" translatable="false">Rainbow</string>
+    <string name="palette_fruit_salad" translatable="false">Fruit Salad</string>
+    <string name="palette_monochrome" translatable="false">Monochrome</string>
+    <string name="palette_fidelity" translatable="false">Fidelity</string>
+    <string name="palette_content" translatable="false">Content</string>
+    <string name="palette_cmf" translatable="false">CMF</string>
+    <string name="color_spec" translatable="false">Spec %1$s</string>
+    <string name="telegram_group_url" translatable="false">https://t.me/BakaSU_Grp</string>
 </resources>
