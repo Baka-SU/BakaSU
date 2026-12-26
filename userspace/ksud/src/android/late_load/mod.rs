@@ -8,11 +8,12 @@ use rustix::cstr;
 
 use crate::{
     android::{
-        dynamic_manager, init_event,
+        dynamic_manager, init_event, ksucalls,
         module::{ScriptWait, handle_updated_modules, metamodule, prune_modules},
         restorecon, utils,
     },
     assets, defs,
+    feature_id::FeatureId,
 };
 
 fn dump_process_info(label: &str) {
@@ -157,12 +158,48 @@ pub fn run(package_name: &String, kmi: Option<String>, allow_shell: bool) -> Res
 
     // 16. Restart Manager so it gets a fresh ksu fd from the newly loaded kernel module
     info!("Restarting KernelSU Manager {package_name}...");
-    let _ = Command::new("am")
-        .args(["force-stop", package_name])
-        .status();
-    let _ = Command::new("am")
-        .args(["start", "-n", &format!("{package_name}/.ui.MainActivity")])
-        .status();
+    // Resolve the enabled launcher rather than assuming the app ID is the class namespace.
+    let package = package_name.as_str();
+    for args in [
+        &["force-stop", "--user", "current", package][..],
+        &[
+            "start",
+            "--user",
+            "current",
+            "-a",
+            "android.intent.action.MAIN",
+            "-c",
+            "android.intent.category.LAUNCHER",
+            "-p",
+            package,
+        ],
+    ] {
+        match Command::new("/system/bin/am").args(args).output() {
+            Ok(out) if !out.status.success() || !out.stderr.is_empty() => warn!(
+                "am {} for {package} ({}): {} {}",
+                args[0],
+                out.status,
+                String::from_utf8_lossy(&out.stdout).trim(),
+                String::from_utf8_lossy(&out.stderr).trim(),
+            ),
+            Err(e) => warn!("failed to run am {} for {package}: {e}", args[0]),
+            _ => {}
+        }
+    }
+
+    // 17. The adb_root feature was applied after adbd had already started. The
+    // kernel hook only runs when adbd is executed again, so restart adbd here.
+    if ksucalls::get_feature(FeatureId::AdbRoot as u32).is_ok_and(|state| state.value != 0) {
+        info!("ADB Root feature is enabled, restarting adbd...");
+        match Command::new("setprop")
+            .args(["ctl.restart", "adbd"])
+            .status()
+        {
+            Ok(status) if status.success() => info!("adbd restarted"),
+            Ok(status) => warn!("failed to restart adbd: setprop exited with {status}"),
+            Err(e) => warn!("failed to restart adbd: {e}"),
+        }
+    }
 
     Ok(())
 }
