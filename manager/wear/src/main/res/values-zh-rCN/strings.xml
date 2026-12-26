@@ -105,7 +105,7 @@
     <string name="wear_restore_allowlist_summary">从文件导入</string>
     <string name="wear_warning_root">Root 不可用</string>
     <string name="wear_warning_version_mismatch">版本不匹配</string>
-    <string name="wear_warning_debug">DEBUG 构建</string>
+    <string name="wear_warning_debug">Debug 构建</string>
     <string name="wear_warning_pr_build">PR 构建</string>
     <string name="wear_warning_apatch">检测到 APatch</string>
     <string name="wear_warning_unofficial">非官方管理器</string>
@@ -211,4 +211,13 @@
     <string name="wear_susfs_empty_entries_hint">下拉打开操作</string>
     <string name="wear_managed_by">由 %1$s 管理</string>
     <string name="wear_template_name_empty">模板名字不能为空</string>
+    <string name="wear_password_mask" translatable="false">•</string>
+    <string name="wear_icon_author" translatable="false">OukaroMF</string>
+    <string name="wear_project_license" translatable="false">GPL-3.0</string>
+    <string name="wear_ui_scale" translatable="false">%1$.2fx</string>
+    <string name="wear_joined" translatable="false">%1$s · %2$s</string>
+    <string name="wear_susfs_backup_file_name" translatable="false">susfs_backup.json</string>
+    <string name="wear_download_percent" translatable="false">%1$d%%</string>
+    <string name="wear_download_size" translatable="false">%1$s / %2$s</string>
+    <string name="wear_update_version" translatable="false">%1$s → %2$s</string>
 </resources>

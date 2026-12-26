@@ -38,7 +38,7 @@
     <string name="home_learn_kernelsu">Scopri KernelSU</string>
     <string name="home_click_to_learn_kernelsu">Scopri come installare KernelSU e utilizzare i moduli</string>
     <string name="home_support_title">Supportaci</string>
-    <string name="home_support_content">KernelSU è, e sempre sarà, gratuito e open source. Puoi comunque mostrarci il tuo apprezzamento facendo una donazione.</string>
+    <string name="home_support_content">KernelSU è, e sempre sarà, gratuito e open source. Puoi comunque mostrarci il tuo apprezzamento facendo una donazione</string>
     <string name="profile_default">Predefinito</string>
     <string name="profile_template">Modello</string>
     <string name="profile_custom">Personalizzato</string>
@@ -48,8 +48,8 @@
     <string name="profile_umount_modules">Scollega moduli</string>
     <string name="failed_to_update_app_profile">Aggiornamento App Profile per %s fallito</string>
     <string name="settings_umount_modules_default">Scollega moduli da default</string>
-    <string name="settings_umount_modules_default_summary">Il valore predefinito per \"Scollega moduli\" in App Profile. Se attivato, rimuoverà tutte le modifiche al sistema da parte dei moduli per le applicazioni che non hanno un profilo impostato.</string>
-    <string name="profile_umount_modules_summary">Attivando questa opzione permetterai a KernelSU di ripristinare ogni file modificato dai moduli per questa app.</string>
+    <string name="settings_umount_modules_default_summary">Il valore predefinito per \"Scollega moduli\" in App Profile. Se attivato, rimuoverà tutte le modifiche al sistema da parte dei moduli per le applicazioni che non hanno un profilo impostato</string>
+    <string name="profile_umount_modules_summary">Attivando questa opzione permetterai a KernelSU di ripristinare ogni file modificato dai moduli per questa app</string>
     <string name="profile_selinux_domain">Dominio</string>
     <string name="profile_selinux_rules">Regole</string>
     <string name="module_update">Aggiorna</string>
@@ -93,17 +93,17 @@
     <string name="settings_uninstall_temporary">Disinstalla temporaneamente</string>
     <string name="settings_uninstall_permanent">Disinstalla permanentemente</string>
     <string name="settings_restore_stock_image">Ripristina immagine originale del produttore</string>
-    <string name="settings_uninstall_temporary_message">Disinstalla temporaneamente KernelSU, ripristina lo stato originale dopo il prossimo riavvio.</string>
-    <string name="settings_uninstall_permanent_message">Disinstalla KernelSU (root e tutti i moduli) completamente e permanentemente.</string>
-    <string name="settings_restore_stock_image_message">Ripristina l\'immagine di fabbrica del produttore (se il backup è presente), solitamente usato prima di applicare l\'OTA; se devi disinstallare KernelSU, utilizza invece \"Disinstalla permanentemente\".</string>
+    <string name="settings_uninstall_temporary_message">Disinstalla temporaneamente KernelSU, ripristina lo stato originale dopo il prossimo riavvio</string>
+    <string name="settings_uninstall_permanent_message">Disinstalla KernelSU (root e tutti i moduli) completamente e permanentemente</string>
+    <string name="settings_restore_stock_image_message">Ripristina l\'immagine di fabbrica del produttore (se il backup è presente), solitamente usato prima di applicare l\'OTA; se devi disinstallare KernelSU, utilizza invece \"Disinstalla permanentemente\"</string>
     <string name="flashing">Installazione</string>
-    <string name="flash_success">Installazione completata</string>
+    <string name="flash_success">Flash riuscito</string>
     <string name="flash_failed">Installazione fallita</string>
     <string name="save_log">Salva Registri</string>
     <string name="settings_sucompat">Reindirizza binario su</string>
     <string name="settings_sucompat_summary">Consente alle app con autorizzazione Superuser nel profilo app di ottenere una shell superuser eseguendo /system/bin/su; efficace solo per i nuovi processi.</string>
     <string name="settings_kernel_umount">Umount del kernel</string>
-    <string name="settings_kernel_umount_summary">Comportamento di umount a livello di kernel controllato da KernelSU</string>
+    <string name="settings_kernel_umount_summary">Smonta i moduli dal kernel nel profilo dell\'app</string>
     <string name="home_susfs_version">Versione di SUSFS</string>
     <string name="home_seccomp_status">Stato Seccomp</string>
     <string name="seccomp_status_not_supported">Non supportato</string>
@@ -123,7 +123,7 @@
     <string name="open_source_license">Licenze Open Source</string>
     <string name="reboot_soft">Riavvio</string>
     <string name="join_telegram_group_detail">Unisciti al nostro canale Telegram</string>
-    <string name="home_jailbreak">Jailbreak</string>
+    <string name="home_jailbreak">Sblocco</string>
     <string name="settings_selinux_hide_summary">Impedisce alle applicazioni di rilevare modifiche a SELinux</string>
     <string name="settings_selinux_hide_failed">Errore: %d</string>
     <string name="home_learn_kernelsu_url">https://kernelsu.org/guide/what-is-kernelsu.html</string>
@@ -368,7 +368,7 @@
     <string name="confirm_installation">Conferma Installazione</string>
     <plurals name="confirm_multiple_installation">
         <item quantity="one">Conferma Installazione (%d file)</item>
-        <item quantity="many">Conferma Installazione (%d file)</item>
+        <item quantity="many">Conferma Installazione (%d di file)</item>
         <item quantity="other">Conferma Installazione (%d file)</item>
     </plurals>
     <string name="install_confirm">Installa</string>
@@ -403,7 +403,7 @@
     <string name="changes_take_effect_immediately">Tutti i cambiamenti avranno effetto immediato.</string>
     <plurals name="group_contains_apps">
         <item quantity="one">Contiene %d app</item>
-        <item quantity="many">Contiene %d app</item>
+        <item quantity="many">Contiene %d di app</item>
         <item quantity="other">Contiene %d app</item>
     </plurals>
     <string name="meta_module_disabled">il modulo non è montato, perché il metamodulo è disabilitato</string>
@@ -453,7 +453,7 @@
     <string name="susfs_tab_standard">Standard</string>
     <string name="susfs_tab_sus_path">Percorso SUS</string>
     <string name="susfs_tab_sus_kstat">Kstat SUS</string>
-    <string name="susfs_tab_open_redirect">Open Redirect SUS</string>
+    <string name="susfs_tab_open_redirect">Reindirizzamento aperto</string>
     <string name="susfs_tab_sus_map">Map SUS</string>
     <string name="susfs_status_version">Versione SUSFS</string>
     <string name="susfs_status_variant">Variante</string>
@@ -462,7 +462,7 @@
     <string name="susfs_enable_config">Manager SUSFS</string>
     <string name="susfs_enable_config_summary">Abilita il manager SUSFS incorporato. Potrebbe entrare in conflitto con moduli di terze parti.</string>
     <string name="susfs_config_disable_warning">Il manager SUSFS incorporato è disabilitato. Abilitalo o installa un modulo di terze parti per usare le funzionalità di SUSFS.</string>
-    <string name="susfs_standard_logging">Logging</string>
+    <string name="susfs_standard_logging">Registrazione</string>
     <string name="susfs_standard_logging_desc">Abilita il kernel log SUSFS. Abilitalo prima di segnalare bug correlati a SUSFS.</string>
     <string name="susfs_standard_avc_log_spoofing">Spoofing del Log AVC</string>
     <string name="susfs_standard_avc_log_spoofing_desc">Maschera il tcontext \'su\' nel log avc. Impedisce alle app di rilevare su con vecchi exploit di Android.</string>
@@ -493,7 +493,7 @@
     <string name="susfs_entry_import_file_not_text">Il file non è un testo UTF-8 valido</string>
     <string name="susfs_path_subtype_path">Percorso SUS Normale</string>
     <string name="susfs_path_subtype_loop">Percorso SUS Loop</string>
-    <string name="susfs_path_is_loop">Loop</string>
+    <string name="susfs_path_is_loop">Ciclo</string>
     <string name="susfs_path_is_not_loop">Normale</string>
     <string name="susfs_kstat_subtype_normal">Normale</string>
     <string name="susfs_kstat_subtype_full_clone">Clone Completo</string>
@@ -507,7 +507,7 @@
     <string name="susfs_redirect_uid_schemes_description">Schemi UID:\n0: Processi non-app (UID &lt; 10000)\n1: UID 0 processi root fuori dal dominio SU\n2: Tutti i processi non-SU (usare con cautela)\n3: Processi di app smontate con UID ≥ 10000 (usare con cautela)\n4: Tutti i processi smontati, inclusi la maggior parte dei processi creati da init (usare con cautela)</string>
     <string name="susfs_redirect_important_notes">Note importanti:\n• Sia i target che i percorsi reindirizzati devono esistere prima di aggiungere la voce.\n• Devi configurare i permessi SELinux per entrambi i percorsi.\n• Il reindirizzamento ha effetto solo sui processi che corrispondono allo schema UID selezionato.</string>
     <string name="susfs_redirect_entry_description">%1$s · %2$s</string>
-    <string name="susfs_uid_scheme_non_app">Non App</string>
+    <string name="susfs_uid_scheme_non_app">Non applicazione</string>
     <string name="susfs_uid_scheme_root_except_su">Root eccetto SU</string>
     <string name="susfs_uid_scheme_non_su">Non SU</string>
     <string name="susfs_uid_scheme_unmounted_app">App Smontate</string>
@@ -559,4 +559,292 @@
     <string name="skip_ksud">Non installare ksud</string>
     <string name="home">Pagina Principale</string>
     <string name="sulog_filter_root_execve">Root execve</string>
+    <string name="about_app_icon"><![CDATA[Le icone sono TUTTI I DIRITTI RISERVATI e il copyright appartiene a %1$s]]></string>
+    <string name="settings_shell_su_adb_only">Limita il root della shell ad ADB</string>
+    <string name="settings_shell_su_adb_only_summary">Abilita controlli aggiuntivi per le shell: solo i processi shell avviati da adbd o da un processo root di KernelSU possono ottenere l\'accesso root</string>
+    <string name="script_downloading">Sto scaricando lo script: %s</string>
+    <string name="force_stop_app_success">App arrestata forzatamente</string>
+    <string name="app_profile_template_empty">Nessun modello disponibile</string>
+    <string name="settings_set_proxy">Configurazione proxy</string>
+    <string name="proxy_type">Tipo di proxy</string>
+    <string name="proxy_system">Usa impostazioni di sistema</string>
+    <string name="proxy_http">HTTP</string>
+    <string name="proxy_socks5">SOCKS5</string>
+    <string name="proxy_host">Nome host o indirizzo IP</string>
+    <string name="proxy_port">Porta</string>
+    <string name="proxy_authentication">Autenticazione proxy</string>
+    <string name="proxy_username">Nome utente</string>
+    <string name="proxy_password">Password</string>
+    <string name="proxy_enter_credentials">Inserisci un nome utente e una password.</string>
+    <string name="proxy_keep_credentials">Lascia entrambi i campi vuoti per mantenere le credenziali salvate.</string>
+    <string name="proxy_invalid_username">Rimuovi i due punti e i caratteri di controllo dal nome utente.</string>
+    <string name="proxy_invalid_password">Rimuovi i caratteri di controllo dalla password.</string>
+    <string name="proxy_credential_too_long">Usa al massimo 255 byte UTF-8.</string>
+    <string name="proxy_save_failed">Impossibile salvare le impostazioni del proxy. Le impostazioni precedenti sono ancora in uso.</string>
+    <string name="proxy_invalid_host">Inserisci un nome host o un indirizzo IP valido senza schema né porta.</string>
+    <string name="proxy_invalid_port">Inserisci una porta da 1 a 65535.</string>
+    <string name="proxy_summary">Configura il proxy per le richieste HTTP all\'interno dell\'app.</string>
+    <string name="external_link_open_failed">Impossibile aprire il collegamento</string>
+    <string name="module_flash_complete">Flash del modulo completato</string>
+    <string name="kernel_flash_complete">Flash del kernel completato</string>
+    <string name="patch_complete">Patch completata</string>
+    <string name="settings_flash_card_background">Sfondo della card nella schermata di flash</string>
+    <string name="settings_flash_card_background_summary">Mostra una card dietro il registro di flash.\nSempre attiva quando è abilitato uno sfondo personalizzato.</string>
+    <string name="settings_top_bar_blur_radius">Raggio di sfocatura progressiva</string>
+    <string name="settings_top_bar_blur_radius_value">%1$d dp</string>
+    <string name="settings_enable_glass_top_app_bar">Abilita sfocatura progressiva</string>
+    <string name="settings_enable_glass_top_app_bar_summary">Abilita la sfocatura progressiva per la barra superiore e la barra inferiore</string>
+    <string name="settings_enable_glass_top_app_bar_warning">Funzionalità sperimentale, procedi a tuo rischio</string>
+    <string name="feature_status_forced_summary">Questa funzionalità è imposta dalla configurazione di avvio e non può essere modificata</string>
+    <string name="both_kernel_and_module_files">Gli ZIP di input contengono sia anykernel3 che moduli</string>
+    <string name="more_than_one_kernel_file">Trovati più di 1 file anykernel3 nei file di input</string>
+    <string name="module_shortcut_copy_scheme">Copia schema URL</string>
+    <string name="module_shortcut_scheme_copied">Schema URL copiato</string>
+    <string name="settings_group_kernel_features">Funzionalità del kernel</string>
+    <string name="settings_group_configuration">Configurazione</string>
+    <string name="settings_group_manager">Manager</string>
+    <string name="settings_group_network">Rete</string>
+    <string name="settings_group_miscellaneous">Varie</string>
+    <string name="animation_speed">Velocità delle animazioni</string>
+    <string name="animation_speed_off">Disattivata</string>
+    <string name="animation_speed_half">0.5×</string>
+    <string name="animation_speed_three_quarters">0.75×</string>
+    <string name="animation_speed_normal">1× (predefinita di sistema)</string>
+    <string name="animation_speed_normal_short">1×</string>
+    <string name="animation_speed_one_and_quarter">1.25×</string>
+    <string name="animation_speed_one_and_half">1.5×</string>
+    <string name="animation_speed_double">2×</string>
+    <string name="animation_speed_custom">%1$.2f×</string>
+    <string name="settings_enable_swipe_dismiss">Gesto di scorrimento indietro</string>
+    <string name="settings_enable_swipe_dismiss_summary">Scorri dal bordo per tornare alla pagina precedente.</string>
+    <string name="settings_pager_gesture_mode">Modalità gesti del pager</string>
+    <string name="settings_pager_gesture_native">Predefinita</string>
+    <string name="settings_pager_gesture_cross_axis">Asse incrociato</string>
+    <string name="settings_pager_gesture_ios_like">Simile a iOS</string>
+    <string name="dpi_preview">%1$s: %2$d</string>
+    <string name="internal_server_error">Errore interno del server</string>
+    <string name="open">Apri</string>
+    <string name="local_network_permission_description">Il permesso di rete locale è necessario per controllare gli aggiornamenti dei moduli da host della rete locale.</string>
+    <string name="dynamic_manager_source_debug">Debug</string>
+    <string name="dynamic_manager_source_toolkit">KernelSU Toolkit</string>
+    <string name="dynamic_manager_source_kernel">Kernel</string>
+    <string name="liquid_glass_bottom_bar">Liquid Glass</string>
+    <string name="liquid_glass_bottom_bar_summary">Applica alla barra inferiore flottante un effetto vetro in stile iOS.\nRichiede che la sfocatura sia abilitata.</string>
+    <string name="repo_add_repository">Aggiungi repository</string>
+    <string name="repo_configure">Impostazioni repository</string>
+    <string name="repo_api_type">Stile API</string>
+    <string name="repo_api_kernel_su" translatable="false">KernelSU Modules API</string>
+    <string name="repo_api_mmrl">API MMRL</string>
+    <string name="repo_server_url">URL del server</string>
+    <string name="repo_sort">Ordina</string>
+    <string name="repo_manage">Gestisci repository</string>
+    <string name="repo_select_repository">Seleziona repository</string>
+    <string name="repo_remove">Rimuovi repository</string>
+    <string name="repo_remove_action">Rimuovi</string>
+    <string name="repo_remove_message">Rimuovere %1$s dalle tue fonti? I moduli installati resteranno sul dispositivo.</string>
+    <string name="repo_edit_name">Modifica nome</string>
+    <string name="repo_display_name">Nome visualizzato</string>
+    <string name="repo_display_name_hint">Lascia vuoto per usare il nome del repository. L\'URL rimane invariato.</string>
+    <string name="repo_save_name">Salva</string>
+    <string name="repo_error_module_archive">Questo download non è uno ZIP di modulo valido. Prova un\'altra versione.</string>
+    <string name="repo_error_url">Controlla il link del repository e riprova.</string>
+    <string name="repo_error_feed">Questo URL non ha restituito un repository di moduli valido. Controlla l\'URL.</string>
+    <string name="repo_error_format">Questo repository utilizza una versione del formato non supportata.</string>
+    <string name="repo_error_network">Impossibile aggiornare</string>
+    <string name="repo_error_http">%1$s (HTTP %2$d)</string>
+    <string name="repo_error_storage">Impossibile salvare i repository. Libera spazio di archiviazione e riprova.</string>
+    <string name="repo_module_unavailable">Non disponibile da questo repository</string>
+    <string name="repo_document_error">Impossibile caricare il README</string>
+    <string name="repo_no_readme">Nessun README disponibile</string>
+    <plurals name="repo_download_count">
+        <item quantity="one">%1$d download</item>
+        <item quantity="many">%1$d di download</item>
+        <item quantity="other">%1$d download</item>
+    </plurals>
+    <string name="repo_download">Scarica</string>
+    <string name="repo_download_asset">Scarica %1$s</string>
+    <string name="repo_changelog_error">Impossibile caricare il registro aggiornamenti</string>
+    <string name="module_meta_label">META</string>
+    <string name="repo_source_empty">Nessun modulo in questo repository</string>
+    <string name="repo_refresh_failed">Impossibile aggiornare</string>
+    <string name="repo_actions">Azioni repository</string>
+    <string name="repo_kernel_su">KernelSU ufficiale</string>
+    <string name="repo_kernel_su_description">Repository ufficiale dei moduli KernelSU</string>
+    <string name="repo_built_in">Incorporato</string>
+    <string name="repo_download_url_blocked">Il link di download del repository è stato bloccato.</string>
+    <string name="repo_download_verify_failed">Verifica fallita per %1$s. Il file non è stato installato.</string>
+    <string name="repo_install_verify_failed">La verifica del file del modulo non è riuscita e il file non è stato installato.</string>
+    <string name="repo_update_unverifiable">Impossibile verificare questo aggiornamento del repository.</string>
+    <string name="repo_stars">Stelle GitHub</string>
+    <string name="repo_license">Licenza</string>
+    <string name="repo_homepage">Homepage</string>
+    <string name="repo_support">Supporto</string>
+    <string name="repo_source_commit">Commit: %1$s</string>
+    <string name="repo_release_page">Pagina della release</string>
+    <string name="repo_immutable_release">Release immutabile</string>
+    <string name="repo_sha256">SHA-256: %1$s</string>
+    <string name="repo_using_cache">Visualizzazione dei dati salvati del repository.</string>
+    <string name="repo_health_stale">I metadati del repository per questo modulo potrebbero non essere aggiornati.</string>
+    <string name="repo_detail_error">Impossibile aggiornare i dettagli del modulo.</string>
+    <string name="repo_no_releases">Nessuna release disponibile.</string>
+    <string name="repo_download_progress">Download di %1$s: %2$d%%</string>
+    <string name="repo_open_link">Apri %1$s</string>
+    <plurals name="repo_module_count">
+        <item quantity="one">%1$d modulo</item>
+        <item quantity="many">%1$d di moduli</item>
+        <item quantity="other">%1$d moduli</item>
+    </plurals>
+    <string name="repo_install_latest">Installa ultima versione</string>
+    <string name="repo_expand_changelog">Espandi registro aggiornamenti</string>
+    <string name="repo_collapse_changelog">Comprimi registro aggiornamenti</string>
+    <string name="repo_select_install_asset">Scegli un file da installare</string>
+    <string name="module_repo_script_badge">Script</string>
+    <string name="script_run">Esegui</string>
+    <string name="script_run_title">Esegui script</string>
+    <string name="script_preparing">Verifica ed estrazione in corso…</string>
+    <string name="script_error_title">Impossibile eseguire questo script</string>
+    <string name="script_error_unverified">Impossibile verificare questo download. Scaricalo di nuovo.</string>
+    <string name="script_error_verify_failed">Dimensioni o SHA-256 non corrispondenti. Il file è stato eliminato, scaricalo di nuovo.</string>
+    <string name="script_error_not_oneshot">Questo ZIP non è uno script monouso (module.prop non dichiara oneshot=true).</string>
+    <string name="script_error_id_mismatch">L\'id in module.prop non corrisponde a questa voce del registro.</string>
+    <string name="script_error_invalid_id">module.prop ha un id mancante o non valido.</string>
+    <string name="script_error_missing_prop">module.prop è mancante.</string>
+    <string name="script_error_missing_action">action.sh è mancante.</string>
+    <string name="script_error_unsafe">Lo ZIP contiene voci non sicure (percorsi assoluti, \"..\", collegamenti simbolici o file speciali).</string>
+    <string name="script_error_too_large">Lo ZIP è troppo grande per essere estratto (limite: 64 MiB).</string>
+    <string name="script_error_corrupt">Lo ZIP è danneggiato o utilizza un formato non supportato.</string>
+    <string name="script_error_params">params.json non è valido: %s</string>
+    <string name="script_error_generic">Impossibile preparare lo script: %s</string>
+    <string name="script_notice">Questo script viene eseguito una volta con privilegi di root; non viene installato nulla. Controlla il codice sorgente prima di eseguirlo.</string>
+    <string name="script_local_notice">Questo ZIP è uno script monouso. Puoi eseguirlo una volta senza installarlo, oppure installarlo comunque come modulo.</string>
+    <string name="script_install_anyway">Installa comunque come modulo</string>
+    <string name="script_params">Parametri</string>
+    <string name="script_source">Codice sorgente di action.sh</string>
+    <string name="script_expand_source">Espandi sorgente</string>
+    <string name="script_collapse_source">Comprimi sorgente</string>
+    <string name="script_source_truncated">(troncato)</string>
+    <string name="script_last_run">Ultima esecuzione: %1$s, codice di uscita %2$d</string>
+    <string name="script_last_run_version">Ultima esecuzione: %1$s (versionCode %2$d), codice di uscita %3$d</string>
+    <string name="script_never_run">Non ancora eseguito su questo dispositivo</string>
+    <string name="script_run_confirm">Eseguire \"%s\" con privilegi di root ora?</string>
+    <string name="script_result_success">Script completato con successo</string>
+    <string name="script_result_not_applicable">Questo script non è applicabile a questo dispositivo (codice di uscita 2).</string>
+    <string name="script_result_failed">Lo script non è riuscito con codice di uscita %d.</string>
+    <string name="script_param_required">Questo campo è obbligatorio</string>
+    <string name="script_param_too_long">Il limite di caratteri è %d</string>
+    <string name="script_param_invalid_characters">Le interruzioni di riga non sono consentite</string>
+    <string name="script_param_not_integer">Inserisci un numero intero</string>
+    <string name="script_param_below_min">Deve essere almeno %d</string>
+    <string name="script_param_above_max">Deve essere al massimo %d</string>
+    <string name="script_param_invalid">Valore non valido</string>
+    <string name="repo_module_version_value">Versione: %1$s (%2$d)</string>
+    <string name="repo_module_author_value">Autore: %1$s</string>
+    <string name="superuser_root_access_required">È necessario l\'accesso root per caricare le applicazioni.</string>
+    <string name="superuser_service_start_failed">Avvio di RootService non riuscito. Riprova per caricare le applicazioni.</string>
+    <string name="superuser_packages_load_failed">Impossibile caricare le applicazioni da RootService. Riprova.</string>
+    <string name="scroll_to_top">Torna in cima</string>
+    <string name="wear_webui_load_failed">Impossibile caricare la pagina del modulo dell\'orologio. Controlla la connessione del telefono e i file WebUI del modulo.</string>
+    <string name="wear_link_open_failed">Non è stato possibile aprire il link</string>
+    <string name="selected_slot">Slot selezionato: %1$s</string>
+    <string name="module_changelog_failed">Recupero del registro aggiornamenti fallito: %s</string>
+    <string name="home_support_url">https://patreon.com/weishu</string>
+    <string name="wear_bridge">Collegamento orologio</string>
+    <string name="wear_bridge_summary">Ricevi richieste di WebUI dei moduli e di collegamenti dall\'orologio</string>
+    <string name="wear_bridge_disconnect">Rimuovi orologio</string>
+    <string name="wear_bridge_unsupported">Questo dispositivo non supporta la connessione Bluetooth richiesta.</string>
+    <string name="wear_bridge_permission_required">Consenti l\'accesso ai dispositivi vicini per connettersi al telefono.</string>
+    <string name="wear_bridge_bluetooth_disabled">Attiva il Bluetooth su entrambi i dispositivi.</string>
+    <string name="wear_bridge_setup_required">Abilita il ricevitore nel Manager del telefono.</string>
+    <string name="wear_bridge_connect_failed">Connessione non riuscita. Verifica che entrambi i dispositivi siano vicini e che il ricevitore del telefono sia abilitato.</string>
+    <string name="wear_bridge_association_unsupported">L\'associazione di dispositivi companion non è disponibile su questo telefono.</string>
+    <string name="wear_bridge_notification_required">Consenti le notifiche del telefono per confermare le richieste quando il Manager è in background.</string>
+    <string name="wear_bridge_notification">Tocca per esaminare la richiesta dall\'orologio.</string>
+    <string name="wear_bridge_notification_title">Richiesta dell\'orologio in attesa di conferma</string>
+    <string name="wear_bridge_receiving">Pronto a ricevere richieste dall\'orologio</string>
+    <string name="wear_bridge_background_help">Mantieni abilitato il ricevitore. Le richieste in background appaiono come notifiche; tocca per continuare. La riconnessione in background del sistema è facoltativa e dipende dal telefono.</string>
+    <string name="wear_bridge_app_settings">Impostazioni dell\'app del telefono</string>
+    <string name="wear_bridge_phone_help">Abilita il ricevitore e concedi l\'accesso ai dispositivi vicini. Durante l\'accoppiamento, confronta il codice a sei cifre e approva su entrambi i dispositivi. Puoi memorizzare l\'orologio per saltare le richieste future.</string>
+    <string name="wear_bridge_disconnect_message">Rimuovere %1$s, cancellare l\'approvazione salvata e l\'associazione di sistema e disattivare il ricevitore?</string>
+    <string name="wear_phone_not_connected">L\'orologio non è connesso a un telefono</string>
+    <string name="wear_phone_result_unknown">Impossibile confermare il risultato. Controlla il telefono.</string>
+    <string name="wear_bridge_active_connection">Connesso a %1$s</string>
+    <string name="wear_phone_connection_failed">Impossibile connettersi al telefono</string>
+    <string name="wear_phone_checking">Verifica della connessione al telefono</string>
+    <string name="wear_bridge_connecting">Connessione al telefono</string>
+    <string name="wear_bridge_confirming">Conferma sul telefono</string>
+    <string name="wear_bridge_permission_short">Permesso Bluetooth negato</string>
+    <string name="wear_bridge_bluetooth_short">Attiva il Bluetooth</string>
+    <string name="wear_bridge_pair_short">Nessun telefono accoppiato</string>
+    <string name="wear_bridge_notification_short">Consenti le notifiche del telefono</string>
+    <string name="wear_bridge_not_paired">Accoppia un telefono nelle impostazioni Bluetooth.</string>
+    <string name="wear_bridge_rejected">Richiesta rifiutata</string>
+    <string name="wear_bridge_receiver">Ricevi richieste dall\'orologio</string>
+    <string name="wear_bridge_remember">Consenti questo orologio senza chiedere la prossima volta</string>
+    <string name="wear_bridge_allow_once">I codici corrispondono, consenti</string>
+    <string name="wear_bridge_pairing_code">Codice di accoppiamento: %1$s</string>
+    <string name="wear_bridge_compare_code">Approva su entrambi i dispositivi solo se i codici corrispondono.</string>
+    <string name="wear_bridge_wait_for_watch">In attesa di approvazione sull\'orologio…</string>
+    <string name="wear_bridge_request_title">Richiesta dall\'orologio</string>
+    <string name="wear_bridge_request_from">Dispositivo: %1$s</string>
+    <string name="wear_bridge_request_webui">Aprire la WebUI di questo modulo? I suoi file e comandi saranno gestiti dall\'orologio.</string>
+    <string name="wear_bridge_request_link">Aprire questo collegamento nel browser del telefono?</string>
+    <string name="wear_bridge_background_restore">Riconnessione in background del sistema (facoltativa)</string>
+    <string name="wear_bridge_phone_title">Connessione orologio</string>
+    <string name="wear_bridge_receiver_section">Ricevitore</string>
+    <string name="wear_bridge_receiver_off">Il ricevitore è disattivato</string>
+    <string name="wear_bridge_receiver_starting">Avvio del ricevitore in corso…</string>
+    <string name="wear_bridge_receiver_not_ready">Il ricevitore non è pronto. Disattivalo e riattivalo.</string>
+    <string name="wear_bridge_receiver_waiting">Pronto. In attesa di una richiesta dall\'orologio.</string>
+    <string name="wear_bridge_my_watch">Il mio orologio</string>
+    <string name="wear_bridge_no_watch">Nessun orologio aggiunto</string>
+    <string name="wear_bridge_connect_steps">Per prima cosa, accoppia telefono e orologio via Bluetooth.\n1. Attiva il ricevitore su questo telefono.\n2. Invia una richiesta WebUI o di collegamento dal Manager dell\'orologio.\n3. Confronta il codice a sei cifre e approva su entrambi i dispositivi se corrisponde.</string>
+    <string name="wear_bridge_remember_summary">Se disattivato, ogni richiesta richiede approvazione su entrambi i dispositivi.</string>
+    <string name="wear_bridge_permissions_background">Permessi e accesso in background</string>
+    <string name="wear_bridge_nearby_permission">Dispositivi vicini</string>
+    <string name="wear_bridge_phone_permission_required">Consenti l\'accesso ai dispositivi vicini per ricevere richieste dall\'orologio.</string>
+    <string name="wear_bridge_notifications_permission">Notifiche</string>
+    <string name="wear_bridge_permission_allowed">Consentito</string>
+    <string name="wear_bridge_permission_not_allowed">Non consentito. Tocca per aprire le impostazioni.</string>
+    <string name="wear_bridge_background_unassociated">Consenti al sistema di ripristinare il ricevitore quando l\'orologio è vicino.</string>
+    <string name="wear_bridge_background_associating">In attesa di conferma dal sistema…</string>
+    <string name="wear_bridge_background_associated">Questo orologio è associato all\'app.</string>
+    <string name="wear_bridge_background_failed">Impossibile impostare la riconnessione in background. Riprova.</string>
+    <string name="wear_bridge_device_management">Gestione dispositivi</string>
+    <string name="wear_theme_color_applied">Colore del tema applicato.</string>
+    <string name="susfs_priority_uid_filter_title">Filtro UID di priorità</string>
+    <string name="susfs_priority_uid_filter_description">Seleziona le app i cui UID devono essere nascosti dalle chiamate di sistema di priorità e priorità I/O. Si applica agli UID delle app 10000–19999. Le modifiche hanno effetto immediato e vengono ripristinate dopo il riavvio. Le app che condividono un UID vengono interessate insieme.</string>
+    <string name="susfs_sus_path_uid_filter_title">Visibilità dei percorsi SUS</string>
+    <string name="susfs_sus_path_uid_filter_description">Seleziona le app che possono vedere i percorsi nascosti da SUSFS. Le altre app normali non possono vedere questi percorsi. È possibile selezionare solo gli UID delle app 10000–19999. Le modifiche hanno effetto immediato e vengono ripristinate dopo il riavvio. Le app che condividono un UID vengono interessate insieme.</string>
+    <string name="susfs_uid_filter_search">Cerca app</string>
+    <string name="susfs_uid_filter_loading">Caricamento app…</string>
+    <string name="magica_name" translatable="false">Magica</string>
+    <string name="settings_adb_root" translatable="false">ADB Root</string>
+    <string name="profile" translatable="false">App Profile</string>
+    <string name="predictive_back_animation_miuix" translatable="false">Miuix</string>
+    <string name="susfs_kstat_field_ino" translatable="false">ino</string>
+    <string name="susfs_kstat_field_dev" translatable="false">dev</string>
+    <string name="susfs_kstat_field_nlink" translatable="false">nlink</string>
+    <string name="susfs_kstat_field_size" translatable="false">size</string>
+    <string name="susfs_kstat_field_atime" translatable="false">atime</string>
+    <string name="susfs_kstat_field_atime_nsec" translatable="false">atime_nsec</string>
+    <string name="susfs_kstat_field_mtime" translatable="false">mtime</string>
+    <string name="susfs_kstat_field_mtime_nsec" translatable="false">mtime_nsec</string>
+    <string name="susfs_kstat_field_ctime" translatable="false">ctime</string>
+    <string name="susfs_kstat_field_ctime_nsec" translatable="false">ctime_nsec</string>
+    <string name="susfs_kstat_field_blocks" translatable="false">blocks</string>
+    <string name="susfs_kstat_field_blksize" translatable="false">blksize</string>
+    <string name="project_url" translatable="false">https://github.com/Baka-SU/BakaSU</string>
+    <string name="app_version" translatable="false">%1$s (%2$d)</string>
+    <string name="palette_tonal_spot" translatable="false">Tonal Spot</string>
+    <string name="palette_neutral" translatable="false">Neutral</string>
+    <string name="palette_vibrant" translatable="false">Vibrant</string>
+    <string name="palette_expressive" translatable="false">Expressive</string>
+    <string name="palette_rainbow" translatable="false">Rainbow</string>
+    <string name="palette_fruit_salad" translatable="false">Fruit Salad</string>
+    <string name="palette_monochrome" translatable="false">Monochrome</string>
+    <string name="palette_fidelity" translatable="false">Fidelity</string>
+    <string name="palette_content" translatable="false">Content</string>
+    <string name="palette_cmf" translatable="false">CMF</string>
+    <string name="color_spec" translatable="false">Spec %1$s</string>
+    <string name="telegram_group_url" translatable="false">https://t.me/BakaSU_Grp</string>
 </resources>

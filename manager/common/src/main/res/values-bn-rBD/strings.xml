@@ -200,7 +200,7 @@
     <string name="kernel_flash_complete">কার্নেল ফ্ল্যাশ হয়েছে</string>
     <string name="patch_complete">প্যাচ সম্পন্ন</string>
     <string name="settings_flash_card_background">ফ্ল্যাশ স্ক্রিনে কার্ড ব্যাকগ্রাউন্ড</string>
-    <string name="settings_flash_card_background_summary">ফ্ল্যাশিং লগের পিছনে কার্ড ব্যাকগ্রাউন্ড আঁকুন। কাস্টম ব্যাকগ্রাউন্ড সেট থাকলে সর্বদা চালু থাকে</string>
+    <string name="settings_flash_card_background_summary">ফ্ল্যাশিং লগের পিছনে কার্ড ব্যাকগ্রাউন্ড আঁকুন।\nকাস্টম ব্যাকগ্রাউন্ড সেট থাকলে সর্বদা চালু থাকে।</string>
     <string name="log_saved">লগ সংরক্ষিত হয়েছে</string>
     <string name="unknown_module">অজানা মডিউল</string>
     <string name="confirm">নিশ্চিত করুন</string>
@@ -335,7 +335,7 @@
     <string name="installing_module">মডিউল ইনস্টল হচ্ছে %1$d/%2$d</string>
     <plurals name="module_failed_count">
         <item quantity="one">%d নতুন মডিউল ইনস্টল করতে ব্যর্থ</item>
-        <item quantity="other">%d নতুন মডিউল ইনস্টল করতে ব্যর্থ</item>
+        <item quantity="other">%d নতুন মডিউলসমূহ ইনস্টল করতে ব্যর্থ</item>
     </plurals>
     <string name="warning_of_meta_module_title">মেটা মডিউল প্রয়োজন</string>
     <string name="warning_of_meta_module_summary">এই মডিউলটি /system মাউন্ট করতে চায়, যা মেটা মডিউল দ্বারা পরিচালিত হয়। এটি ছাড়া মডিউলটি কাজ নাও করতে পারে</string>
@@ -388,7 +388,7 @@
     <string name="confirm_installation">ইনস্টলেশন নিশ্চিত করুন</string>
     <plurals name="confirm_multiple_installation">
         <item quantity="one">ইনস্টলেশন নিশ্চিত করুন (%d ফাইল)</item>
-        <item quantity="other">ইনস্টলেশন নিশ্চিত করুন (%d ফাইল)</item>
+        <item quantity="other">ইনস্টলেশন নিশ্চিত করুন (%d ফাইলসমূহ)</item>
     </plurals>
     <string name="install_confirm">ইনস্টল</string>
     <string name="module_package">মডিউল</string>
@@ -422,7 +422,7 @@
     <string name="changes_take_effect_immediately">সব পরিবর্তন সাথে সাথে কার্যকর হবে।</string>
     <plurals name="group_contains_apps">
         <item quantity="one">%d অ্যাপ রয়েছে</item>
-        <item quantity="other">%d অ্যাপ রয়েছে</item>
+        <item quantity="other">%d অ্যাপসমূহ রয়েছে</item>
     </plurals>
     <string name="meta_module_disabled">মডিউল মাউন্ট করা হয়নি, কারণ মেটামডিউল নিষ্ক্রিয়</string>
     <string name="meta_module_removed">মডিউল মাউন্ট করা হয়নি, কারণ মেটামডিউল মুছে ফেলা হচ্ছে</string>
@@ -439,7 +439,7 @@
     <string name="source_code">সোর্স কোড</string>
     <plurals name="assert_support_content">
         <item quantity="one">%1$s, %2$d ডাউনলোড</item>
-        <item quantity="other">%1$s, %2$d ডাউনলোড</item>
+        <item quantity="other">%1$s, %2$d ডাউনলোডসমূহ</item>
     </plurals>
     <string name="show_detail_or_hide_detail">বিস্তারিত দেখান বা লুকান</string>
     <string name="local">স্থানীয়</string>
@@ -486,14 +486,14 @@
     <string name="susfs_standard_avc_log_spoofing_desc">avc লগে \'su\' tcontext স্পুফ করুন। পুরোনো Android এক্সপ্লয়েটের মাধ্যমে অ্যাপকে su শনাক্ত করা থেকে বিরত রাখুন।</string>
     <string name="susfs_standard_hide_sus_mnts">নন-SU প্রসেসের জন্য SUS মাউন্ট লুকান</string>
     <string name="susfs_standard_hide_sus_mnts_desc">নন-su প্রসেসের জন্য sus মাউন্ট লুকায়। এটি ম্যানেজারের আনমাউন্ট সেটিংস বাইপাস করবে। ডিফল্ট আচরণ হলো শুধু আনমাউন্ট তালিকায় থাকা অ্যাপের জন্য লুকানো।</string>
-    <string name="susfs_standard_uname">ইউনেইম</string>
+    <string name="susfs_standard_uname" translatable="false">Uname</string>
     <string name="susfs_standard_uname_version">সংস্করণ</string>
     <string name="susfs_standard_uname_release">রিলিজ</string>
     <string name="susfs_standard_uname_tab_manual">ম্যানুয়াল</string>
     <string name="susfs_standard_uname_tab_slot_info">স্লট তথ্য</string>
     <string name="susfs_standard_uname_slot_info_load_failed">বুট স্লট তথ্য লোড করতে ব্যর্থ</string>
     <string name="susfs_standard_uname_slot_info_empty">কোনো বুট স্লট তথ্য পাওয়া যায়নি</string>
-    <string name="susfs_standard_cmdline_or_bootconfig">Cmdline / Bootconfig (cmdline/বুটকনফিগ )</string>
+    <string name="susfs_standard_cmdline_or_bootconfig" translatable="false">Cmdline / Bootconfig</string>
     <string name="susfs_standard_cmdline_path">নকল cmdline/bootconfig ফাইলের পাথ</string>
     <string name="susfs_standard_current_value">বর্তমান: %1$s</string>
     <string name="susfs_standard_not_set">সেট করা নেই</string>
@@ -579,7 +579,7 @@
     <string name="repo_add_repository">রিপোজিটরি যোগ করুন</string>
     <string name="repo_configure">রিপোজিটরি সেটিংস</string>
     <string name="repo_api_type">API স্টাইল</string>
-    <string name="repo_api_kernel_su">KernelSU মডিউল API</string>
+    <string name="repo_api_kernel_su" translatable="false">KernelSU Modules API</string>
     <string name="repo_api_mmrl">MMRL API</string>
     <string name="repo_server_url">সার্ভার URL</string>
     <string name="repo_sort">সাজান</string>
@@ -604,7 +604,7 @@
     <string name="repo_no_readme">কোনো README উপলব্ধ নেই</string>
     <plurals name="repo_download_count">
         <item quantity="one">%1$d ডাউনলোড</item>
-        <item quantity="other">%1$d ডাউনলোড</item>
+        <item quantity="other">%1$d ডাউনলোডসমূহ</item>
     </plurals>
     <string name="repo_download">ডাউনলোড</string>
     <string name="repo_download_asset">%1$s ডাউনলোড করুন</string>
@@ -671,7 +671,7 @@
     <string name="script_last_run_version">শেষ চালানো: %1$s (versionCode %2$d), exit code %3$d</string>
     <string name="script_never_run">এই ডিভাইসে এখনো চালানো হয়নি</string>
     <string name="script_run_confirm">\"%s\" এখন রুট বিশেষাধিকার নিয়ে চালাবেন?</string>
-    <string name="script_result_success">স্ক্রিপ্ট সফলভাবে শেষ হয়েছে।</string>
+    <string name="script_result_success">স্ক্রিপ্ট সফলভাবে শেষ হয়েছে</string>
     <string name="script_result_not_applicable">এই স্ক্রিপ্ট এই ডিভাইসে প্রযোজ্য নয় (exit code 2)।</string>
     <string name="script_result_failed">স্ক্রিপ্ট exit code %d নিয়ে ব্যর্থ হয়েছে।</string>
     <string name="script_param_required">এই ফিল্ডটি আবশ্যক</string>
@@ -686,4 +686,159 @@
     <string name="superuser_root_access_required">অ্যাপ্লিকেশন লোড করতে রুট অ্যাক্সেস প্রয়োজন।</string>
     <string name="superuser_service_start_failed">RootService চালু হতে ব্যর্থ। অ্যাপ্লিকেশন লোড করতে আবার চেষ্টা করুন।</string>
     <string name="superuser_packages_load_failed">RootService থেকে অ্যাপ্লিকেশন লোড করতে ব্যর্থ। অনুগ্রহ করে আবার চেষ্টা করুন।</string>
+    <string name="force_stop_app_success">অ্যাপ জোরপূর্বক বন্ধ করা হয়েছে</string>
+    <string name="app_profile_template_empty">কোনো টেমপ্লেট উপলব্ধ নেই</string>
+    <string name="settings_set_proxy">প্রক্সি কনফিগারেশন</string>
+    <string name="proxy_type">প্রক্সির ধরন</string>
+    <string name="proxy_system">সিস্টেম সেটিংস ব্যবহার করুন</string>
+    <string name="proxy_http">HTTP</string>
+    <string name="proxy_socks5">SOCKS5</string>
+    <string name="proxy_host">হোস্টনেম বা IP ঠিকানা</string>
+    <string name="proxy_port">পোর্ট</string>
+    <string name="proxy_authentication">প্রক্সি প্রমাণীকরণ</string>
+    <string name="proxy_username">ব্যবহারকারীর নাম</string>
+    <string name="proxy_password">পাসওয়ার্ড</string>
+    <string name="proxy_enter_credentials">ব্যবহারকারীর নাম এবং পাসওয়ার্ড দিন।</string>
+    <string name="proxy_keep_credentials">সংরক্ষিত লগইন রাখতে দুটি ক্ষেত্রই খালি রাখুন।</string>
+    <string name="proxy_invalid_username">ব্যবহারকারীর নাম থেকে কোলন এবং নিয়ন্ত্রণ অক্ষর সরান।</string>
+    <string name="proxy_invalid_password">পাসওয়ার্ড থেকে নিয়ন্ত্রণ অক্ষর সরান।</string>
+    <string name="proxy_credential_too_long">সর্বোচ্চ 255 UTF-8 বাইট ব্যবহার করুন।</string>
+    <string name="proxy_save_failed">প্রক্সি সেটিংস সংরক্ষণ করা যায়নি। আপনার আগের সেটিংস এখনও ব্যবহার হচ্ছে।</string>
+    <string name="proxy_invalid_host">স্কিম বা পোর্ট ছাড়া একটি বৈধ হোস্টনেম বা IP ঠিকানা দিন।</string>
+    <string name="proxy_invalid_port">1 থেকে 65535-এর মধ্যে একটি পোর্ট দিন।</string>
+    <string name="proxy_summary">অ্যাপের ভেতরের HTTP অনুরোধের জন্য প্রক্সি কনফিগার করুন।</string>
+    <string name="external_link_open_failed">লিংক খোলা যায়নি</string>
+    <string name="settings_top_bar_blur_radius">প্রগ্রেসিভ ব্লার ব্যাসার্ধ</string>
+    <string name="settings_top_bar_blur_radius_value">%1$d dp</string>
+    <string name="settings_enable_glass_top_app_bar">প্রগ্রেসিভ ব্লার সক্রিয় করুন</string>
+    <string name="settings_enable_glass_top_app_bar_summary">TopBar এবং BottomBar-এর জন্য প্রগ্রেসিভ ব্লার সক্রিয় করুন</string>
+    <string name="settings_enable_glass_top_app_bar_warning">পরীক্ষামূলক বৈশিষ্ট্য, নিজের ঝুঁকিতে এগিয়ে যান</string>
+    <string name="settings_group_kernel_features">কার্নেল বৈশিষ্ট্য</string>
+    <string name="settings_group_configuration">কনফিগারেশন</string>
+    <string name="settings_group_manager">ম্যানেজার</string>
+    <string name="settings_group_network">নেটওয়ার্ক</string>
+    <string name="settings_group_miscellaneous">বিবিধ</string>
+    <string name="animation_speed">অ্যানিমেশন গতি</string>
+    <string name="animation_speed_off">বন্ধ</string>
+    <string name="animation_speed_half">0.5×</string>
+    <string name="animation_speed_three_quarters">0.75×</string>
+    <string name="animation_speed_normal">1× (সিস্টেম ডিফল্ট)</string>
+    <string name="animation_speed_normal_short">1×</string>
+    <string name="animation_speed_one_and_quarter">1.25×</string>
+    <string name="animation_speed_one_and_half">1.5×</string>
+    <string name="animation_speed_double">2×</string>
+    <string name="animation_speed_custom">%1$.2f×</string>
+    <string name="dpi_preview">%1$s: %2$d</string>
+    <string name="open">খুলুন</string>
+    <string name="local_network_permission_description">স্থানীয় নেটওয়ার্ক হোস্ট থেকে মডিউল আপডেট পরীক্ষা করতে স্থানীয় নেটওয়ার্কের অনুমতি প্রয়োজন।</string>
+    <string name="dynamic_manager_source_debug">ডিবাগ</string>
+    <string name="dynamic_manager_source_toolkit" translatable="false">KernelSU Toolkit</string>
+    <string name="dynamic_manager_source_kernel">কার্নেল</string>
+    <string name="liquid_glass_bottom_bar">লিকুইড গ্লাস</string>
+    <string name="liquid_glass_bottom_bar_summary">ভাসমান নিচের বারে iOS-ধাঁচের গ্লাস এফেক্ট দিন।\nএটির জন্য ব্লার সক্রিয় থাকা প্রয়োজন।</string>
+    <string name="scroll_to_top">উপরে ফিরে যান</string>
+    <string name="wear_webui_load_failed">ঘড়ির মডিউল পৃষ্ঠা লোড করা যায়নি। ফোনের সংযোগ এবং মডিউলের WebUI ফাইল পরীক্ষা করুন।</string>
+    <string name="wear_link_open_failed">লিংক খোলা যায়নি</string>
+    <string name="selected_slot">নির্বাচিত স্লট: %1$s</string>
+    <string name="module_changelog_failed">চেঞ্জলগ আনতে ব্যর্থ: %s</string>
+    <string name="home_support_url">https://patreon.com/weishu</string>
+    <string name="wear_bridge">ঘড়ির লিংক</string>
+    <string name="wear_bridge_summary">আপনার ঘড়ি থেকে মডিউল WebUI এবং লিংকের অনুরোধ গ্রহণ করুন</string>
+    <string name="wear_bridge_disconnect">ঘড়ি সরান</string>
+    <string name="wear_bridge_unsupported">এই ডিভাইস প্রয়োজনীয় ব্লুটুথ সংযোগ সমর্থন করে না।</string>
+    <string name="wear_bridge_permission_required">ফোনে সংযোগ করতে কাছাকাছি ডিভাইসে অ্যাক্সেসের অনুমতি দিন।</string>
+    <string name="wear_bridge_bluetooth_disabled">উভয় ডিভাইসে ব্লুটুথ চালু করুন।</string>
+    <string name="wear_bridge_setup_required">ফোনের ম্যানেজারে রিসিভার সক্রিয় করুন।</string>
+    <string name="wear_bridge_connect_failed">সংযোগ ব্যর্থ হয়েছে। উভয় ডিভাইস কাছাকাছি আছে এবং ফোনের রিসিভার সক্রিয় আছে কি না পরীক্ষা করুন।</string>
+    <string name="wear_bridge_association_unsupported">এই ফোনে কম্প্যানিয়ন ডিভাইস অ্যাসোসিয়েশন উপলব্ধ নেই।</string>
+    <string name="wear_bridge_notification_required">ম্যানেজার ব্যাকগ্রাউন্ডে থাকা অবস্থায় অনুরোধ নিশ্চিত করতে ফোনের নোটিফিকেশনের অনুমতি দিন।</string>
+    <string name="wear_bridge_notification">আপনার ঘড়ি থেকে আসা অনুরোধ দেখতে ট্যাপ করুন।</string>
+    <string name="wear_bridge_notification_title">ঘড়ির অনুরোধ নিশ্চিতকরণের অপেক্ষায়</string>
+    <string name="wear_bridge_receiving">ঘড়ি থেকে অনুরোধ গ্রহণ করতে প্রস্তুত</string>
+    <string name="wear_bridge_background_help">রিসিভার সক্রিয় রাখুন। ব্যাকগ্রাউন্ড অনুরোধ নোটিফিকেশন হিসেবে দেখা যাবে; চালিয়ে যেতে ট্যাপ করুন। সিস্টেম ব্যাকগ্রাউন্ড পুনঃসংযোগ ঐচ্ছিক এবং এটি আপনার ফোনের উপর নির্ভর করে।</string>
+    <string name="wear_bridge_app_settings">ফোন অ্যাপের সেটিংস</string>
+    <string name="wear_bridge_phone_help">রিসিভার সক্রিয় করুন এবং কাছাকাছি ডিভাইসে অ্যাক্সেস দিন। পেয়ারিংয়ের সময় ছয় অঙ্কের কোড মিলিয়ে দেখুন এবং উভয় ডিভাইসে অনুমোদন করুন। ভবিষ্যতের প্রম্পট এড়াতে ঘড়িটিকে মনে রাখতে পারেন।</string>
+    <string name="wear_bridge_disconnect_message">%1$s সরিয়ে এর সংরক্ষিত অনুমোদন ও সিস্টেম অ্যাসোসিয়েশন মুছে ফেলে রিসিভার বন্ধ করবেন?</string>
+    <string name="wear_phone_not_connected">ঘড়ি কোনো ফোনের সাথে সংযুক্ত নয়</string>
+    <string name="wear_phone_result_unknown">ফলাফল নিশ্চিত করা যায়নি। আপনার ফোন পরীক্ষা করুন।</string>
+    <string name="wear_bridge_active_connection">%1$s-এর সাথে সংযুক্ত</string>
+    <string name="wear_phone_connection_failed">ফোনে সংযোগ করা যায়নি</string>
+    <string name="wear_phone_checking">ফোনের সংযোগ পরীক্ষা করা হচ্ছে</string>
+    <string name="wear_bridge_connecting">ফোনে সংযোগ করা হচ্ছে</string>
+    <string name="wear_bridge_confirming">আপনার ফোনে নিশ্চিত করুন</string>
+    <string name="wear_bridge_permission_short">ব্লুটুথ অনুমতি প্রত্যাখ্যাত</string>
+    <string name="wear_bridge_bluetooth_short">ব্লুটুথ চালু করুন</string>
+    <string name="wear_bridge_pair_short">কোনো পেয়ার করা ফোন নেই</string>
+    <string name="wear_bridge_notification_short">ফোনের নোটিফিকেশনের অনুমতি দিন</string>
+    <string name="wear_bridge_not_paired">ব্লুটুথ সেটিংসে একটি ফোন পেয়ার করুন।</string>
+    <string name="wear_bridge_rejected">অনুরোধ প্রত্যাখ্যান করা হয়েছে</string>
+    <string name="wear_bridge_receiver">ঘড়ির অনুরোধ গ্রহণ করুন</string>
+    <string name="wear_bridge_remember">পরের বার না জিজ্ঞাসা করেই এই ঘড়িটিকে অনুমতি দিন</string>
+    <string name="wear_bridge_allow_once">কোড মিলেছে, অনুমতি দিন</string>
+    <string name="wear_bridge_pairing_code">পেয়ারিং কোড: %1$s</string>
+    <string name="wear_bridge_compare_code">কোড মিললেই কেবল উভয় ডিভাইসে অনুমোদন করুন।</string>
+    <string name="wear_bridge_wait_for_watch">আপনার ঘড়িতে অনুমোদনের অপেক্ষা করা হচ্ছে…</string>
+    <string name="wear_bridge_request_title">আপনার ঘড়ি থেকে অনুরোধ</string>
+    <string name="wear_bridge_request_from">ডিভাইস: %1$s</string>
+    <string name="wear_bridge_request_webui">এই মডিউলের WebUI খুলবেন? এর ফাইল ও কমান্ড ঘড়ি পরিচালনা করবে।</string>
+    <string name="wear_bridge_request_link">ফোনের ব্রাউজারে এই লিংক খুলবেন?</string>
+    <string name="wear_bridge_background_restore">সিস্টেম ব্যাকগ্রাউন্ড পুনঃসংযোগ (ঐচ্ছিক)</string>
+    <string name="wear_bridge_phone_title">ঘড়ির সংযোগ</string>
+    <string name="wear_bridge_receiver_section">রিসিভার</string>
+    <string name="wear_bridge_receiver_off">রিসিভার বন্ধ আছে</string>
+    <string name="wear_bridge_receiver_starting">রিসিভার চালু করা হচ্ছে…</string>
+    <string name="wear_bridge_receiver_not_ready">রিসিভার প্রস্তুত নয়। এটি বন্ধ করে আবার চালু করুন।</string>
+    <string name="wear_bridge_receiver_waiting">প্রস্তুত। ঘড়ির অনুরোধের অপেক্ষা করা হচ্ছে।</string>
+    <string name="wear_bridge_my_watch">আমার ঘড়ি</string>
+    <string name="wear_bridge_no_watch">এখনো কোনো ঘড়ি যোগ করা হয়নি</string>
+    <string name="wear_bridge_connect_steps">প্রথমে ব্লুটুথের মাধ্যমে আপনার ফোন ও ঘড়ি পেয়ার করুন।\n1. এই ফোনে রিসিভার চালু করুন।\n2. ঘড়ির ম্যানেজার থেকে একটি WebUI বা লিংকের অনুরোধ পাঠান।\n3. ছয় অঙ্কের কোড মিলিয়ে দেখুন এবং মিললে উভয় ডিভাইসে অনুমোদন করুন।</string>
+    <string name="wear_bridge_remember_summary">বন্ধ থাকলে প্রতিটি অনুরোধে উভয় ডিভাইসে অনুমোদন প্রয়োজন।</string>
+    <string name="wear_bridge_permissions_background">অনুমতি ও ব্যাকগ্রাউন্ড অ্যাক্সেস</string>
+    <string name="wear_bridge_nearby_permission">কাছাকাছি ডিভাইস</string>
+    <string name="wear_bridge_phone_permission_required">আপনার ঘড়ি থেকে অনুরোধ গ্রহণ করতে কাছাকাছি ডিভাইসে অ্যাক্সেসের অনুমতি দিন।</string>
+    <string name="wear_bridge_notifications_permission">নোটিফিকেশন</string>
+    <string name="wear_bridge_permission_allowed">অনুমোদিত</string>
+    <string name="wear_bridge_permission_not_allowed">অনুমতি নেই। সেটিংস খুলতে ট্যাপ করুন।</string>
+    <string name="wear_bridge_background_unassociated">আপনার ঘড়ি কাছে থাকলে সিস্টেমকে রিসিভার পুনরুদ্ধার করার অনুমতি দিন।</string>
+    <string name="wear_bridge_background_associating">সিস্টেমের নিশ্চিতকরণের অপেক্ষা করা হচ্ছে…</string>
+    <string name="wear_bridge_background_associated">এই ঘড়িটি অ্যাপের সাথে অ্যাসোসিয়েট করা আছে।</string>
+    <string name="wear_bridge_background_failed">ব্যাকগ্রাউন্ড পুনঃসংযোগ সেট আপ করা যায়নি। অনুগ্রহ করে আবার চেষ্টা করুন।</string>
+    <string name="wear_bridge_device_management">ডিভাইস ব্যবস্থাপনা</string>
+    <string name="wear_theme_color_applied">থিম রঙ প্রয়োগ করা হয়েছে।</string>
+    <string name="susfs_priority_uid_filter_title">প্রায়োরিটি UID ফিল্টার</string>
+    <string name="susfs_priority_uid_filter_description">যেসব অ্যাপের UID প্রায়োরিটি এবং I/O প্রায়োরিটি সিস্টেম কলে লুকানো থাকবে সেগুলো নির্বাচন করুন। অ্যাপ UID 10000–19999-এর ক্ষেত্রে প্রযোজ্য। পরিবর্তন সাথে সাথে কার্যকর হয় এবং রিবুটের পরে পুনরুদ্ধার হয়। একই UID ভাগ করা অ্যাপগুলো একসাথে প্রভাবিত হয়।</string>
+    <string name="susfs_sus_path_uid_filter_title">SUS পাথ দৃশ্যমানতা</string>
+    <string name="susfs_sus_path_uid_filter_description">SUSFS দ্বারা লুকানো পাথ যেসব অ্যাপ দেখতে পাবে সেগুলো নির্বাচন করুন। অন্য সাধারণ অ্যাপগুলো এই পথ দেখতে পায় না। শুধুমাত্র অ্যাপ UID 10000–19999 নির্বাচন করা যায়। পরিবর্তন সাথে সাথে কার্যকর হয় এবং রিবুটের পরে পুনরুদ্ধার হয়। একই UID ভাগ করা অ্যাপগুলো একসাথে প্রভাবিত হয়।</string>
+    <string name="susfs_uid_filter_search">অ্যাপ খুঁজুন</string>
+    <string name="susfs_uid_filter_loading">অ্যাপ লোড হচ্ছে…</string>
+    <string name="magica_name" translatable="false">Magica</string>
+    <string name="settings_adb_root" translatable="false">ADB Root</string>
+    <string name="profile" translatable="false">App Profile</string>
+    <string name="predictive_back_animation_miuix" translatable="false">Miuix</string>
+    <string name="susfs_kstat_field_ino" translatable="false">ino</string>
+    <string name="susfs_kstat_field_dev" translatable="false">dev</string>
+    <string name="susfs_kstat_field_nlink" translatable="false">nlink</string>
+    <string name="susfs_kstat_field_size" translatable="false">size</string>
+    <string name="susfs_kstat_field_atime" translatable="false">atime</string>
+    <string name="susfs_kstat_field_atime_nsec" translatable="false">atime_nsec</string>
+    <string name="susfs_kstat_field_mtime" translatable="false">mtime</string>
+    <string name="susfs_kstat_field_mtime_nsec" translatable="false">mtime_nsec</string>
+    <string name="susfs_kstat_field_ctime" translatable="false">ctime</string>
+    <string name="susfs_kstat_field_ctime_nsec" translatable="false">ctime_nsec</string>
+    <string name="susfs_kstat_field_blocks" translatable="false">blocks</string>
+    <string name="susfs_kstat_field_blksize" translatable="false">blksize</string>
+    <string name="project_url" translatable="false">https://github.com/Baka-SU/BakaSU</string>
+    <string name="app_version" translatable="false">%1$s (%2$d)</string>
+    <string name="palette_tonal_spot" translatable="false">Tonal Spot</string>
+    <string name="palette_neutral" translatable="false">Neutral</string>
+    <string name="palette_vibrant" translatable="false">Vibrant</string>
+    <string name="palette_expressive" translatable="false">Expressive</string>
+    <string name="palette_rainbow" translatable="false">Rainbow</string>
+    <string name="palette_fruit_salad" translatable="false">Fruit Salad</string>
+    <string name="palette_monochrome" translatable="false">Monochrome</string>
+    <string name="palette_fidelity" translatable="false">Fidelity</string>
+    <string name="palette_content" translatable="false">Content</string>
+    <string name="palette_cmf" translatable="false">CMF</string>
+    <string name="color_spec" translatable="false">Spec %1$s</string>
+    <string name="telegram_group_url" translatable="false">https://t.me/BakaSU_Grp</string>
 </resources>

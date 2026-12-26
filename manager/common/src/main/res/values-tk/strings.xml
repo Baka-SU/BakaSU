@@ -12,8 +12,8 @@
     <string name="home_manager_version">Menegeriň wersiýasy</string>
     <string name="home_selinux_status">SELinux ýagdaýy</string>
     <string name="selinux_status_disabled">Öçürilen</string>
-    <string name="selinux_status_enforcing">Enforcing</string>
-    <string name="selinux_status_permissive">Permissive</string>
+    <string name="selinux_status_enforcing">Mejbur edilen</string>
+    <string name="selinux_status_permissive">Rugsat berlen</string>
     <string name="home_seccomp_status">Seccomp ýagdaýy</string>
     <string name="seccomp_status_not_supported">Goldaw ýok</string>
     <string name="seccomp_status_disabled">Öçük</string>
@@ -45,4 +45,79 @@
     <string name="module">Modullar</string>
     <string name="module_repo">Modul Repo</string>
     <string name="module_sort_action_first">Tertiple (Ilki hereket)</string>
+    <string name="uninstall">Aýyr</string>
+    <string name="module_sort_enabled_first">Tertiple (Ilki açylanlar)</string>
+    <string name="reboot">Täzeden başlat</string>
+    <string name="settings">Sazlamalar</string>
+    <string name="reboot_soft">Ýumşak täzeden başlatma</string>
+    <string name="reboot_userspace">Ulanyjy giňişligini täzeden başlatmak</string>
+    <string name="reboot_recovery">Recovery režimine täzeden başlat</string>
+    <string name="module_sort_star_first">Tertiple (Ilki ýyldyzlar)</string>
+    <string name="install">Gur</string>
+    <string name="reboot_edl">EDL režimine täzeden başlat</string>
+    <string name="reboot_download">Download režimine täzeden başlat</string>
+    <string name="about">Barada</string>
+    <string name="about_app_icon"><![CDATA[Ähli ikonalarda ähli hukuklar goralan we awtorlyk huky %1$s degişlidir]]></string>
+    <string name="get_source_code_detail">Çeşme koduny GitHub-da barla</string>
+    <string name="join_telegram_group_detail">Telegram kanalymyza goşul</string>
+    <string name="open_source_license">Açyk çeşme ygtyýarnamasy</string>
+    <string name="open_source_license_settings_description">Üçünji tarap açyk çeşme kitaphanalaryny we olaryň ygtyýarnamalaryny gör</string>
+    <string name="no_license_text">Ygtyýarnama teksti elýeterli däl.</string>
+    <string name="visit_home_page">Baş sahypa baryp gör</string>
+    <string name="module_uninstall_confirm">%s modulyny aýyrmak isleýändigiňize ynanýarsyňyzmy?</string>
+    <string name="module_uninstall_success">%s aýryldy</string>
+    <string name="module_uninstall_failed">Aýryp bolmady: %s</string>
+    <string name="metamodule_uninstall_confirm">%s modulyny aýyrmak isleýändigiňize ynanýarsyňyzmy? Bu hereket ähli modullara täsir eder we meta-modul tarapyndan üpjün edilýän käbir aýratynlyklar (meselem, mount) indi işlemegini bes eder</string>
+    <string name="module_author">Awtory</string>
+    <string name="module_version">Wersiýa</string>
+    <string name="show_system_apps">Ulgam programmalaryny görkez</string>
+    <string name="jailbreak_mode">Jailbreak režimi</string>
+    <string name="send_log">Loglary iber</string>
+    <string name="home_jailbreak">Jailbreak</string>
+    <string name="jailbreak_flash_warning">Siz **Jailbreak režiminde**. **Gulpy ýapyk bootloader** bolan enjamda bölüme ýazmak AVB (Android Verified Boot) bozar we enjamyň **işlemeginiň öňüni alyp biler**.\n\nDowam etmezden öň bootloader-iňiziň gulpunyň açykdygyny barlap görüň!</string>
+    <string name="jailbreak_flash_warning_countdown">Dowam et (%1$d)</string>
+    <string name="settings_auto_jailbreak">Awtomatik jailbreak</string>
+    <string name="settings_auto_jailbreak_summary">Açylyşda Permissive SELinux anyklanda ygtyýarlyklary ýokarlandyrmak üçin awtomatik usulda %1$s ulanyň. Bu programmada awtomatik işe başlamak rugsady talap edilýär.</string>
+    <string name="settings_soft_reboot">Täzeden başlatmagyň ýerine ýumşak täzeden başlat</string>
+    <string name="settings_soft_reboot_summary">Modullary gurnanda, täzelände ýa-da açyp-ýapanda doly täzeden başlatmagyň ýerine ýumşak täzeden başlatmany ulanyň.</string>
+    <string name="settings_shell_su_adb_only">Shell rooty diňe ADB bilen çäklendir</string>
+    <string name="settings_shell_su_adb_only_summary">Shell prosesler üçin goşmaça barlaglary aç: diňe adbd ýa-da KernelSU root prosesi tarapyndan başlanylan shell prosesleri root ygtyýaryny alyp biler</string>
+    <string name="reboot_bootloader">Bootloader režimine täzeden başlat</string>
+    <string name="join_telegram_group">Jemgyýete goşul</string>
+    <string name="license">Ygtyýarnama: %s</string>
+    <string name="safe_mode">Howpsuz režim</string>
+    <string name="magica_name" translatable="false">Magica</string>
+    <string name="settings_adb_root" translatable="false">ADB Root</string>
+    <string name="profile" translatable="false">App Profile</string>
+    <string name="predictive_back_animation_miuix" translatable="false">Miuix</string>
+    <string name="susfs_standard_uname" translatable="false">Uname</string>
+    <string name="dynamic_manager_source_toolkit" translatable="false">KernelSU Toolkit</string>
+    <string name="repo_api_kernel_su" translatable="false">KernelSU Modules API</string>
+    <string name="susfs_kstat_field_ino" translatable="false">ino</string>
+    <string name="susfs_kstat_field_dev" translatable="false">dev</string>
+    <string name="susfs_kstat_field_nlink" translatable="false">nlink</string>
+    <string name="susfs_kstat_field_size" translatable="false">size</string>
+    <string name="susfs_kstat_field_atime" translatable="false">atime</string>
+    <string name="susfs_kstat_field_atime_nsec" translatable="false">atime_nsec</string>
+    <string name="susfs_kstat_field_mtime" translatable="false">mtime</string>
+    <string name="susfs_kstat_field_mtime_nsec" translatable="false">mtime_nsec</string>
+    <string name="susfs_kstat_field_ctime" translatable="false">ctime</string>
+    <string name="susfs_kstat_field_ctime_nsec" translatable="false">ctime_nsec</string>
+    <string name="susfs_kstat_field_blocks" translatable="false">blocks</string>
+    <string name="susfs_kstat_field_blksize" translatable="false">blksize</string>
+    <string name="project_url" translatable="false">https://github.com/Baka-SU/BakaSU</string>
+    <string name="app_version" translatable="false">%1$s (%2$d)</string>
+    <string name="palette_tonal_spot" translatable="false">Tonal Spot</string>
+    <string name="palette_neutral" translatable="false">Neutral</string>
+    <string name="palette_vibrant" translatable="false">Vibrant</string>
+    <string name="palette_expressive" translatable="false">Expressive</string>
+    <string name="palette_rainbow" translatable="false">Rainbow</string>
+    <string name="palette_fruit_salad" translatable="false">Fruit Salad</string>
+    <string name="palette_monochrome" translatable="false">Monochrome</string>
+    <string name="palette_fidelity" translatable="false">Fidelity</string>
+    <string name="palette_content" translatable="false">Content</string>
+    <string name="palette_cmf" translatable="false">CMF</string>
+    <string name="color_spec" translatable="false">Spec %1$s</string>
+    <string name="telegram_group_url" translatable="false">https://t.me/BakaSU_Grp</string>
+    <string name="susfs_standard_cmdline_or_bootconfig" translatable="false">Cmdline / Bootconfig</string>
 </resources>
