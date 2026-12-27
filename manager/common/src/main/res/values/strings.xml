@@ -851,4 +851,16 @@
     <string name="palette_cmf" translatable="false">CMF</string>
     <string name="color_spec" translatable="false">Spec %1$s</string>
     <string name="telegram_group_url" translatable="false">https://t.me/BakaSU_Grp</string>
+    <string name="module_export">Export modules</string>
+    <string name="module_export_success">Exported %1$d module(s)</string>
+    <string name="module_export_failed">Failed to export modules</string>
+    <string name="module_export_empty">No modules available to export</string>
+    <string name="install_jailbreak">Jailbreak</string>
+    <string name="install_jailbreak_summary">Use built-in DirtyFrag exploit to load LKM</string>
+    <string name="install_jailbreak_selinux">Post-exploit SELinux</string>
+    <string name="install_jailbreak_selinux_enforcing">Enforcing</string>
+    <string name="install_jailbreak_selinux_permissive">Permissive</string>
+    <string name="install_jailbreak_local_lkm">Local LKM</string>
+    <string name="install_jailbreak_local_lkm_summary">Use a local .ko file from device instead of downloading from GitHub</string>
+    <string name="install_jailbreak_note">ExBakaSU\'s built-in jailbreak use DirtyFrag. Other CVE exploits is not supported. And internet connection is required if you doesn\'t use local LKM file.</string>
 </resources>

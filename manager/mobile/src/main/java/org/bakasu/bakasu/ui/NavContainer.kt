@@ -842,6 +842,13 @@ private fun Route.Flash.toFlashIt(): FlashIt = when (flashType) {
         forceBackup = forceBackup,
     )
 
+    Route.Flash.TYPE_JAILBREAK -> FlashIt.FlashJailbreak(
+        lkmUri = lkmUri,
+        kmi = kmi,
+        selinuxEnforcing = selinuxEnforcing,
+        allowShell = allowShell,
+    )
+
     Route.Flash.TYPE_MODULE -> FlashIt.FlashModule(uris.firstOrNull().orEmpty())
 
     Route.Flash.TYPE_MODULES -> FlashIt.FlashModules(uris, currentIndex)

@@ -20,6 +20,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.bakasu.bakasu.data.file.ModuleFileRepository
+import org.bakasu.bakasu.data.network.HttpClientProvider
 import org.bakasu.bakasu.data.shell.KsuCliRepository
 import org.bakasu.bakasu.domain.model.FlashOperation
 import org.bakasu.bakasu.domain.model.FlashOperationUpdate
@@ -33,7 +34,11 @@ class FlashRepository(
     private val applicationScope: CoroutineScope,
     private val moduleFileRepository: ModuleFileRepository,
     private val ksuCliRepository: KsuCliRepository,
+    private val httpClientProvider: HttpClientProvider,
 ) {
+    private val dirtyFragRunner by lazy {
+        DirtyFragJailbreakRunner(application, httpClientProvider)
+    }
     private val workerState = HorizonKernelState()
     private val mutableSession = MutableStateFlow(KernelFlashSession())
     val kernelFlashSession: StateFlow<KernelFlashSession> = mutableSession.asStateFlow()
@@ -138,6 +143,16 @@ class FlashRepository(
                         onFinish,
                         onStdout,
                         onStderr,
+                    )
+
+                    is FlashOperation.Jailbreak -> dirtyFragRunner.run(
+                        lkmUri = operation.lkmUri,
+                        kmi = operation.kmi,
+                        selinuxEnforcing = operation.selinuxEnforcing,
+                        allowShell = operation.allowShell,
+                        onFinish = onFinish,
+                        onStdout = onStdout,
+                        onStderr = onStderr,
                     )
 
                     FlashOperation.Restore -> ksuCliRepository.restoreBoot(

@@ -79,6 +79,7 @@ import org.bakasu.bakasu.domain.usecase.EnqueueManagerUpdateUseCase
 import org.bakasu.bakasu.domain.usecase.EnsureManagerInstalledUseCase
 import org.bakasu.bakasu.domain.usecase.ExecuteFlashOperationUseCase
 import org.bakasu.bakasu.domain.usecase.ExecuteModuleActionUseCase
+import org.bakasu.bakasu.domain.usecase.ExportModulesUseCase
 import org.bakasu.bakasu.domain.usecase.ExportProfileTemplatesUseCase
 import org.bakasu.bakasu.domain.usecase.ExtractModuleIdUseCase
 import org.bakasu.bakasu.domain.usecase.ExtractModuleNameUseCase
@@ -275,7 +276,7 @@ val repositoryModule = module {
     singleOf(::ManagerUpdateRepository)
     singleOf(::ApplicationControlRepository)
     singleOf(::DownloadRepository)
-    single { FlashRepository(get(), get(applicationScopeQualifier), get(), get()) }
+    single { FlashRepository(get(), get(applicationScopeQualifier), get(), get(), get()) }
     singleOf(::KernelRepository)
     singleOf(::HomeRuntimeRepository)
     singleOf(::HomeStateRepository)
@@ -417,6 +418,7 @@ val useCaseModule = module {
     factoryOf(::RefreshInstalledModulesUseCase)
     factoryOf(::CalculateInstalledModuleSizeUseCase)
     factoryOf(::UpdateCachedModuleEnabledUseCase)
+    factoryOf(::ExportModulesUseCase)
     factoryOf(::ExecuteModuleActionUseCase)
     factoryOf(::PeekOneshotScriptUseCase)
     factoryOf(::PrepareScriptUseCase)

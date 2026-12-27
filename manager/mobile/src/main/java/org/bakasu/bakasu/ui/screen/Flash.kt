@@ -677,6 +677,13 @@ sealed class FlashIt : Parcelable {
         val forceBackup: Boolean = false,
     ) : FlashIt()
 
+    data class FlashJailbreak(
+        val lkmUri: String? = null,
+        val kmi: String? = null,
+        val selinuxEnforcing: Boolean = true,
+        val allowShell: Boolean = false,
+    ) : FlashIt()
+
     data class FlashModule(val uri: String) : FlashIt()
     data class FlashModules(val uris: List<String>, val currentIndex: Int = 0) : FlashIt()
     data class FlashModuleUpdate(val uri: String) : FlashIt() // 模块更新
@@ -720,6 +727,13 @@ private suspend fun flashIt(
             allowShell = flashIt.allowShell,
             enableAdb = flashIt.enableAdb,
             forceBackup = flashIt.forceBackup,
+        )
+
+        is FlashIt.FlashJailbreak -> FlashOperation.Jailbreak(
+            lkmUri = flashIt.lkmUri,
+            kmi = flashIt.kmi,
+            selinuxEnforcing = flashIt.selinuxEnforcing,
+            allowShell = flashIt.allowShell,
         )
 
         is FlashIt.FlashModule -> FlashOperation.Module(flashIt.uri)

@@ -96,9 +96,11 @@ sealed interface Route :
         val allowShell: Boolean = false,
         val enableAdb: Boolean = false,
         val forceBackup: Boolean = false,
+        val selinuxEnforcing: Boolean = true,
     ) : Route {
         companion object {
             const val TYPE_BOOT = "boot"
+            const val TYPE_JAILBREAK = "jailbreak"
             const val TYPE_MODULE = "module"
             const val TYPE_MODULES = "modules"
             const val TYPE_MODULE_UPDATE = "module_update"
@@ -124,6 +126,19 @@ sealed interface Route :
                 allowShell = allowShell,
                 enableAdb = enableAdb,
                 forceBackup = forceBackup,
+            )
+
+            fun jailbreak(
+                lkmUri: String?,
+                kmi: String?,
+                selinuxEnforcing: Boolean,
+                allowShell: Boolean = false,
+            ) = Flash(
+                flashType = TYPE_JAILBREAK,
+                lkmUri = lkmUri,
+                kmi = kmi,
+                selinuxEnforcing = selinuxEnforcing,
+                allowShell = allowShell,
             )
 
             fun module(uri: String) = Flash(TYPE_MODULE, uris = listOf(uri))

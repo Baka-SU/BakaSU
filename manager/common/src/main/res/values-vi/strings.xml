@@ -703,4 +703,16 @@
     <string name="settings_enable_glass_top_app_bar">Bật chế độ làm mờ dần</string>
     <string name="settings_enable_glass_top_app_bar_summary">Bật hiệu ứng làm mờ dần cho thanh trên cùng và thanh dưới cùng</string>
     <string name="settings_enable_glass_top_app_bar_warning">Đây là tính năng thử nghiệm, hãy tự chịu rủi ro khi sử dụng</string>
+    <string name="module_export">Xuất module</string>
+    <string name="module_export_success">Đã xuất %1$d module</string>
+    <string name="module_export_failed">Xuất module thất bại</string>
+    <string name="module_export_empty">Không có module nào để xuất</string>
+    <string name="install_jailbreak">Jailbreak</string>
+    <string name="install_jailbreak_summary">Sử dụng exploit DirtyFrag tích hợp sẵn để nạp LKM</string>
+    <string name="install_jailbreak_selinux">SELinux sau khi exploit</string>
+    <string name="install_jailbreak_selinux_enforcing">Enforcing</string>
+    <string name="install_jailbreak_selinux_permissive">Permissive</string>
+    <string name="install_jailbreak_local_lkm">Local LKM</string>
+    <string name="install_jailbreak_local_lkm_summary">Chọn file LKM (.ko) từ máy thay vì tải từ GitHub</string>
+    <string name="install_jailbreak_note">ExBakaSU\'s built-in jailbreak use DirtyFrag. Other CVE exploits is not supported. And internet connection is required if you doesn\'t use local LKM file.</string>
 </resources>

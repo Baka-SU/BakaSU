@@ -24,6 +24,7 @@ import androidx.compose.material.icons.twotone.AutoFixHigh
 import androidx.compose.material.icons.twotone.ExpandMore
 import androidx.compose.material.icons.twotone.FileOpen
 import androidx.compose.material.icons.twotone.FileUpload
+import androidx.compose.material.icons.twotone.Security
 import androidx.compose.material.icons.twotone.Settings
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
@@ -67,6 +68,7 @@ import org.bakasu.bakasu.domain.model.LkmSelection
 import org.bakasu.bakasu.ui.component.AppTopAppBar
 import org.bakasu.bakasu.ui.component.DialogHandle
 import org.bakasu.bakasu.ui.component.HorizontalPagerWithInteraction
+import org.bakasu.bakasu.ui.component.WarningCard
 import org.bakasu.bakasu.ui.component.rememberConfirmDialog
 import org.bakasu.bakasu.ui.component.rememberCustomDialog
 import org.bakasu.bakasu.ui.component.settings.AppBackButton
@@ -247,6 +249,9 @@ private fun LKMInstallPage(
     var lkmInstallMethod by remember { mutableStateOf<InstallMethod?>(null) }
     var lkmSelection by remember { mutableStateOf<LkmSelection>(LkmSelection.KmiNone) }
     var lkmFileName by remember { mutableStateOf<String?>(null) }
+    var postExploitSelinuxEnforcing by remember { mutableStateOf(true) }
+    var jailbreakLocalLkmUri by remember { mutableStateOf<String?>(null) }
+    var jailbreakLocalLkmName by remember { mutableStateOf<String?>(null) }
     var allowShell by remember { mutableStateOf(false) }
     var enableAdb by remember { mutableStateOf(false) }
     var forceBackup by remember { mutableStateOf(false) }
@@ -259,7 +264,8 @@ private fun LKMInstallPage(
         label = "AdvRotation",
     )
 
-    val lkmMethods = remember(rootAvailable, isAbDevice, isGKI, selectFileTip) {
+    val jailbreakSummary = stringResource(R.string.install_jailbreak_summary)
+    val lkmMethods = remember(rootAvailable, isAbDevice, isGKI, selectFileTip, jailbreakSummary) {
         buildList {
             add(InstallMethod.SelectFile(summary = selectFileTip))
             if (isGKI && rootAvailable) {
@@ -268,6 +274,7 @@ private fun LKMInstallPage(
                     add(InstallMethod.DirectInstallToInactiveSlot)
                 }
             }
+            add(InstallMethod.Jailbreak(summary = jailbreakSummary))
         }
     }
 
@@ -313,6 +320,27 @@ private fun LKMInstallPage(
         }
     }
 
+    val selectJailbreakLkmLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.StartActivityForResult(),
+    ) {
+        if (it.resultCode == Activity.RESULT_OK) {
+            it.data?.data?.let { uri ->
+                if (isKoFile(context, uri)) {
+                    jailbreakLocalLkmUri = uri.toString()
+                    jailbreakLocalLkmName = uri.lastPathSegment ?: uri.toString()
+                } else {
+                    jailbreakLocalLkmUri = null
+                    jailbreakLocalLkmName = null
+                    Toast.makeText(
+                        context,
+                        installOnlySupportKoFile,
+                        Toast.LENGTH_SHORT,
+                    ).show()
+                }
+            }
+        }
+    }
+
     val onMethodClick = { option: InstallMethod ->
         when (option) {
             is InstallMethod.SelectFile -> {
@@ -333,6 +361,10 @@ private fun LKMInstallPage(
 
             is InstallMethod.DirectInstallToInactiveSlot -> {
                 confirmDialog.showConfirm(dialogTitle, dialogContent)
+            }
+
+            is InstallMethod.Jailbreak -> {
+                lkmInstallMethod = option
             }
 
             is InstallMethod.HorizonKernel -> Unit
@@ -364,6 +396,17 @@ private fun LKMInstallPage(
                     )
                 }
 
+                is InstallMethod.Jailbreak -> {
+                    navigator.push(
+                        Route.Flash.jailbreak(
+                            lkmUri = jailbreakLocalLkmUri,
+                            kmi = currentKmi.takeIf { it.isNotBlank() },
+                            selinuxEnforcing = postExploitSelinuxEnforcing,
+                            allowShell = allowShell,
+                        ),
+                    )
+                }
+
                 is InstallMethod.HorizonKernel -> Unit
             }
         }
@@ -378,7 +421,11 @@ private fun LKMInstallPage(
     }
 
     val onClickNext = {
-        if (isGKI && lkmSelection == LkmSelection.KmiNone && currentKmi.isBlank()) {
+        if (lkmInstallMethod !is InstallMethod.Jailbreak &&
+            isGKI &&
+            lkmSelection == LkmSelection.KmiNone &&
+            currentKmi.isBlank()
+        ) {
             selectKmiDialog.show()
         } else {
             onLkmInstall()
@@ -426,6 +473,67 @@ private fun LKMInstallPage(
                             },
                         )
                     }
+                }
+            }
+        }
+
+        if (lkmInstallMethod is InstallMethod.Jailbreak) {
+            item {
+                val selinuxItems = listOf(
+                    stringResource(R.string.install_jailbreak_selinux_enforcing),
+                    stringResource(R.string.install_jailbreak_selinux_permissive),
+                )
+                SegmentedColumn {
+                    item {
+                        SettingsChooseWidget(
+                            icon = Icons.TwoTone.Security,
+                            items = selinuxItems,
+                            selectedIndex = if (postExploitSelinuxEnforcing) 0 else 1,
+                            title = stringResource(R.string.install_jailbreak_selinux),
+                            onSelectedIndexChange = { index ->
+                                postExploitSelinuxEnforcing = (index == 0)
+                            },
+                        )
+                    }
+                    item {
+                        val hasLocalLkm = jailbreakLocalLkmUri != null
+                        SettingsBaseWidget(
+                            icon = Icons.TwoTone.FileOpen,
+                            title = stringResource(R.string.install_jailbreak_local_lkm),
+                            description = stringResource(R.string.install_jailbreak_local_lkm_summary),
+                            selected = hasLocalLkm,
+                            onClick = {
+                                if (hasLocalLkm) {
+                                    jailbreakLocalLkmUri = null
+                                    jailbreakLocalLkmName = null
+                                } else {
+                                    selectJailbreakLkmLauncher.launch(
+                                        Intent(Intent.ACTION_GET_CONTENT).apply {
+                                            type = "application/octet-stream"
+                                        },
+                                    )
+                                }
+                            },
+                            descriptionColumnContent = if (hasLocalLkm) {
+                                {
+                                    Text(
+                                        text = jailbreakLocalLkmName ?: "",
+                                        style = MaterialTheme.typography.bodyMedium,
+                                    )
+                                }
+                            } else {
+                                null
+                            },
+                        )
+                    }
+                }
+            }
+
+            item {
+                Box(modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
+                    WarningCard(
+                        message = stringResource(R.string.install_jailbreak_note),
+                    )
                 }
             }
         }
@@ -864,6 +972,11 @@ sealed class InstallMethod {
         override val label: Int
             get() = R.string.install_inactive_slot
     }
+
+    data class Jailbreak(
+        @param:StringRes override val label: Int = R.string.install_jailbreak,
+        override val summary: String? = null,
+    ) : InstallMethod()
 
     data class HorizonKernel(
         val uri: Uri? = null,

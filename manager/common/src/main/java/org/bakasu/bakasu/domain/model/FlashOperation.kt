@@ -12,6 +12,12 @@ sealed interface FlashOperation {
     ) : FlashOperation
 
     data class Module(val uri: String) : FlashOperation
+    data class Jailbreak(
+        val lkmUri: String? = null,
+        val kmi: String? = null,
+        val selinuxEnforcing: Boolean = true,
+        val allowShell: Boolean = false,
+    ) : FlashOperation
     data object Restore : FlashOperation
     data object Uninstall : FlashOperation
 }
