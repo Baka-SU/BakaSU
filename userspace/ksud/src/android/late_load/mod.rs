@@ -94,6 +94,7 @@ pub fn run(package_name: &String, kmi: Option<String>, allow_shell: bool) -> Res
 
     utils::install(None, None).context("Failed to install ksud")?;
 
+    crate::android::module::init_module_dirs();
     crate::android::hot_install::clean_trash();
 
     // 5. Handle module updates

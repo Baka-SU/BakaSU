@@ -5,8 +5,11 @@ use std::os::unix::{prelude::PermissionsExt, process::CommandExt};
 use std::{
     collections::{BTreeMap, HashMap},
     env::var as env_var,
-    fs::{File, Permissions, canonicalize, copy, remove_dir_all, rename, set_permissions},
+    fs::{
+        DirBuilder, File, Permissions, canonicalize, copy, remove_dir_all, rename, set_permissions,
+    },
     io::{Cursor, Read, Seek, Write},
+    os::unix::fs::{DirBuilderExt, OpenOptionsExt},
     path::{Path, PathBuf},
     process::Command,
     time::Instant,
@@ -650,6 +653,37 @@ pub fn regenerate_preinit() -> Result<()> {
     rc.and(preinit)
 }
 
+fn ensure_module_dir(dir: &str) -> Result<()> {
+    const MODE: u32 = 0o755;
+
+    // A trailing slash would follow a directory symlink even with O_NOFOLLOW
+    let dir = dir.trim_end_matches('/');
+    DirBuilder::new()
+        .recursive(true)
+        .mode(MODE)
+        .create(dir)
+        .with_context(|| format!("Failed to create {dir}"))?;
+
+    let file = File::options()
+        .read(true)
+        .custom_flags(libc::O_DIRECTORY | libc::O_NOFOLLOW)
+        .open(dir)
+        .with_context(|| format!("Failed to open {dir}"))?;
+    if file.metadata()?.permissions().mode() & 0o7777 != MODE {
+        file.set_permissions(Permissions::from_mode(MODE))
+            .with_context(|| format!("Failed to chmod {dir}"))?;
+    }
+    Ok(())
+}
+
+pub fn init_module_dirs() {
+    for dir in [MODULE_DIR, MODULE_UPDATE_DIR] {
+        if let Err(e) = ensure_module_dir(dir) {
+            warn!("{e:#}");
+        }
+    }
+}
+
 pub fn handle_updated_modules() -> Result<()> {
     let modules_root = Path::new(MODULE_DIR);
     foreach_module(ModuleType::Updated, |updated_module| {
@@ -793,8 +827,9 @@ fn install_module_to_system(zip: &str) -> Result<String> {
         humansize::format_size(zip_uncompressed_size, humansize::DECIMAL)
     );
 
-    // Ensure module directory exists and set SELinux context
-    ensure_dir_exists(defs::MODULE_UPDATE_DIR)?;
+    // Ensure module directories exist and set SELinux context
+    ensure_module_dir(defs::MODULE_DIR)?;
+    ensure_module_dir(defs::MODULE_UPDATE_DIR)?;
     setsyscon(defs::MODULE_UPDATE_DIR)?;
 
     // Prepare target directory
