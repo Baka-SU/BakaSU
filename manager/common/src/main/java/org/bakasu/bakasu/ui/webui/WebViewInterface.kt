@@ -10,7 +10,6 @@ import android.widget.Toast
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import java.io.File
-import org.bakasu.bakasu.data.packageinfo.InstalledPackageRepository
 import org.bakasu.bakasu.data.webui.LocalWebUiBackend
 import org.bakasu.bakasu.data.webui.WebUiBackend
 import org.bakasu.bakasu.ui.webui.file.KsuIO
@@ -212,13 +211,13 @@ open class WebViewInterface(
 class LocalWebViewInterface(
     state: WebUIState,
     backend: WebUiBackend,
-    private val packageRepository: InstalledPackageRepository,
+    private val ksuPm: KsuPm,
 ) : WebViewInterface(state, backend) {
     @JavascriptInterface
     fun io() = KsuIO
 
     @JavascriptInterface
-    fun pm() = KsuPm(packageRepository)
+    fun pm() = ksuPm
 
     override fun destroy() {
         KsuIO.destroy()
