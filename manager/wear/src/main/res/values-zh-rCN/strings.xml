@@ -88,7 +88,7 @@
     <string name="wear_reboot_device">重启设备</string>
     <string name="wear_execute_action">执行动作</string>
     <string name="wear_execution_status">执行状态</string>
-    <string name="wear_running">运行中</string>
+    <string name="wear_running">正在运行</string>
     <string name="wear_full_log">完整日志</string>
     <string name="wear_save_output">保存输出</string>
     <string name="wear_save_output_summary">将日志保存到文件</string>
@@ -208,7 +208,6 @@
     <string name="wear_susfs_capability_unknown">无法从支持功能中确认内核能力 %1$s，无法保存此项。</string>
     <string name="wear_susfs_uid_unavailable">当前应用列表中不可用</string>
     <string name="wear_susfs_uid_load_failed_reason">应用列表加载失败，请重试。</string>
-
     <string name="wear_susfs_empty_entries_hint">下拉打开操作</string>
     <string name="wear_managed_by">由 %1$s 管理</string>
     <string name="wear_template_name_empty">模板名字不能为空</string>

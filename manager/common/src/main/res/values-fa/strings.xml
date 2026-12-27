@@ -448,4 +448,14 @@
     <string name="proxy_username">نام کاربری</string>
     <string name="proxy_password">رمز عبور</string>
     <string name="proxy_enter_credentials">یک نام کاربری و رمز عبور وارد کنید.</string>
+    <string name="proxy_keep_credentials">هردو رشته را خالی بگذارید تا ورود ذخیره شده حفظ شود.</string>
+    <string name="kstat_config_description_update_full_clone">- update_sus_kstat_full_clone: فقط مقدار ino را بروزرسانی کنید، سایر مقادیر اصلی را باقی نگه‌دارید</string>
+    <string name="susfs_backup_description">یک پشتیبان از پیکربندی SuSFS ایجاد کنید. پرونده پشتیبان حاوی تمامی تنظیمات، مسیرها، و پیکربندی‌ها خواهد بود</string>
+    <string name="restore">بازگرداندن</string>
+    <string name="susfs_restore_description">پیکربندی SuSFS را از یک پرونده پشتیبان بازگردانید. این تمامی تنظیمات فعلی را بازنویسی خواهد کرد</string>
+    <string name="animation_speed_normal">1x (پیش‌فرض سامانه)</string>
+    <string name="animation_speed_normal_short">1x</string>
+    <string name="animation_speed_one_and_quarter">1.25x</string>
+    <string name="animation_speed_one_and_half">1.5x</string>
+    <string name="animation_speed_double">2x</string>
 </resources>

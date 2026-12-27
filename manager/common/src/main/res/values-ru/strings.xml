@@ -776,4 +776,11 @@
     <string name="wear_bridge_active_connection">Подключено к %1$s</string>
     <string name="wear_phone_connection_failed">Невозможно подключиться к телефону</string>
     <string name="wear_phone_checking">Проверка подключения телефона</string>
+    <string name="wear_bridge_connecting">Подключение к телефону</string>
+    <string name="wear_bridge_confirming">Подтвердите на телефоне</string>
+    <string name="wear_bridge_permission_short">Разрешение на Bluetooth отклонено</string>
+    <string name="wear_bridge_bluetooth_short">Включите Bluetooth</string>
+    <string name="wear_bridge_pair_short">Телефон не привязан</string>
+    <string name="wear_bridge_rejected">Запрос отклонён</string>
+    <string name="wear_bridge_pairing_code">Код сопряжения: %1$s</string>
 </resources>
