@@ -1,17 +1,15 @@
 package org.bakasu.bakasu.data.system
 
 import android.annotation.SuppressLint
-import android.app.Application
 import android.os.Build
 import android.system.Os
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.bakasu.bakasu.BuildConfig
 import org.bakasu.bakasu.domain.model.HomeBasicInfo
+import org.bakasu.bakasu.domain.model.SELinuxStatus
 
-class HomeRuntimeRepository(
-    private val application: Application,
-) {
+class HomeRuntimeRepository {
     suspend fun getBasicInfo(
         managerUapiVersion: Int,
         includeSelinuxStatus: Boolean = true,
@@ -28,9 +26,9 @@ class HomeRuntimeRepository(
                 managerUapiVersion,
             ),
             selinuxStatus = if (includeSelinuxStatus) {
-                runCatching { getSELinuxStatus(application) }.getOrDefault("Unknown")
+                runCatching { getSELinuxStatus() }.getOrDefault(SELinuxStatus.UNKNOWN)
             } else {
-                ""
+                null
             },
             seccompStatus = runCatching { Os.prctl(21, 0, 0, 0, 0) }.getOrDefault(-1),
         )

@@ -153,9 +153,7 @@ class HomeViewModel(
                                 androidVersion = basicInfo.androidVersion,
                                 deviceModel = basicInfo.deviceModel,
                                 managerVersion = basicInfo.managerVersion,
-                                selinuxStatus = current.systemInfo.selinuxStatus.ifEmpty {
-                                    basicInfo.selinuxStatus
-                                },
+                                selinuxStatus = current.systemInfo.selinuxStatus ?: basicInfo.selinuxStatus,
                                 susfsEnabled = susfsInfo.enabled,
                                 susfsVersionSupported = susfsInfo.enabled,
                                 susfsVersion = susfsInfo.version,

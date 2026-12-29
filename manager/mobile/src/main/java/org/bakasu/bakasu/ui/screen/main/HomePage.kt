@@ -849,7 +849,7 @@ private fun InfoCard(
                 icon = Icons.TwoTone.Security.takeIf { showHomeCardIcons },
                 iconPlaceholder = false,
                 title = stringResource(R.string.home_selinux_status),
-                description = systemInfo.selinuxStatus,
+                description = systemInfo.selinuxStatus?.let { stringResource(it.resId) }.orEmpty(),
             )
         }
 

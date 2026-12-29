@@ -417,7 +417,7 @@ private fun TransformingLazyColumnScope.statusInfoItems(
         Chip(
             spec,
             stringResource(R.string.home_selinux_status),
-            secondaryLabel = info.selinuxStatus.ifBlank { unknown },
+            secondaryLabel = info.selinuxStatus?.let { stringResource(it.resId) } ?: unknown,
             icon = Icons.Rounded.Security,
         )
     }
