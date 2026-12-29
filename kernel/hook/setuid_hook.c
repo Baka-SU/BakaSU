@@ -161,7 +161,8 @@ int ksu_handle_setuid(uid_t new_uid, uid_t old_uid)
             spin_unlock_irq(&current->sighand->siglock);
         }
 #else
-        disable_seccomp();
+        if (!ksu_is_manager_uid(new_uid))
+            disable_seccomp();
 #endif
         ksu_clear_current_proc_unprivillege();
         if (ksu_is_manager_uid(new_uid)) {
