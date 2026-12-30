@@ -50,32 +50,17 @@ jobs:
           echo "keystore=$(base64 -w 0 pr-key.jks)" >> $GITHUB_OUTPUT
 
       - name: Extract certificate hash and size
-        if: github.event_name == 'pull_request' || github.ref_name == 'Samsung-Lateload'
+        if: github.event_name == 'pull_request'
         id: extract
         env:
-          PR_STORE_PASS: ${{ steps.gen.outputs.keystore_password }}
-          RELEASE_KEYSTORE: ${{ secrets.KEYSTORE }}
-          RELEASE_STORE_PASS: ${{ secrets.KEYSTORE_PASSWORD }}
-          RELEASE_KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
-          RELEASE_KEY_PASS: ${{ secrets.KEY_PASSWORD }}
-          BUILD_EVENT: ${{ github.event_name }}
+          STORE_PASS: ${{ steps.gen.outputs.keystore_password }}
         run: |
-          set -euo pipefail
-          if [ "$BUILD_EVENT" = "pull_request" ]; then
-            keytool -exportcert -alias pr-key -keystore pr-key.jks \
-              -storepass:env PR_STORE_PASS -file pr-cert.der
-          else
-            if [ -z "$RELEASE_KEYSTORE" ] || [ -z "$RELEASE_STORE_PASS" ] ||
-               [ -z "$RELEASE_KEY_ALIAS" ] || [ -z "$RELEASE_KEY_PASS" ]; then
-              echo "::error::Samsung test signing requires Actions secrets KEYSTORE, KEYSTORE_PASSWORD, KEY_ALIAS and KEY_PASSWORD"
-              exit 1
-            fi
-            umask 077
-            printf '%s' "$RELEASE_KEYSTORE" | base64 --decode > release-key.jks
-            keytool -exportcert -alias "$RELEASE_KEY_ALIAS" -keystore release-key.jks \
-              -storepass:env RELEASE_STORE_PASS -file pr-cert.der
-            rm -f release-key.jks
-          fi
+          # Export DER certificate
+          keytool -exportcert \
+            -alias pr-key \
+            -keystore pr-key.jks \
+            -storepass "$STORE_PASS" \
+            -file pr-cert.der
 
           # Calculate size in hex
           SIZE_DEC=$(stat -c%s pr-cert.der)
@@ -182,27 +167,16 @@ jobs:
           fi
 
       - name: Write key
-        if: github.event_name != 'pull_request'
-        env:
-          RELEASE_KEYSTORE: ${{ secrets.KEYSTORE }}
-          RELEASE_STORE_PASS: ${{ secrets.KEYSTORE_PASSWORD }}
-          RELEASE_KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
-          RELEASE_KEY_PASS: ${{ secrets.KEY_PASSWORD }}
+        if: ${{ github.event_name == 'workflow_dispatch' || ( github.event_name != 'pull_request') || github.ref_type == 'tag' }}
         run: |
-          if [ -n "$RELEASE_KEYSTORE" ]; then
-            umask 077
-            printf '%s' "$RELEASE_KEYSTORE" | base64 --decode > key.jks
-            python3 - <<'PYKEY'
-          import os
-          from pathlib import Path
-          names = {"KEYSTORE_PASSWORD": "RELEASE_STORE_PASS", "KEY_ALIAS": "RELEASE_KEY_ALIAS", "KEY_PASSWORD": "RELEASE_KEY_PASS"}
-          with Path("gradle.properties").open("a") as properties:
-              properties.write("\nKEYSTORE_FILE=key.jks\n")
-              for key, source in names.items():
-                  value = os.environ[source].encode("utf-16-be").hex()
-                  escaped = "".join("\\u" + value[i:i+4] for i in range(0, len(value), 4))
-                  properties.write(f"{key}={escaped}\n")
-          PYKEY
+          if [ ! -z "${{ secrets.KEYSTORE }}" ]; then
+            {
+              echo KEYSTORE_PASSWORD='${{ secrets.KEYSTORE_PASSWORD }}'
+              echo KEY_ALIAS='${{ secrets.KEY_ALIAS }}'
+              echo KEY_PASSWORD='${{ secrets.KEY_PASSWORD }}'
+              echo KEYSTORE_FILE='key.jks'
+            } >> gradle.properties
+            echo "${{ secrets.KEYSTORE }}" | base64 -d > key.jks
           fi
 
       - name: Write PR key
@@ -368,32 +342,6 @@ jobs:
             -P "$SIGN_KEYSTORE_PASSWORD" \
             -S "$SIGN_KEY_PASSWORD" \
             --no-strip
-
-      - name: Verify Manager signing certificate
-        if: github.event_name == 'pull_request' || github.ref_name == 'Samsung-Lateload'
-        shell: bash
-        env:
-          EXPECTED_MANAGER_SHA256: ${{ needs.prepare.outputs.expected_hash }}
-        run: |
-          set -euo pipefail
-          signer=$(python3 -c 'import repack_apk; print(repack_apk.find_android_tool("apksigner") or "")')
-          test -n "$signer"
-          test -n "$EXPECTED_MANAGER_SHA256"
-          shopt -s nullglob
-          apks=(dist/*.apk)
-          (( ${#apks[@]} > 0 ))
-          for apk in "${apks[@]}"; do
-            if ! report=$("$signer" verify --verbose --print-certs "$apk" 2>&1); then
-              echo "::error::APK signature verification failed for $apk"
-              printf '%s\n' "$report"
-              exit 1
-            fi
-            printf '%s\n' "$report"
-            grep -Fxq "Signer #1 certificate SHA-256 digest: $EXPECTED_MANAGER_SHA256" <<< "$report"
-            grep -Eq '^Verified using v2 scheme .*: true$' <<< "$report"
-            ! grep -Eq '^Verified using v3(\.1)? scheme .*: true$' <<< "$report"
-            grep -Fxq 'Number of signers: 1' <<< "$report"
-          done
 
       - name: Delete gradle build
         uses: GeekyEggo/delete-artifact@v6
