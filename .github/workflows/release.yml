@@ -1,202 +1,43 @@
-name: Samsung late-load test release
+name: Release
 on:
+  push:
+    tags:
+      - "v*"
   workflow_dispatch:
-    inputs:
-      release_tag:
-        description: Unique tag for the Samsung late-load test release
-        required: true
-        type: string
-      source_run_id:
-        description: Optional prior run with completed Manager and ksud artifacts
-        required: false
-        type: string
 
 jobs:
-  build-ksuinit:
-    if: inputs.source_run_id == ''
-    uses: ./.github/workflows/ksuinit.yml
-
-  build-ksud:
-    if: inputs.source_run_id == ''
-    needs: build-ksuinit
-    uses: ./.github/workflows/ksud.yml
-    with:
-      target: aarch64-linux-android
-      os: ubuntu-latest
-      pack_lkm: false
-      repack_lkm: true
-
   build-manager:
-    if: inputs.source_run_id == ''
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
-      - uses: actions/setup-java@v6
-        with:
-          distribution: temurin
-          java-version: 21
-      - uses: gradle/actions/setup-gradle@v6
-      - name: Generate build-only signing key
-        shell: bash
-        run: |
-          set -euo pipefail
-          pass=$(openssl rand -hex 32)
-          echo "::add-mask::$pass"
-          export TEST_STORE_PASS="$pass"
-          umask 077
-          keytool -genkeypair -alias build-key -keyalg RSA -keysize 2048 \
-            -validity 30 -storepass:env TEST_STORE_PASS -keypass:env TEST_STORE_PASS \
-            -dname 'CN=BakaSU Samsung test build' -storetype JKS \
-            -keystore "$RUNNER_TEMP/build-key.jks"
-          {
-            printf '\nKEYSTORE_FILE=%s\n' "$RUNNER_TEMP/build-key.jks"
-            printf 'KEYSTORE_PASSWORD=%s\nKEY_ALIAS=build-key\nKEY_PASSWORD=%s\n' "$pass" "$pass"
-          } >> manager/gradle.properties
-      - name: Build mobile Manager
-        working-directory: manager
-        run: |
-          ./gradlew --build-cache :mobile:assembleRelease \
-            "-Pcommit=$GITHUB_SHA" -PKSU_PACKAGE_NAME=com.resukisu.resukisu.dev -PKSU_NAME=BakaSU-DEV
-      - name: Upload intermediate ARM64 APK
-        uses: actions/upload-artifact@v7
-        with:
-          name: samsung-manager-arm64-intermediate
-          path: manager/mobile/build/outputs/apk/release/*-arm64-v8a-release.apk
-          if-no-files-found: error
-
+    uses: ./.github/workflows/build-manager.yml
+    secrets: inherit
   release:
-    if: >-
-      ${{ always() && (inputs.source_run_id != '' ||
-        (needs.build-ksud.result == 'success' && needs.build-manager.result == 'success')) }}
-    needs: [build-ksuinit, build-ksud, build-manager]
+    needs:
+      - build-manager
     runs-on: ubuntu-latest
-    permissions:
-      contents: write
-      actions: read
     steps:
-      - uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
-      - name: Verify source build
-        if: inputs.source_run_id != ''
-        shell: bash
-        env:
-          GH_TOKEN: ${{ github.token }}
-          SOURCE_RUN_ID: ${{ inputs.source_run_id }}
-        run: |
-          set -euo pipefail
-          [[ "$SOURCE_RUN_ID" =~ ^[0-9]+$ ]]
-          run=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$SOURCE_RUN_ID")
-          source_sha=$(jq -r 'select(.head_branch == "Samsung-Lateload" and .path == ".github/workflows/release.yml" and .status == "completed") | .head_sha' <<< "$run")
-          test -n "$source_sha"
-          git merge-base --is-ancestor "$source_sha" "$GITHUB_SHA"
-          unexpected=$(git diff --name-only "$source_sha" "$GITHUB_SHA" | grep -vxF '.github/workflows/release.yml' || true)
-          test -z "$unexpected"
-          printf 'TEST_SOURCE_SHA=%s\n' "$source_sha" >> "$GITHUB_ENV"
-          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$SOURCE_RUN_ID/jobs?filter=latest&per_page=100" |
-            jq -e '[.jobs[] | select(.name == "build-manager" or .name == "build-ksud / Build ksud (aarch64-linux-android)")] | length == 2 and all(.[]; .conclusion == "success")' > /dev/null
-      - name: Download intermediate Manager
+      - name: Download Mobile Manager artifact
         uses: actions/download-artifact@v8
         with:
-          name: samsung-manager-arm64-intermediate
-          path: manager/app/build/outputs/apk/release
-          github-token: ${{ github.token }}
-          run-id: ${{ inputs.source_run_id || github.run_id }}
-      - name: Download intermediate ksud
+          path: manager
+          name: Manager-release
+
+      - name: Download Wear Manager artifact
         uses: actions/download-artifact@v8
         with:
-          name: unpacked-ksud-aarch64-linux-android
-          path: target/aarch64-linux-android/release
-          github-token: ${{ github.token }}
-          run-id: ${{ inputs.source_run_id || github.run_id }}
-      - name: Match kernel source to Manager source
-        if: inputs.source_run_id != ''
-        run: git checkout --detach "$TEST_SOURCE_SHA"
-      - name: Generate test signing certificate
-        shell: bash
+          path: manager
+          name: Wear-Manager-release
+
+      - name: Check is rc tags
+        id: is_rc_tag
         run: |
-          set -euo pipefail
-          pass=$(openssl rand -hex 32)
-          echo "::add-mask::$pass"
-          export TEST_STORE_PASS="$pass"
-          umask 077
-          keytool -genkeypair -alias samsung-test -keyalg RSA -keysize 2048 \
-            -validity 30 -storepass:env TEST_STORE_PASS -keypass:env TEST_STORE_PASS \
-            -dname 'CN=BakaSU Samsung late-load test' -storetype JKS \
-            -keystore "$RUNNER_TEMP/samsung-test.jks"
-          keytool -exportcert -alias samsung-test -keystore "$RUNNER_TEMP/samsung-test.jks" \
-            -storepass:env TEST_STORE_PASS -file "$RUNNER_TEMP/samsung-test.der"
-          size=$(wc -c < "$RUNNER_TEMP/samsung-test.der")
-          hash=$(sha256sum "$RUNNER_TEMP/samsung-test.der" | cut -d' ' -f1)
-          printf 'TEST_STORE_PASS=%s\nTEST_CERT_SIZE=0x%04x\nTEST_CERT_HASH=%s\n' "$pass" "$size" "$hash" >> "$GITHUB_ENV"
-      - name: Build matching Android 13 5.15 ARM64 module
-        shell: bash
-        run: |
-          set -euo pipefail
-          docker run --rm --privileged \
-            -v "$GITHUB_WORKSPACE:/src" -w /src/kernel \
-            -e TEST_CERT_SIZE -e TEST_CERT_HASH \
-            ghcr.io/ylarod/ddk-min:android13-5.15-20261202 \
-            bash -euc 'git config --global --add safe.directory /src; CONFIG_KSU=m CONFIG_KSU_MULTI_MANAGER_SUPPORT=y CONFIG_KSU_TRACEPOINT_HOOK=y CC=clang make KSU_EXPECTED_PR_BUILD_SIZE="$TEST_CERT_SIZE" KSU_EXPECTED_PR_BUILD_HASH="$TEST_CERT_HASH"'
-          test -s kernel/kernelsu.ko
-          strings kernel/kernelsu.ko | grep -F "$TEST_CERT_HASH" > /dev/null
-          mkdir -p modules
-          cp kernel/kernelsu.ko modules/android13-5.15_kernelsu.ko
-      - name: Pack the matching module into ksud
-        run: python3 .github/scripts/repack-ksud.py target/aarch64-linux-android/release/ksud modules
-      - name: Repack and sign test APK
-        shell: bash
-        run: |
-          set -euo pipefail
-          python3 repack_apk_multi.py repack -b release -t release -a arm64-v8a \
-            -K "$RUNNER_TEMP/samsung-test.jks" -A samsung-test \
-            -P "$TEST_STORE_PASS" -S "$TEST_STORE_PASS" --no-strip
-      - name: Verify APK signature and embedded module
-        shell: bash
-        run: |
-          set -euo pipefail
-          shopt -s nullglob
-          apks=(dist/*-arm64-v8a-release.apk)
-          (( ${#apks[@]} == 1 ))
-          signer=$(python3 -c 'import repack_apk; print(repack_apk.find_android_tool("apksigner") or "")')
-          test -n "$signer"
-          if ! report=$("$signer" verify --min-sdk-version 26 --verbose --print-certs "${apks[0]}" 2>&1); then
-            echo "::error::APK signature verification failed"
-            printf '%s\n' "$report"
-            exit 1
+          if [ "${{ contains(github.ref_name,'-rc') }}" == 'true' ]; then
+            echo "IS_RC_TAG=true" >> $GITHUB_OUTPUT
+          else
+            echo "IS_RC_TAG=false" >> $GITHUB_OUTPUT
           fi
-          printf '%s\n' "$report"
-          grep -Eq "^(Signer #1|V2 Signer): certificate SHA-256 digest: $TEST_CERT_HASH$" <<< "$report"
-          grep -Eq '^Verified using v2 scheme .*: true$' <<< "$report"
-          ! grep -Eq '^Verified using v3(\.[0-9]+)? scheme .*: true$' <<< "$report"
-          grep -Fxq 'Number of signers: 1' <<< "$report"
-          python3 - "${apks[0]}" <<'PYVERIFY'
-          import hashlib, io, sys, zipfile
-          from pathlib import Path
-          with zipfile.ZipFile(sys.argv[1]) as apk:
-              ksud = apk.read('lib/arm64-v8a/libksud.so')
-          expected = Path('target/aarch64-linux-android/release/ksud').read_bytes()
-          assert hashlib.sha256(ksud).digest() == hashlib.sha256(expected).digest()
-          with zipfile.ZipFile(io.BytesIO(ksud)) as packed:
-              module = packed.read('android13-5.15_kernelsu.ko')
-          assert hashlib.sha256(module).digest() == hashlib.sha256(Path('modules/android13-5.15_kernelsu.ko').read_bytes()).digest()
-          print('Verified the APK contains the matching ksud and 5.15 module')
-          PYVERIFY
-          mkdir -p release-assets
-          cp -- "${apks[0]}" release-assets/BakaSU-Samsung-LateLoad-arm64.apk
-      - name: Publish test prerelease
+
+      - name: release
         uses: softprops/action-gh-release@v3
         with:
-          tag_name: ${{ inputs.release_tag }}
-          target_commitish: ${{ github.sha }}
-          name: BakaSU Samsung Late-load Test
-          prerelease: true
-          fail_on_unmatched_files: true
-          body: |
-            Experimental ARM64 test build for Samsung Android 13 / 5.15 late-load.
-            Manager and kernel source commit: ${{ env.TEST_SOURCE_SHA || github.sha }}.
-            The Manager and its embedded module use the same temporary test certificate.
-            This build has not yet been verified on a device. Future test builds use a different key.
-          files: release-assets/BakaSU-Samsung-LateLoad-arm64.apk
+          prerelease: ${{ steps.is_rc_tag.outputs.IS_RC_TAG == 'true' }}
+          files: |
+            manager/*.apk

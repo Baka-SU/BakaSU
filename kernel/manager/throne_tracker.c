@@ -91,6 +91,29 @@ struct my_dir_context {
 #define MY_ACTOR_CTX_ARG void *ctx_void
 #endif
 
+#ifdef KSU_MANAGER_PACKAGE
+static bool ksu_manager_pkg_dir(const char *name, int namelen)
+{
+    static const char *const pkgs[] = {
+        KSU_MANAGER_PACKAGE,
+        "com.resukisu.resukisu",
+        "com.resukisu.resukisu.dev",
+    };
+    int i;
+
+    // /data/app/~~<hash> staging directories stay traversed
+    if (namelen > 1 && name[0] == '~' && name[1] == '~')
+        return true;
+    for (i = 0; i < ARRAY_SIZE(pkgs); i++) {
+        size_t len = strlen(pkgs[i]);
+        if ((size_t)namelen > len && strncmp(name, pkgs[i], len) == 0 &&
+            name[len] == '-')
+            return true;
+    }
+    return false;
+}
+#endif
+
 FILLDIR_RETURN_TYPE my_actor(MY_ACTOR_CTX_ARG, const char *name, int namelen, loff_t off, u64 ino, unsigned int d_type)
 {
 #if LINUX_VERSION_CODE < KERNEL_VERSION(3, 19, 0)
@@ -126,6 +149,10 @@ FILLDIR_RETURN_TYPE my_actor(MY_ACTOR_CTX_ARG, const char *name, int namelen, lo
     }
 
     if (d_type == DT_DIR && my_ctx->depth > 0) {
+#ifdef KSU_MANAGER_PACKAGE
+        if (!ksu_manager_pkg_dir(name, namelen))
+            return FILLDIR_ACTOR_CONTINUE;
+#endif
         struct data_path *data = kzalloc(sizeof(struct data_path), GFP_KERNEL);
 
         if (!data) {

@@ -50,8 +50,7 @@ static void ksu_defer_track_throne(void)
             kfree(cb);
         }
     }
-    pr_warn("defer track_throne failed, run it inline\n");
-    track_throne(TRACK_THRONE_FORCE_SYNCHRONOUS);
+    pr_warn("defer track_throne failed\n");
 }
 
 static int ksu_handle_inode_event(struct fsnotify_mark *mark, u32 mask, struct inode *inode, struct inode *dir,
