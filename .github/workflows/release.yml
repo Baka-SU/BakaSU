@@ -4,15 +4,21 @@ on:
     tags:
       - "v*"
   workflow_dispatch:
+    inputs:
+      release_tag:
+        description: Unique tag for the Samsung late-load test
+        required: false
+        type: string
 
 jobs:
   build-manager:
     uses: ./.github/workflows/build-manager.yml
     secrets: inherit
   release:
-    needs:
-      - build-manager
+    needs: build-manager
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - name: Download Mobile Manager artifact
         uses: actions/download-artifact@v8
@@ -20,24 +26,23 @@ jobs:
           path: manager
           name: Manager-release
 
-      - name: Download Wear Manager artifact
-        uses: actions/download-artifact@v8
-        with:
-          path: manager
-          name: Wear-Manager-release
-
-      - name: Check is rc tags
-        id: is_rc_tag
+      - name: Verify test artifact
+        shell: bash
         run: |
-          if [ "${{ contains(github.ref_name,'-rc') }}" == 'true' ]; then
-            echo "IS_RC_TAG=true" >> $GITHUB_OUTPUT
-          else
-            echo "IS_RC_TAG=false" >> $GITHUB_OUTPUT
+          shopt -s nullglob
+          apks=(manager/*.apk)
+          if (( ${#apks[@]} != 1 )); then
+            echo "::error::Expected exactly one mobile Manager APK"
+            exit 1
           fi
+          test -s "${apks[0]}"
 
-      - name: release
+      - name: Release Samsung test Manager
         uses: softprops/action-gh-release@v3
         with:
-          prerelease: ${{ steps.is_rc_tag.outputs.IS_RC_TAG == 'true' }}
-          files: |
-            manager/*.apk
+          tag_name: ${{ inputs.release_tag || github.ref_name }}
+          target_commitish: ${{ github.sha }}
+          name: BakaSU Samsung Late-load Test
+          prerelease: true
+          fail_on_unmatched_files: true
+          files: manager/*.apk

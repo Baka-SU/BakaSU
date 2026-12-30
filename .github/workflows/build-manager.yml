@@ -29,7 +29,7 @@ jobs:
       key_password: ${{ steps.gen.outputs.key_password }}
     steps:
       - name: Generate temporary keystore
-        if: github.event_name == 'pull_request'
+        if: github.event_name == 'pull_request' || github.ref_name == 'Samsung-Lateload'
         id: gen
         run: |
           KEYSTORE_PASSWORD=$(openssl rand -hex 32)
@@ -50,7 +50,7 @@ jobs:
           echo "keystore=$(base64 -w 0 pr-key.jks)" >> $GITHUB_OUTPUT
 
       - name: Extract certificate hash and size
-        if: github.event_name == 'pull_request'
+        if: github.event_name == 'pull_request' || github.ref_name == 'Samsung-Lateload'
         id: extract
         env:
           STORE_PASS: ${{ steps.gen.outputs.keystore_password }}
@@ -167,7 +167,7 @@ jobs:
           fi
 
       - name: Write key
-        if: ${{ github.event_name == 'workflow_dispatch' || ( github.event_name != 'pull_request') || github.ref_type == 'tag' }}
+        if: github.event_name != 'pull_request' && github.ref_name != 'Samsung-Lateload'
         run: |
           if [ ! -z "${{ secrets.KEYSTORE }}" ]; then
             {
@@ -180,7 +180,7 @@ jobs:
           fi
 
       - name: Write PR key
-        if: github.event_name == 'pull_request'
+        if: github.event_name == 'pull_request' || github.ref_name == 'Samsung-Lateload'
         env:
           PR_KEYSTORE: ${{ needs.prepare.outputs.keystore }}
           PR_KEYSTORE_PASSWORD: ${{ needs.prepare.outputs.keystore_password }}
@@ -312,7 +312,7 @@ jobs:
           PROD_KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           PROD_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
-          if [ "${{ github.event_name }}" = "pull_request" ]; then
+          if [ "${{ github.event_name }}" = "pull_request" ] || [ "${{ github.ref_name }}" = "Samsung-Lateload" ]; then
             echo "$PR_KEYSTORE" | base64 -d > pr-key.jks
             echo "SIGN_KEYSTORE_FILE=pr-key.jks" >> $GITHUB_ENV
             echo "SIGN_KEY_ALIAS=pr-key" >> $GITHUB_ENV
@@ -342,6 +342,27 @@ jobs:
             -P "$SIGN_KEYSTORE_PASSWORD" \
             -S "$SIGN_KEY_PASSWORD" \
             --no-strip
+
+      - name: Verify Manager signing certificate
+        if: github.event_name == 'pull_request' || github.ref_name == 'Samsung-Lateload'
+        shell: bash
+        env:
+          EXPECTED_MANAGER_SHA256: ${{ needs.prepare.outputs.expected_hash }}
+        run: |
+          set -euo pipefail
+          signer=$(python3 -c 'import repack_apk; print(repack_apk.find_android_tool("apksigner") or "")')
+          test -n "$signer"
+          test -n "$EXPECTED_MANAGER_SHA256"
+          shopt -s nullglob
+          apks=(dist/*.apk)
+          (( ${#apks[@]} > 0 ))
+          for apk in "${apks[@]}"; do
+            report=$("$signer" verify --verbose --print-certs "$apk")
+            grep -Fxq "Signer #1 certificate SHA-256 digest: $EXPECTED_MANAGER_SHA256" <<< "$report"
+            grep -Eq '^Verified using v2 scheme .*: true$' <<< "$report"
+            ! grep -Eq '^Verified using v3(\.1)? scheme .*: true$' <<< "$report"
+            grep -Fxq 'Number of signers: 1' <<< "$report"
+          done
 
       - name: Delete gradle build
         uses: GeekyEggo/delete-artifact@v6
