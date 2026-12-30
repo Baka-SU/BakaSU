@@ -6,12 +6,18 @@ on:
         description: Unique tag for the Samsung late-load test release
         required: true
         type: string
+      source_run_id:
+        description: Optional prior run with completed Manager and ksud artifacts
+        required: false
+        type: string
 
 jobs:
   build-ksuinit:
+    if: inputs.source_run_id == ''
     uses: ./.github/workflows/ksuinit.yml
 
   build-ksud:
+    if: inputs.source_run_id == ''
     needs: build-ksuinit
     uses: ./.github/workflows/ksud.yml
     with:
@@ -21,6 +27,7 @@ jobs:
       repack_lkm: true
 
   build-manager:
+    if: inputs.source_run_id == ''
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -60,24 +67,49 @@ jobs:
           if-no-files-found: error
 
   release:
-    needs: [build-ksud, build-manager]
+    if: >-
+      ${{ always() && (inputs.source_run_id != '' ||
+        (needs.build-ksud.result == 'success' && needs.build-manager.result == 'success')) }}
+    needs: [build-ksuinit, build-ksud, build-manager]
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      actions: read
     steps:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
+      - name: Verify source build
+        if: inputs.source_run_id != ''
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_RUN_ID: ${{ inputs.source_run_id }}
+        run: |
+          set -euo pipefail
+          [[ "$SOURCE_RUN_ID" =~ ^[0-9]+$ ]]
+          run=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$SOURCE_RUN_ID")
+          source_sha=$(jq -r 'select(.head_branch == "Samsung-Lateload" and .path == ".github/workflows/release.yml" and .status == "completed") | .head_sha' <<< "$run")
+          test -n "$source_sha"
+          git merge-base --is-ancestor "$source_sha" "$GITHUB_SHA"
+          unexpected=$(git diff --name-only "$source_sha" "$GITHUB_SHA" | grep -vxF '.github/workflows/release.yml' || true)
+          test -z "$unexpected"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$SOURCE_RUN_ID/jobs?filter=latest&per_page=100" |
+            jq -e '[.jobs[] | select(.name == "build-manager" or .name == "build-ksud / Build ksud (aarch64-linux-android)")] | length == 2 and all(.[]; .conclusion == "success")' > /dev/null
       - name: Download intermediate Manager
         uses: actions/download-artifact@v8
         with:
           name: samsung-manager-arm64-intermediate
           path: manager/app/build/outputs/apk/release
+          github-token: ${{ github.token }}
+          run-id: ${{ inputs.source_run_id || github.run_id }}
       - name: Download intermediate ksud
         uses: actions/download-artifact@v8
         with:
           name: unpacked-ksud-aarch64-linux-android
           path: target/aarch64-linux-android/release
+          github-token: ${{ github.token }}
+          run-id: ${{ inputs.source_run_id || github.run_id }}
       - name: Generate test signing certificate
         shell: bash
         run: |
@@ -132,9 +164,9 @@ jobs:
             exit 1
           fi
           printf '%s\n' "$report"
-          grep -Fxq "Signer #1 certificate SHA-256 digest: $TEST_CERT_HASH" <<< "$report"
+          grep -Eq "^(Signer #1|V2 Signer): certificate SHA-256 digest: $TEST_CERT_HASH$" <<< "$report"
           grep -Eq '^Verified using v2 scheme .*: true$' <<< "$report"
-          ! grep -Eq '^Verified using v3(\.1)? scheme .*: true$' <<< "$report"
+          ! grep -Eq '^Verified using v3(\.[0-9]+)? scheme .*: true$' <<< "$report"
           grep -Fxq 'Number of signers: 1' <<< "$report"
           python3 - "${apks[0]}" <<'PYVERIFY'
           import hashlib, io, sys, zipfile
