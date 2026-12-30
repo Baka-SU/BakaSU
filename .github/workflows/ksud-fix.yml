@@ -2,6 +2,9 @@ name: Build ksud (Samsung late-load fix)
 
 on:
   workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/ksud-fix.yml'
 
 jobs:
   build-ksuinit:
