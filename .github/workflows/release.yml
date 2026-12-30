@@ -30,12 +30,14 @@ jobs:
         shell: bash
         run: |
           shopt -s nullglob
-          apks=(manager/*.apk)
+          apks=(manager/*-arm64-v8a-release.apk)
           if (( ${#apks[@]} != 1 )); then
-            echo "::error::Expected exactly one mobile Manager APK"
+            echo "::error::Expected exactly one ARM64 mobile Manager APK"
             exit 1
           fi
           test -s "${apks[0]}"
+          mkdir -p release-assets
+          cp -- "${apks[0]}" release-assets/BakaSU-Samsung-LateLoad-arm64.apk
 
       - name: Release Samsung test Manager
         uses: softprops/action-gh-release@v3
@@ -45,4 +47,4 @@ jobs:
           name: BakaSU Samsung Late-load Test
           prerelease: true
           fail_on_unmatched_files: true
-          files: manager/*.apk
+          files: release-assets/BakaSU-Samsung-LateLoad-arm64.apk

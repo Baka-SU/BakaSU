@@ -29,7 +29,7 @@ jobs:
       key_password: ${{ steps.gen.outputs.key_password }}
     steps:
       - name: Generate temporary keystore
-        if: github.event_name == 'pull_request' || github.ref_name == 'Samsung-Lateload'
+        if: github.event_name == 'pull_request'
         id: gen
         run: |
           KEYSTORE_PASSWORD=$(openssl rand -hex 32)
@@ -53,14 +53,29 @@ jobs:
         if: github.event_name == 'pull_request' || github.ref_name == 'Samsung-Lateload'
         id: extract
         env:
-          STORE_PASS: ${{ steps.gen.outputs.keystore_password }}
+          PR_STORE_PASS: ${{ steps.gen.outputs.keystore_password }}
+          RELEASE_KEYSTORE: ${{ secrets.KEYSTORE }}
+          RELEASE_STORE_PASS: ${{ secrets.KEYSTORE_PASSWORD }}
+          RELEASE_KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          RELEASE_KEY_PASS: ${{ secrets.KEY_PASSWORD }}
+          BUILD_EVENT: ${{ github.event_name }}
         run: |
-          # Export DER certificate
-          keytool -exportcert \
-            -alias pr-key \
-            -keystore pr-key.jks \
-            -storepass "$STORE_PASS" \
-            -file pr-cert.der
+          set -euo pipefail
+          if [ "$BUILD_EVENT" = "pull_request" ]; then
+            keytool -exportcert -alias pr-key -keystore pr-key.jks \
+              -storepass:env PR_STORE_PASS -file pr-cert.der
+          else
+            if [ -z "$RELEASE_KEYSTORE" ] || [ -z "$RELEASE_STORE_PASS" ] ||
+               [ -z "$RELEASE_KEY_ALIAS" ] || [ -z "$RELEASE_KEY_PASS" ]; then
+              echo "::error::Samsung test signing requires Actions secrets KEYSTORE, KEYSTORE_PASSWORD, KEY_ALIAS and KEY_PASSWORD"
+              exit 1
+            fi
+            umask 077
+            printf '%s' "$RELEASE_KEYSTORE" | base64 --decode > release-key.jks
+            keytool -exportcert -alias "$RELEASE_KEY_ALIAS" -keystore release-key.jks \
+              -storepass:env RELEASE_STORE_PASS -file pr-cert.der
+            rm -f release-key.jks
+          fi
 
           # Calculate size in hex
           SIZE_DEC=$(stat -c%s pr-cert.der)
@@ -167,20 +182,31 @@ jobs:
           fi
 
       - name: Write key
-        if: github.event_name != 'pull_request' && github.ref_name != 'Samsung-Lateload'
+        if: github.event_name != 'pull_request'
+        env:
+          RELEASE_KEYSTORE: ${{ secrets.KEYSTORE }}
+          RELEASE_STORE_PASS: ${{ secrets.KEYSTORE_PASSWORD }}
+          RELEASE_KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          RELEASE_KEY_PASS: ${{ secrets.KEY_PASSWORD }}
         run: |
-          if [ ! -z "${{ secrets.KEYSTORE }}" ]; then
-            {
-              echo KEYSTORE_PASSWORD='${{ secrets.KEYSTORE_PASSWORD }}'
-              echo KEY_ALIAS='${{ secrets.KEY_ALIAS }}'
-              echo KEY_PASSWORD='${{ secrets.KEY_PASSWORD }}'
-              echo KEYSTORE_FILE='key.jks'
-            } >> gradle.properties
-            echo "${{ secrets.KEYSTORE }}" | base64 -d > key.jks
+          if [ -n "$RELEASE_KEYSTORE" ]; then
+            umask 077
+            printf '%s' "$RELEASE_KEYSTORE" | base64 --decode > key.jks
+            python3 - <<'PYKEY'
+          import os
+          from pathlib import Path
+          names = {"KEYSTORE_PASSWORD": "RELEASE_STORE_PASS", "KEY_ALIAS": "RELEASE_KEY_ALIAS", "KEY_PASSWORD": "RELEASE_KEY_PASS"}
+          with Path("gradle.properties").open("a") as properties:
+              properties.write("\nKEYSTORE_FILE=key.jks\n")
+              for key, source in names.items():
+                  value = os.environ[source].encode("utf-16-be").hex()
+                  escaped = "".join("\\u" + value[i:i+4] for i in range(0, len(value), 4))
+                  properties.write(f"{key}={escaped}\n")
+          PYKEY
           fi
 
       - name: Write PR key
-        if: github.event_name == 'pull_request' || github.ref_name == 'Samsung-Lateload'
+        if: github.event_name == 'pull_request'
         env:
           PR_KEYSTORE: ${{ needs.prepare.outputs.keystore }}
           PR_KEYSTORE_PASSWORD: ${{ needs.prepare.outputs.keystore_password }}
@@ -312,7 +338,7 @@ jobs:
           PROD_KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           PROD_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
-          if [ "${{ github.event_name }}" = "pull_request" ] || [ "${{ github.ref_name }}" = "Samsung-Lateload" ]; then
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
             echo "$PR_KEYSTORE" | base64 -d > pr-key.jks
             echo "SIGN_KEYSTORE_FILE=pr-key.jks" >> $GITHUB_ENV
             echo "SIGN_KEY_ALIAS=pr-key" >> $GITHUB_ENV
@@ -357,7 +383,12 @@ jobs:
           apks=(dist/*.apk)
           (( ${#apks[@]} > 0 ))
           for apk in "${apks[@]}"; do
-            report=$("$signer" verify --verbose --print-certs "$apk")
+            if ! report=$("$signer" verify --verbose --print-certs "$apk" 2>&1); then
+              echo "::error::APK signature verification failed for $apk"
+              printf '%s\n' "$report"
+              exit 1
+            fi
+            printf '%s\n' "$report"
             grep -Fxq "Signer #1 certificate SHA-256 digest: $EXPECTED_MANAGER_SHA256" <<< "$report"
             grep -Eq '^Verified using v2 scheme .*: true$' <<< "$report"
             ! grep -Eq '^Verified using v3(\.1)? scheme .*: true$' <<< "$report"
