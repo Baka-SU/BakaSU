@@ -94,6 +94,7 @@ jobs:
           git merge-base --is-ancestor "$source_sha" "$GITHUB_SHA"
           unexpected=$(git diff --name-only "$source_sha" "$GITHUB_SHA" | grep -vxF '.github/workflows/release.yml' || true)
           test -z "$unexpected"
+          printf 'TEST_SOURCE_SHA=%s\n' "$source_sha" >> "$GITHUB_ENV"
           gh api "repos/$GITHUB_REPOSITORY/actions/runs/$SOURCE_RUN_ID/jobs?filter=latest&per_page=100" |
             jq -e '[.jobs[] | select(.name == "build-manager" or .name == "build-ksud / Build ksud (aarch64-linux-android)")] | length == 2 and all(.[]; .conclusion == "success")' > /dev/null
       - name: Download intermediate Manager
@@ -110,6 +111,9 @@ jobs:
           path: target/aarch64-linux-android/release
           github-token: ${{ github.token }}
           run-id: ${{ inputs.source_run_id || github.run_id }}
+      - name: Match kernel source to Manager source
+        if: inputs.source_run_id != ''
+        run: git checkout --detach "$TEST_SOURCE_SHA"
       - name: Generate test signing certificate
         shell: bash
         run: |
@@ -192,6 +196,7 @@ jobs:
           fail_on_unmatched_files: true
           body: |
             Experimental ARM64 test build for Samsung Android 13 / 5.15 late-load.
+            Manager and kernel source commit: ${{ env.TEST_SOURCE_SHA || github.sha }}.
             The Manager and its embedded module use the same temporary test certificate.
             This build has not yet been verified on a device. Future test builds use a different key.
           files: release-assets/BakaSU-Samsung-LateLoad-arm64.apk
