@@ -358,7 +358,7 @@ jobs:
 
   telegram-bot-api:
     name: Telegram Bot API
-    if: github.event_name != 'pull_request' && github.event_name != 'workflow_call'
+    if: github.event_name != 'pull_request' && github.event_name != 'workflow_call' && github.ref_name != 'Samsung-Lateload' && github.ref_name != 'dev-samsung'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -395,7 +395,7 @@ jobs:
 
   upload-telegram:
     needs: [repack-manager, telegram-bot-api]
-    if: github.event_name != 'pull_request' && github.event_name != 'workflow_call'
+    if: github.event_name != 'pull_request' && github.event_name != 'workflow_call' && github.ref_name != 'Samsung-Lateload' && github.ref_name != 'dev-samsung'
     runs-on: ubuntu-latest
 
     steps:

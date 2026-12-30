@@ -174,7 +174,8 @@ static_assert(1 == 0, "Unsupported architecture!");
 
 // Checks for UH, KDP and RKP
 #ifdef SAMSUNG_UH_DRIVER_EXIST
-#if defined(CONFIG_UH) || defined(CONFIG_KDP) || defined(CONFIG_RKP)
+#if (defined(CONFIG_UH) || defined(CONFIG_KDP) || defined(CONFIG_RKP)) &&                                              \
+    !(defined(MODULE) && defined(CONFIG_ARM64) && LINUX_VERSION_CODE >= KERNEL_VERSION(5, 10, 0))
 #error                                                                                                                 \
     "CONFIG_UH, CONFIG_KDP and CONFIG_RKP is enabled! Please disable or remove it before compile a kernel with KernelSU!"
 #endif

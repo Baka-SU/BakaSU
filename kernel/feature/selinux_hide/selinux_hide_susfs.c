@@ -12,13 +12,14 @@ static write_op_fn *selinux_write_op;
 
 static write_op_fn *access_write;
 static write_op_fn orig_access_write;
+static write_op_fn callthru_access_write;
 
 // This hook is susfs's avd_seqno return value fix
 // Remove it when a day susfs picked upstream's latest_granting update commit
 // WARN: hack return value
-static ssize_t my_write_access(struct file *file, char *buf, size_t size)
+static ssize_t __nocfi my_write_access(struct file *file, char *buf, size_t size)
 {
-    ssize_t len = orig_access_write(file, buf, size);
+    ssize_t len = READ_ONCE(callthru_access_write)(file, buf, size);
     char *seqno = buf;
     char *end, *seqno_end;
     int i;
@@ -82,7 +83,7 @@ static int ksu_selinux_hide_hook(void)
     pr_info("selinux_hide: access_write: 0x%lx [%pSb]\n", (unsigned long)*access_write, *access_write);
     write_op_fn my = my_write_access;
     orig_access_write = *access_write;
-    ret = ksu_patch_text(access_write, &my, sizeof(my), KSU_PATCH_TEXT_FLUSH_DCACHE);
+    ret = ksu_selinux_hook_slot(access_write, &my, (void **)&callthru_access_write);
     if (ret) {
         pr_err("selinux_hide: init: patch_text access_write err: %d\n", ret);
         access_write = NULL;

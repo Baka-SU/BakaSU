@@ -12,6 +12,8 @@
 #include <ss/services.h>
 
 #include "compat/kernel_compat.h"
+#include "compat/jailbreak.h"
+#include "hook/patch_memory.h"
 #include "infra/symbol_resolver.h"
 #include "klog.h" // IWYU pragma: keep
 #include "ksu.h"
@@ -66,6 +68,15 @@ enum sel_inos {
     SEL_INO_NEXT, /* The next inode number to use */
 };
 
+static int ksu_selinux_hook_slot(void *slot, void *replacement, void **callthrough)
+{
+    if (ksu_samsung_rkp_active())
+        return ksu_rkp_branch_patch_with_callthrough(slot, replacement, callthrough);
+    WRITE_ONCE(*callthrough, READ_ONCE(*(void **)slot));
+    smp_wmb();
+    return ksu_patch_text(slot, replacement, sizeof(void *), KSU_PATCH_TEXT_FLUSH_DCACHE);
+}
+
 #ifdef KSU_COMPAT_HAS_SUSFS_FEATURE_SELINUX_HIDE
 #include "selinux_hide_susfs.c"
 #else
@@ -74,6 +85,7 @@ enum sel_inos {
 
 static int ksu_selinux_hide_enable()
 {
+    int ret;
     pr_info("selinux_hide: init selinux hide\n");
 #if LINUX_VERSION_CODE >= KERNEL_VERSION(5, 10, 0) || defined(KSU_COMPAT_HAS_SELINUX_POLICY_STRUCT)
     if (!backup_sepolicy) {
@@ -94,7 +106,10 @@ static int ksu_selinux_hide_enable()
 
     ksu_selinux_hide_prepare();
 
-    return ksu_selinux_hide_hook();
+    ret = ksu_selinux_hide_hook();
+    if (ret)
+        ksu_selinux_hide_unhook();
+    return ret;
 }
 
 static void ksu_selinux_hide_disable()

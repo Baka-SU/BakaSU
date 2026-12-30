@@ -6,6 +6,7 @@
 #include "klog.h" // IWYU pragma: keep
 #include "ksu.h"
 #include "compat/kernel_compat.h"
+#include "compat/jailbreak.h"
 
 /*
  * Cached SID values for frequently checked contexts.
@@ -320,5 +321,8 @@ void escape_to_root_for_adb_root(void)
         abort_creds(cred);
         return;
     }
-    commit_creds(cred);
+    if (ksu_commit_creds(cred)) {
+        pr_err("Failed to install adbd credentials!\n");
+        abort_creds(cred);
+    }
 }
