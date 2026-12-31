@@ -145,7 +145,7 @@ fun ActionsSourceDialog(moduleId: String, updateJson: String, onDismiss: () -> U
 }
 
 @Composable
-fun ActionsTokenDialog(onDismiss: () -> Unit) {
+fun ActionsTokenDialog() {
     val viewModel = koinViewModel<GitHubLoginViewModel>()
     val state by viewModel.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
@@ -154,15 +154,10 @@ fun ActionsTokenDialog(onDismiss: () -> Unit) {
     var token by remember { mutableStateOf("") }
     var linkMessage by remember(state.prompt) { mutableStateOf("") }
     val busy = state.busy
-    LaunchedEffect(viewModel) { viewModel.load() }
-    fun close() {
-        viewModel.reset()
-        onDismiss()
-    }
-    LaunchedEffect(state.completed) { if (state.completed) close() }
+    LaunchedEffect(state.completed) { if (state.completed) viewModel.close() }
 
     AlertDialog(
-        onDismissRequest = { if (!busy || state.signingIn) close() },
+        onDismissRequest = { if (!busy || state.signingIn) viewModel.close() },
         title = { Text(stringResource(R.string.actions_token_title)) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
@@ -231,7 +226,7 @@ fun ActionsTokenDialog(onDismiss: () -> Unit) {
         dismissButton = {
             TextButton(
                 enabled = !busy || state.signingIn,
-                onClick = ::close,
+                onClick = viewModel::close,
             ) {
                 Text(stringResource(R.string.actions_cancel))
             }

@@ -128,6 +128,7 @@ import org.bakasu.bakasu.ui.util.LocalSnackbarHost
 import org.bakasu.bakasu.ui.util.ProxyForm
 import org.bakasu.bakasu.ui.util.adaptiveScaffoldWindowInsets
 import org.bakasu.bakasu.ui.util.showReplacingSnackbar
+import org.bakasu.bakasu.ui.viewmodel.GitHubLoginViewModel
 import org.bakasu.bakasu.ui.viewmodel.HomeViewModel
 import org.bakasu.bakasu.ui.viewmodel.SettingsUiAction
 import org.bakasu.bakasu.ui.viewmodel.SettingsViewModel
@@ -155,7 +156,9 @@ fun SettingsPage(bottomPadding: Dp) {
     val proxyDialog = rememberProxyDialog(uiState.proxy) {
         settingsViewModel.dispatch(SettingsUiAction.SetProxy(it))
     }
-    val actionsLogin = rememberCustomDialog { dismiss -> ActionsTokenDialog(onDismiss = dismiss) }
+    val actionsLogin = koinViewModel<GitHubLoginViewModel>()
+    val actionsLoginState by actionsLogin.state.collectAsStateWithLifecycle()
+    if (actionsLoginState.open) ActionsTokenDialog()
 
     LaunchedEffect(Unit) {
         settingsViewModel.dispatch(SettingsUiAction.LoadFeatureSettings)
@@ -226,7 +229,7 @@ fun SettingsPage(bottomPadding: Dp) {
                             icon = Icons.TwoTone.Security,
                             title = stringResource(R.string.actions_token_title),
                             description = stringResource(R.string.actions_token_description),
-                            onClick = { actionsLogin.show() },
+                            onClick = { actionsLogin.open() },
                         )
                     }
                 })

@@ -15,6 +15,7 @@ import org.bakasu.bakasu.domain.model.actionsMessage
 import org.bakasu.bakasu.domain.usecase.ManageGitHubLoginUseCase
 
 data class GitHubLoginUiState(
+    val open: Boolean = false,
     val configured: Boolean = false,
     val signedIn: Boolean = false,
     val busy: Boolean = true,
@@ -31,17 +32,19 @@ class GitHubLoginViewModel(private val login: ManageGitHubLoginUseCase) : ViewMo
     val state = mutableState.asStateFlow()
     private var job: Job? = null
 
-    fun load() {
+    // The phone's main screen is rebuilt on rotation, so it cannot remember that the login was open.
+    fun open() {
         if (job != null) return
+        mutableState.update { it.copy(open = true) }
         job = viewModelScope.launch {
             val loaded = try {
                 val configured = login.hasToken()
-                GitHubLoginUiState(configured = configured, signedIn = configured && login.isDeviceAuth(), busy = false)
+                GitHubLoginUiState(open = true, configured = configured, signedIn = configured && login.isDeviceAuth(), busy = false)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 // Keep removal available for a credential that can no longer be decrypted.
-                GitHubLoginUiState(configured = true, busy = false, message = ActionsMessage(R.string.actions_token_read_error))
+                GitHubLoginUiState(open = true, configured = true, busy = false, message = ActionsMessage(R.string.actions_token_read_error))
             }
             mutableState.value = loaded
         }
@@ -57,7 +60,7 @@ class GitHubLoginViewModel(private val login: ManageGitHubLoginUseCase) : ViewMo
         login.setToken(value)
     }
 
-    fun reset() {
+    fun close() {
         job?.cancel()
         job = null
         mutableState.value = GitHubLoginUiState()
