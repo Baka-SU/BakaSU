@@ -11,6 +11,7 @@ import com.topjohnwu.superuser.CallbackList
 import com.topjohnwu.superuser.Shell
 import com.topjohnwu.superuser.ShellUtils
 import com.topjohnwu.superuser.io.SuFile
+import com.topjohnwu.superuser.io.SuFileInputStream
 import java.io.File
 import java.io.IOException
 import java.util.Properties
@@ -531,6 +532,20 @@ class KsuCliRepository(context: Context) {
     fun rootAvailable(): Boolean {
         val shell = getRootShell()
         return shell.isRoot
+    }
+
+    private fun readRootFile(path: String): String? = runCatching {
+        val file = SuFile(path).apply { shell = getRootShell() }
+        SuFileInputStream.open(file).use { input ->
+            input.bufferedReader().readText().trim()
+        }
+    }.getOrNull()?.takeIf { it.isNotEmpty() }
+
+    suspend fun isLastSuccessfulBoot(): Boolean = withContext(Dispatchers.IO) {
+        val currentBootId = readRootFile("/proc/sys/kernel/random/boot_id") ?: return@withContext false
+        val lastSuccessBootId = readRootFile("/data/adb/ksu/.last_success_boot_id")
+            ?: return@withContext false
+        currentBootId == lastSuccessBootId
     }
 
     suspend fun getCurrentKmi(): String = withContext(Dispatchers.IO) {

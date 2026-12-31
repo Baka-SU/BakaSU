@@ -1,13 +1,22 @@
 package org.bakasu.bakasu.domain.model
 
+import androidx.annotation.StringRes
 import org.bakasu.bakasu.KernelVersion
+import org.bakasu.bakasu.R
+
+enum class SELinuxStatus(@param:StringRes val resId: Int) {
+    DISABLED(R.string.selinux_status_disabled),
+    ENFORCING(R.string.selinux_status_enforcing),
+    PERMISSIVE(R.string.selinux_status_permissive),
+    UNKNOWN(R.string.unknown),
+}
 
 data class HomeBasicInfo(
     val kernelRelease: String = "",
     val androidVersion: String = "",
     val deviceModel: String = "",
     val managerVersion: Triple<String, Int, Int> = Triple("", 0, 0),
-    val selinuxStatus: String = "",
+    val selinuxStatus: SELinuxStatus? = null,
     val seccompStatus: Int = -1,
     val architecture: String = "",
 )
@@ -23,7 +32,7 @@ data class HomeSystemInfo(
     val androidVersion: String = "",
     val deviceModel: String = "",
     val managerVersion: Triple<String, Int, Int> = Triple("", 0, 0),
-    val selinuxStatus: String = "",
+    val selinuxStatus: SELinuxStatus? = null,
     val susfsEnabled: Boolean = false,
     val susfsVersionSupported: Boolean = false,
     val susfsVersion: String = "",
@@ -51,4 +60,5 @@ data class HomeDashboardState(
     val isCoreDataLoaded: Boolean = false,
     val isExtendedDataLoaded: Boolean = false,
     val isRefreshing: Boolean = false,
+    val showKsudWarning: Boolean = false,
 )

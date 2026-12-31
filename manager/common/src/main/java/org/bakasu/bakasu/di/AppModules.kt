@@ -192,6 +192,7 @@ import org.bakasu.bakasu.ui.viewmodel.TemplateEditorViewModel
 import org.bakasu.bakasu.ui.viewmodel.TemplateViewModel
 import org.bakasu.bakasu.ui.viewmodel.UmountManagerScreenViewModel
 import org.bakasu.bakasu.ui.webui.MonetColorsProvider
+import org.bakasu.bakasu.ui.webui.pm.KsuPm
 import org.koin.android.ext.koin.androidApplication
 import org.koin.core.module.dsl.factoryOf
 import org.koin.core.module.dsl.singleOf
@@ -292,6 +293,7 @@ val repositoryModule = module {
     single { ScriptRepository(androidApplication(), get(), get(applicationScopeQualifier)) }
     singleOf(::WebResourceRepository)
     singleOf(::WebUiRepository)
+    singleOf(::KsuPm)
     singleOf(::ModuleFileRepository)
     singleOf(::ProfileRepository)
     singleOf(::ProfileTemplateRepository)

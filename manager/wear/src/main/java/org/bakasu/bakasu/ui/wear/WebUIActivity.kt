@@ -58,6 +58,7 @@ import org.bakasu.bakasu.ui.webui.HandleWebViewLifecycle
 import org.bakasu.bakasu.ui.webui.MonetColorsProvider
 import org.bakasu.bakasu.ui.webui.WebUIEvent
 import org.bakasu.bakasu.ui.webui.WebUIState
+import org.bakasu.bakasu.ui.webui.pm.KsuPm
 import org.bakasu.bakasu.ui.webui.prepareWebView
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
@@ -89,6 +90,7 @@ private fun WebUIContent(activity: ComponentActivity, onFinish: () -> Unit) {
     val superUserViewModel = koinViewModel<SuperUserViewModel>()
     val settingsRepository = koinInject<AppSettingsRepository>()
     val packageRepository = koinInject<InstalledPackageRepository>()
+    val ksuPm = koinInject<KsuPm>()
     val appIconDataSource = koinInject<AppIconDataSource>()
     val webUiRepository = koinInject<WebUiRepository>()
     val scheme = LocalDynamicScheme.current
@@ -147,6 +149,7 @@ private fun WebUIContent(activity: ComponentActivity, onFinish: () -> Unit) {
             superUserViewModel,
             settingsRepository,
             packageRepository,
+            ksuPm,
             appIconDataSource,
             webUiRepository,
             { currentColorsCss.value },

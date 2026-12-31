@@ -27,6 +27,7 @@ import org.bakasu.bakasu.data.packageinfo.InstalledPackageRepository
 import org.bakasu.bakasu.data.webui.WebUiRepository
 import org.bakasu.bakasu.ui.theme.KernelSUTheme
 import org.bakasu.bakasu.ui.viewmodel.SuperUserViewModel
+import org.bakasu.bakasu.ui.webui.pm.KsuPm
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -59,6 +60,7 @@ private fun MainContent(activity: ComponentActivity, onFinish: () -> Unit) {
     val superUserViewModel = koinViewModel<SuperUserViewModel>()
     val settingsRepository = koinInject<AppSettingsRepository>()
     val packageRepository = koinInject<InstalledPackageRepository>()
+    val ksuPm = koinInject<KsuPm>()
     val appIconDataSource = koinInject<AppIconDataSource>()
     val webUiRepository = koinInject<WebUiRepository>()
     val monetColorsProvider = koinInject<MonetColorsProvider>()
@@ -77,6 +79,7 @@ private fun MainContent(activity: ComponentActivity, onFinish: () -> Unit) {
             superUserViewModel,
             settingsRepository,
             packageRepository,
+            ksuPm,
             appIconDataSource,
             webUiRepository,
             { currentColorsCss.value },

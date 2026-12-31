@@ -420,3 +420,8 @@ ifeq ($(shell grep -wq "alloc_file_pseudo" $(srctree)/include/linux/fs.h 2>/dev/
 $(info -- $(REPO_NAME)/compat: alloc_file_pseudo found)
 ccflags-y += -DKSU_COMPAT_HAS_ALLOC_FILE_PSEUDO
 endif
+
+# Only reverse-hash sidtabs expose the selinuxfs hash statistics file (including vendor backports).
+ifeq ($(shell grep -q "DECLARE_HASHTABLE.context_to_sid" $(srctree)/security/selinux/ss/sidtab.h; echo $$?),0)
+ccflags-y += -DKSU_COMPAT_HAS_SIDTAB_HASH_STATS
+endif

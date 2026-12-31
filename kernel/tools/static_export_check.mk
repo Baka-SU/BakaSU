@@ -42,3 +42,8 @@ endif
 # Reason: selinux_hide
 $(eval $(call check_symbol_export, static void security_dump_masked_av, $(srctree)/security/selinux/ss/services.c, security_dump_masked_av func))
 $(eval $(call check_symbol_export, static void context_struct_compute_av, $(srctree)/security/selinux/ss/services.c, context_struct_compute_av func))
+
+# Hash statistics use the same file-operations hook as SELinux status.
+ifeq ($(shell grep -q "DECLARE_HASHTABLE.context_to_sid" $(srctree)/security/selinux/ss/sidtab.h; echo $$?),0)
+$(eval $(call check_symbol_export, static const struct file_operations sel_sidtab_hash_stats_ops, $(srctree)/security/selinux/selinuxfs.c, sel_sidtab_hash_stats_ops))
+endif

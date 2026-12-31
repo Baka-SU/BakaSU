@@ -10,7 +10,6 @@ import android.widget.Toast
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import java.io.File
-import org.bakasu.bakasu.data.packageinfo.InstalledPackageRepository
 import org.bakasu.bakasu.data.webui.LocalWebUiBackend
 import org.bakasu.bakasu.data.webui.WebUiBackend
 import org.bakasu.bakasu.ui.webui.file.KsuIO
@@ -28,6 +27,11 @@ open class WebViewInterface(
 
     private fun postToWebView(action: (android.webkit.WebView) -> Unit) {
         mainHandler.post { state.webView?.let(action) }
+    }
+
+    // loadUrl("javascript:...") is subject to Chromium's URL length limit and URL-decodes the payload.
+    private fun evaluateJavascript(script: String) {
+        postToWebView { it.evaluateJavascript(script, null) }
     }
 
     @JavascriptInterface
@@ -75,12 +79,12 @@ open class WebViewInterface(
         val stderr = result.stderr
 
         val jsCode =
-            "javascript: (function() { try { $callbackFunc(${result.code}, ${
+            "(function() { try { $callbackFunc(${result.code}, ${
                 JSONObject.quote(
                     stdout,
                 )
             }, ${JSONObject.quote(stderr)}); } catch(e) { console.error(e); } })();"
-        postToWebView { it.loadUrl(jsCode) }
+        evaluateJavascript(jsCode)
     }
 
     @JavascriptInterface
@@ -103,12 +107,12 @@ open class WebViewInterface(
 
         val emitData = fun(name: String, data: String) {
             val jsCode =
-                "javascript: (function() { try { $callbackFunc.$name.emit('data', ${
+                "(function() { try { $callbackFunc.$name.emit('data', ${
                     JSONObject.quote(
                         data,
                     )
                 }); } catch(e) { console.error('emitData', e); } })();"
-            postToWebView { it.loadUrl(jsCode) }
+            evaluateJavascript(jsCode)
         }
 
         val process = backend.spawn(finalCommand.toString())
@@ -116,19 +120,20 @@ open class WebViewInterface(
             onStdout = { emitData("stdout", it) },
             onStderr = { emitData("stderr", it) },
             onComplete = { result ->
-                val emitExitCode =
-                    "javascript: (function() { try { $callbackFunc.emit('exit', ${result.code}); } catch(e) { console.error(`emitExit error: \${e}`); } })();"
-                postToWebView { it.loadUrl(emitExitCode) }
-
                 if (result.code != 0) {
                     val emitErrCode =
-                        "javascript: (function() { try { var err = new Error(); err.exitCode = ${result.code}; err.message = ${
+                        "(function() { try { var err = new Error(); err.exitCode = ${result.code}; err.message = ${
                             JSONObject.quote(
                                 result.stderr,
                             )
                         };$callbackFunc.emit('error', err); } catch(e) { console.error('emitErr', e); } })();"
-                    postToWebView { it.loadUrl(emitErrCode) }
+                    evaluateJavascript(emitErrCode)
                 }
+
+                // The WebUI library removes the callback on exit
+                val emitExitCode =
+                    "(function() { try { $callbackFunc.emit('exit', ${result.code}); } catch(e) { console.error(`emitExit error: \${e}`); } })();"
+                evaluateJavascript(emitExitCode)
             },
         )
     }
@@ -206,13 +211,13 @@ open class WebViewInterface(
 class LocalWebViewInterface(
     state: WebUIState,
     backend: WebUiBackend,
-    private val packageRepository: InstalledPackageRepository,
+    private val ksuPm: KsuPm,
 ) : WebViewInterface(state, backend) {
     @JavascriptInterface
     fun io() = KsuIO
 
     @JavascriptInterface
-    fun pm() = KsuPm(packageRepository)
+    fun pm() = ksuPm
 
     override fun destroy() {
         KsuIO.destroy()

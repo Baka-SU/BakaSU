@@ -30,6 +30,8 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.webkit.WebViewAssetLoader
+import androidx.webkit.WebViewCompat
+import androidx.webkit.WebViewFeature
 import java.io.ByteArrayInputStream
 import java.io.File
 import kotlinx.coroutines.CancellationException
@@ -44,8 +46,21 @@ import org.bakasu.bakasu.data.webui.WebUiBackend
 import org.bakasu.bakasu.data.webui.WebUiRepository
 import org.bakasu.bakasu.ui.viewmodel.SuperUserUiAction
 import org.bakasu.bakasu.ui.viewmodel.SuperUserViewModel
+import org.bakasu.bakasu.ui.webui.pm.KsuPm
 
 private const val INTERNAL_BLOB_DOWNLOAD_HOST = "blob-download.kernelsu.internal"
+
+// Workaround: https://chromium-review.googlesource.com/c/chromium/src/+/9053421
+private const val RETAIN_BRIDGE_WRAPPERS = """
+    (() => {
+        const ksu = window.ksu;
+        if (!ksu) return;
+        const io = ksu.io();
+        Object.defineProperty(window, Symbol(), {
+            value: [io, ksu.pm(), io?.FileInputStream(), io?.FileOutputStream(), io?.RandomAccessFile()]
+        });
+    })();
+"""
 
 private fun loadDownloadJs(context: Context): String = context.assets.open("webview/download.js").bufferedReader(Charsets.UTF_8).use { it.readText() }
 
@@ -69,6 +84,7 @@ suspend fun prepareWebView(
     superUserViewModel: SuperUserViewModel,
     settingsRepository: AppSettingsRepository,
     packageRepository: InstalledPackageRepository,
+    ksuPm: KsuPm,
     appIconDataSource: AppIconDataSource,
     webUiRepository: WebUiRepository,
     colorsCssProvider: () -> String,
@@ -115,7 +131,7 @@ suspend fun prepareWebView(
                 settingsRepository,
                 colorsCssProvider = colorsCssProvider,
                 webViewFactory = webViewFactory,
-                webviewInterface = LocalWebViewInterface(webUIState, backend, packageRepository),
+                webviewInterface = LocalWebViewInterface(webUIState, backend, ksuPm),
             )
         }
     }
@@ -312,6 +328,13 @@ fun createWebView(
     webUIState.webView = webView
     webView.addJavascriptInterface(webviewInterface, "ksu")
     webView.addJavascriptInterface(downloadInterface, "ksu_download")
+    if (webviewInterface is LocalWebViewInterface && WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
+        WebViewCompat.addDocumentStartJavaScript(
+            webView,
+            RETAIN_BRIDGE_WRAPPERS,
+            setOf("https://$MODULE_HOST"),
+        )
+    }
     webView.setDownloadListener { url, _, _, _, _ ->
         if (Uri.parse(url).host != INTERNAL_BLOB_DOWNLOAD_HOST) {
             downloadInterface.openExternal(url)
