@@ -220,7 +220,7 @@
     <string name="license">Licencia: %s</string>
     <string name="no_license_text">No hay texto de licencia disponible.</string>
     <string name="jailbreak_mode">Modo Jailbreak</string>
-    <string name="home_jailbreak">Jailbreak</string>
+    <string name="home_jailbreak">Desbloqueo</string>
     <string name="jailbreak_timeout">El jailbreak puede haber fallado, por favor revise los registros</string>
     <string name="jailbreak_flash_warning">Te encuentras en el **modo Jailbreak**. Flashear una partición en un dispositivo con el **bootloader bloqueado** romperá el AVB (Android Verified Boot) y podría provocar que el dispositivo **no arranque**.\n\n¡Asegúrate de que el bootloader esté desbloqueado antes de continuar!</string>
     <string name="jailbreak_flash_warning_countdown">Continuar (%1$d)</string>
@@ -238,7 +238,7 @@
     <string name="profile_namespace_inherited">Heredado</string>
     <string name="profile_namespace_global">Global</string>
     <string name="profile_namespace_individual">Individual</string>
-    <string name="profile_flags">Flags</string>
+    <string name="profile_flags">Indicadores</string>
     <string name="profile_flags_desc_no_new_privs">Evitar una mayor escalada de privilegios mediante KernelSU desde el contexto de este perfil root.</string>
     <string name="debug_version_notice">Estás utilizando una compilación de depuración (DEBUG) del gestor; si no sabes qué es una versión de depuración, cambia inmediatamente a una compilación de lanzamiento (RELEASE)</string>
     <string name="unofficial_version_notice">El gestor que está utilizando no es el gestor oficial de %s, y es posible que no pueda obtener permisos.</string>
@@ -469,7 +469,7 @@
     <string name="patch_complete">Parche completado</string>
     <string name="settings_flash_card_background">Fondo de tarjeta en la pantalla flash</string>
     <string name="external_link_open_failed">No es capaz de abrir enlace</string>
-    <string name="settings_flash_card_background_summary">Dibuja un fondo de tarjeta detrás de la bitácora parpadeante. Siempre activo mientras un fondo adaptado esté fijado</string>
+    <string name="settings_flash_card_background_summary">Dibuja un fondo de tarjeta detrás de la bitácora parpadeante.\nSiempre activo mientras un fondo adaptado esté fijado.</string>
     <string name="settings_top_bar_blur_radius">Radio de desenfoque progresivo</string>
     <string name="settings_top_bar_blur_radius_value">%1$d dp</string>
     <string name="settings_enable_glass_top_app_bar">Habilitar desenfoque progresivo</string>
@@ -478,14 +478,14 @@
     <string name="sus_loop_paths_description_text">Las rutas de bucle (*loop paths*) se marcan nuevamente como ruta SUS_PATH cada vez que se inicia una aplicación de usuario no root o un servicio aislado. Esto ayuda a solucionar problemas en los que el estado del nodo-i de las rutas añadidas podría restablecerse o el nodo-i podría volver a crearse en el kernel</string>
     <string name="home_hook_type">Tipo enganche</string>
     <string name="sus_maps_description_title">Ocultar el archivo real mapeado en mmap de varios mapas en /proc/self/</string>
-    <string name="sus_maps_description_text">Oculta las rutas de archivo reales de las asignaciones de memoria en \"/proc/self/[maps|smaps|smaps_rollup|map_files|mem|pagemap]\". Nota: esta funcionalidad no permite ocultar asignaciones de memoria anónimas ni tampoco los \"Ganchos\" en línea o \"Ganchos PLT\" provocados por la propia biblioteca inyectada.</string>
+    <string name="sus_maps_description_text">Oculta las rutas de archivo reales de las asignaciones de memoria en \"/proc/self/[maps|smaps|smaps_rollup|map_files|mem|pagemap]\". Nota: esta funcionalidad no permite ocultar asignaciones de memoria anónimas ni tampoco los \"Ganchos\" en línea o \"Ganchos PLT\" provocados por la propia biblioteca inyectada</string>
     <string name="sus_maps_debug_info">En primer lugar, obtén el PID y el UID de la aplicación objetivo mediante `ps -enf`; a continuación, examina las rutas pertinentes en /proc/&lt;pid&gt;/maps y compara los números de dispositivo con los que aparecen en /proc/1/mountinfo para garantizar la coherencia. La función de ocultación de mapas solo podrá operar correctamente si los números de dispositivo coinciden</string>
     <string name="umount_path_manager_summary">Gestionar rutas de desmontaje del kernel</string>
     <string name="no_any_umount_path">No existen rutas de desmontaje</string>
     <string name="add_umount_path">Agregar Ruta de Desmontaje</string>
     <string name="mount_path">Ruta de Montaje</string>
     <string name="umount_flags">Indicadores de desmontaje</string>
-    <string name="umount_flags_hint">0=Normal unmount, 2=MNT_DETACH</string>
+    <string name="umount_flags_hint">0=Desmontaje normal, 2=MNT_DETACH</string>
     <string name="module_shortcut_permission_tip_xiaomi">Por favor, habilita el permiso «Crear accesos directos en el escritorio» para esta aplicación en los ajustes de Xiaomi.</string>
     <string name="module_shortcut_permission_tip_oppo">Habilite el permiso \"Atajo de escritorio\" para esta aplicación en los ajustes de OPPO.</string>
     <string name="module_shortcut_permission_tip_default">Si la creación del acceso directo falla, habilita el permiso para crear atajos en el escritorio para esta aplicación en los parámetros del sistema.</string>
@@ -497,7 +497,7 @@
     <string name="susfs_standard_avc_log_spoofing_desc">Simular el contexto de «su» en la bitácora avc. Evitar que las aplicaciones detecten «su» mediante un antiguo exploit de Android.</string>
     <string name="susfs_standard_hide_sus_mnts">Ocultar montajes SUS para procesos que no son de SU</string>
     <string name="susfs_standard_hide_sus_mnts_desc">Oculta los puntos de montaje de sus para los procesos que no son su. Esto anulará los ajustes de desmontaje del administrador. El comportamiento predeterminado es ocultar solo para aplicaciones en la lista de desmontaje.</string>
-    <string name="susfs_standard_uname">Sin nombre</string>
+    <string name="susfs_standard_uname" translatable="false">Uname</string>
     <string name="susfs_standard_uname_version">Versión</string>
     <string name="susfs_standard_uname_release">Lanzamiento</string>
     <string name="susfs_standard_uname_tab_manual">Manual</string>
@@ -613,7 +613,7 @@
     <string name="script_last_run_version">Última ejecución: %1$s (versionCode %2$d), código salida %3$d</string>
     <string name="script_never_run">No ejecute en este dispositivo aún</string>
     <string name="script_run_confirm">¿Ejecute «%s» ahora con privilegios de root?</string>
-    <string name="script_result_success">El guion ha finalizado correctamente.</string>
+    <string name="script_result_success">El guion ha finalizado correctamente</string>
     <string name="script_result_not_applicable">Este guion no es aplicable a este dispositivo (código de salida 2).</string>
     <string name="script_result_failed">El guion ha fallado con código de salida %d.</string>
     <string name="script_param_required">Este campo está requerido</string>
@@ -632,4 +632,219 @@
     <string name="susfs_sus_path_uid_filter_title">Visibilidad de ruta SUS</string>
     <string name="susfs_uid_filter_search">Buscar apls</string>
     <string name="susfs_uid_filter_loading">Cargando apls…</string>
+    <string name="settings_set_proxy">Configuración del proxy</string>
+    <string name="proxy_type">Tipo de proxy</string>
+    <string name="proxy_system">Usar ajustes del sistema</string>
+    <string name="proxy_http">HTTP</string>
+    <string name="proxy_socks5">SOCKS5</string>
+    <string name="proxy_host">Nombre de host o dirección IP</string>
+    <string name="proxy_port">Puerto</string>
+    <string name="proxy_authentication">Autenticación del proxy</string>
+    <string name="app_profile_template_empty">No hay plantillas disponibles</string>
+    <string name="proxy_password">Contraseña</string>
+    <string name="proxy_username">Usuario</string>
+    <string name="proxy_keep_credentials">Deja ambos campos vacíos para conservar el inicio de sesión guardado.</string>
+    <string name="proxy_enter_credentials">Introduce un nombre de usuario y una contraseña.</string>
+    <string name="proxy_invalid_username">Elimina los dos puntos y los caracteres de control del nombre de usuario.</string>
+    <string name="proxy_invalid_password">Elimina los caracteres de control de la contraseña.</string>
+    <string name="proxy_save_failed">No se pudo guardar la configuración del proxy. Se sigue usando la configuración anterior.</string>
+    <string name="proxy_credential_too_long">Usa como máximo 255 bytes UTF-8.</string>
+    <string name="proxy_invalid_port">Introduce un puerto del 1 al 65535.</string>
+    <string name="proxy_invalid_host">Introduce un nombre de host o una dirección IP válidos, sin esquema ni puerto.</string>
+    <string name="force_stop_app_success">Aplicación detenida forzosamente</string>
+    <string name="settings_group_kernel_features">Funciones del kernel</string>
+    <string name="settings_group_configuration">Configuración</string>
+    <string name="settings_group_manager">Gestor</string>
+    <string name="settings_group_network">Red</string>
+    <string name="settings_group_miscellaneous">Varios</string>
+    <string name="animation_speed">Velocidad de animación</string>
+    <string name="settings_enable_glass_top_app_bar_summary">Activar el desenfoque progresivo para la barra superior e inferior</string>
+    <string name="animation_speed_half">0.5×</string>
+    <string name="animation_speed_three_quarters">0.75×</string>
+    <string name="animation_speed_normal">1× (predeterminado del sistema)</string>
+    <string name="animation_speed_off">Desactivado</string>
+    <string name="animation_speed_one_and_quarter">1.25×</string>
+    <string name="animation_speed_one_and_half">1.5×</string>
+    <string name="proxy_summary">Configura el proxy para las solicitudes HTTP dentro de la aplicación.</string>
+    <string name="animation_speed_custom">%1$.2f×</string>
+    <string name="dpi_preview">%1$s: %2$d</string>
+    <string name="animation_speed_double">2×</string>
+    <string name="dynamic_manager_manual_config">Configuración manual de la firma</string>
+    <string name="animation_speed_normal_short">1×</string>
+    <string name="dynamic_manager_clear_config">Borrar gestor dinámico</string>
+    <string name="dynamic_manager_clear_config_summary">Desactivar la configuración del gestor dinámico</string>
+    <string name="dynamic_manager_manual_config_summary">Establecer un tamaño y hash de firma personalizados</string>
+    <string name="susfs_standard_cmdline_or_bootconfig">Cmdline / Bootconfig</string>
+    <string name="dynamic_manager_source_toolkit">KernelSU Toolkit</string>
+    <string name="dynamic_manager_source_kernel">Kernel</string>
+    <string name="dynamic_manager_grant_confirm_title">¿Confirmar autorización?</string>
+    <string name="dynamic_manager_source_debug">Depuración</string>
+    <string name="dynamic_manager_clear_confirm_title">Borrar gestor dinámico</string>
+    <string name="dynamic_manager_grant_confirm_message">La aplicación seleccionada se convertirá en el gestor dinámico. Si ya hay un gestor dinámico configurado, se invalidará de inmediato.\n\nEsto otorga el nivel de permiso más alto para este dispositivo. Si no sabes qué significa, cancela.</string>
+    <string name="dynamic_manager_clear_confirm_message">¿Seguro que quieres borrar la configuración del gestor dinámico?</string>
+    <string name="home_version_info">Información de versión</string>
+    <string name="home_status_info">Información de estado</string>
+    <string name="home_short_info">Superusuario: %1$d, Módulos: %2$d</string>
+    <string name="manage_managers">Gestionar gestores</string>
+    <string name="liquid_glass_bottom_bar_summary">Aplica a la barra inferior flotante un efecto de cristal al estilo iOS.\nRequiere activar el desenfoque.</string>
+    <string name="ak3_select_zip">Selecciona un archivo ZIP de AnyKernel3 para flashear</string>
+    <string name="install_upload_lkm_file_summary">Usa un archivo .ko personalizado en lugar del LKM integrado</string>
+    <string name="skip_ksud">No instalar ksud</string>
+    <string name="skip_ksud_summary">Cancela la instalación de ksud. No actives esta opción salvo que sea absolutamente necesario.</string>
+    <string name="repo_add_repository">Añadir repositorio</string>
+    <string name="repo_configure">Ajustes del repositorio</string>
+    <string name="repo_api_type">Estilo de API</string>
+    <string name="dynamic_manager_fixed_manager_summary">%1$s\ngestionado por %2$s</string>
+    <string name="repo_api_mmrl">API de MMRL</string>
+    <string name="liquid_glass_bottom_bar">Liquid Glass</string>
+    <string name="repo_error_feed">Esta URL no devolvió un repositorio de módulos válido. Comprueba la URL.</string>
+    <string name="repo_error_format">Este repositorio usa una versión de formato no compatible.</string>
+    <string name="repo_error_http">%1$s (HTTP %2$d)</string>
+    <string name="repo_server_url">URL del servidor</string>
+    <string name="repo_error_storage">No se pudieron guardar los repositorios. Libera algo de espacio e inténtalo de nuevo.</string>
+    <string name="repo_document_error">No se pudo cargar el README</string>
+    <string name="repo_api_kernel_su" translatable="false">KernelSU Modules API</string>
+    <string name="repo_module_unavailable">No disponible en este repositorio</string>
+    <string name="repo_no_readme">No hay README disponible</string>
+    <plurals name="repo_download_count">
+        <item quantity="one">%1$d descarga</item>
+        <item quantity="many">%1$d descargas</item>
+        <item quantity="other">%1$d de descargas</item>
+    </plurals>
+    <string name="repo_source_empty">No hay módulos en este repositorio</string>
+    <string name="repo_refresh_failed">No se pudo actualizar</string>
+    <string name="repo_kernel_su">KernelSU oficial</string>
+    <string name="repo_kernel_su_description">Repositorio oficial de módulos de KernelSU</string>
+    <string name="repo_download_verify_failed">La verificación falló para %1$s. El archivo no se instaló.</string>
+    <string name="repo_install_verify_failed">El archivo del módulo no superó la verificación y no se instaló.</string>
+    <string name="repo_update_unverifiable">No se pudo verificar esta actualización del repositorio.</string>
+    <string name="repo_stars">Estrellas de GitHub</string>
+    <string name="repo_sha256">SHA-256: %1$s</string>
+    <string name="repo_using_cache">Mostrando los datos guardados del repositorio.</string>
+    <string name="repo_health_stale">Los metadatos del repositorio para este módulo pueden estar desactualizados.</string>
+    <string name="repo_detail_error">No se pudieron actualizar los detalles del módulo.</string>
+    <string name="repo_no_releases">No hay versiones disponibles.</string>
+    <string name="repo_download_progress">Descargando %1$s: %2$d%%</string>
+    <string name="repo_open_link">Abrir %1$s</string>
+    <plurals name="repo_module_count">
+        <item quantity="one">%1$d módulo</item>
+        <item quantity="many">%1$d módulos</item>
+        <item quantity="other">%1$d de módulos</item>
+    </plurals>
+    <string name="script_error_verify_failed">El tamaño o el SHA-256 no coinciden. El archivo se eliminó; vuelve a descargarlo.</string>
+    <string name="script_error_not_oneshot">Este ZIP no es un script de una sola ejecución (module.prop no declara oneshot=true).</string>
+    <string name="script_error_id_mismatch">El id en module.prop no coincide con esta entrada del registro.</string>
+    <string name="script_error_invalid_id">A module.prop le falta el id o no es válido.</string>
+    <string name="script_error_missing_prop">Falta module.prop.</string>
+    <string name="script_error_missing_action">Falta action.sh.</string>
+    <string name="script_error_unsafe">El ZIP contiene entradas no seguras (rutas absolutas, \"..\", enlaces simbólicos o archivos especiales).</string>
+    <string name="script_error_too_large">El ZIP es demasiado grande para extraerlo (límite: 64 MiB).</string>
+    <string name="script_error_corrupt">El ZIP está dañado o usa un formato no compatible.</string>
+    <string name="script_error_params">params.json no es válido: %s</string>
+    <string name="script_error_generic">No se pudo preparar el script: %s</string>
+    <string name="script_notice">Este script se ejecuta una vez con privilegios de root; no se instala nada. Revisa el código fuente antes de ejecutarlo.</string>
+    <string name="script_local_notice">Este ZIP es un script de una sola ejecución. Puedes ejecutarlo una vez sin instalarlo o instalarlo como módulo de todos modos.</string>
+    <string name="script_install_anyway">Instalar como módulo de todos modos</string>
+    <string name="script_source">Código fuente de action.sh</string>
+    <string name="scroll_to_top">Volver arriba</string>
+    <string name="wear_webui_load_failed">No se pudo cargar la página del módulo del reloj. Comprueba la conexión con el teléfono y los archivos WebUI del módulo.</string>
+    <string name="wear_link_open_failed">No se pudo abrir el enlace</string>
+    <string name="selected_slot">Ranura seleccionada: %1$s</string>
+    <string name="module_changelog_failed">No se pudo obtener el registro de cambios: %s</string>
+    <string name="home_support_url">https://patreon.com/weishu</string>
+    <string name="wear_bridge">Conexión con el reloj</string>
+    <string name="wear_bridge_summary">Recibe solicitudes de WebUI de módulos y de enlaces desde tu reloj</string>
+    <string name="wear_bridge_disconnect">Eliminar reloj</string>
+    <string name="wear_bridge_unsupported">Este dispositivo no admite la conexión Bluetooth necesaria.</string>
+    <string name="wear_bridge_permission_required">Permite el acceso a dispositivos cercanos para conectar con el teléfono.</string>
+    <string name="wear_bridge_bluetooth_disabled">Activa Bluetooth en ambos dispositivos.</string>
+    <string name="wear_bridge_setup_required">Activa el receptor en el Gestor del teléfono.</string>
+    <string name="wear_bridge_connect_failed">Error de conexión. Comprueba que ambos dispositivos estén cerca y que el receptor del teléfono esté activado.</string>
+    <string name="wear_bridge_association_unsupported">La asociación de dispositivos complementarios no está disponible en este teléfono.</string>
+    <string name="wear_bridge_notification_required">Permite las notificaciones del teléfono para confirmar solicitudes cuando el Gestor está en segundo plano.</string>
+    <string name="wear_bridge_notification">Toca para revisar la solicitud de tu reloj.</string>
+    <string name="wear_bridge_notification_title">Solicitud del reloj pendiente de confirmación</string>
+    <string name="wear_bridge_receiving">Listo para recibir solicitudes del reloj</string>
+    <string name="wear_bridge_background_help">Mantén el receptor activado. Las solicitudes en segundo plano aparecen como notificaciones; toca para continuar. La reconexión en segundo plano del sistema es opcional y depende de tu teléfono.</string>
+    <string name="wear_bridge_app_settings">Ajustes de la aplicación del teléfono</string>
+    <string name="wear_bridge_phone_help">Activa el receptor y concede acceso a dispositivos cercanos. Al emparejar, compara el código de seis dígitos y aprueba en ambos dispositivos. Puedes recordar el reloj para omitir indicaciones futuras.</string>
+    <string name="wear_bridge_disconnect_message">¿Eliminar %1$s, borrar su aprobación guardada y su asociación con el sistema, y desactivar el receptor?</string>
+    <string name="wear_phone_not_connected">El reloj no está conectado a un teléfono</string>
+    <string name="wear_phone_result_unknown">No se pudo confirmar el resultado. Revisa tu teléfono.</string>
+    <string name="wear_bridge_active_connection">Conectado a %1$s</string>
+    <string name="wear_phone_connection_failed">No se pudo conectar con el teléfono</string>
+    <string name="wear_phone_checking">Comprobando la conexión con el teléfono</string>
+    <string name="wear_bridge_connecting">Conectando con el teléfono</string>
+    <string name="wear_bridge_confirming">Confirma en tu teléfono</string>
+    <string name="wear_bridge_permission_short">Permiso de Bluetooth denegado</string>
+    <string name="wear_bridge_bluetooth_short">Activa Bluetooth</string>
+    <string name="wear_bridge_pair_short">No hay teléfono emparejado</string>
+    <string name="wear_bridge_notification_short">Permite las notificaciones del teléfono</string>
+    <string name="wear_bridge_not_paired">Empareja un teléfono en los ajustes de Bluetooth.</string>
+    <string name="wear_bridge_rejected">Solicitud rechazada</string>
+    <string name="wear_bridge_receiver">Recibir solicitudes del reloj</string>
+    <string name="wear_bridge_remember">Permitir este reloj sin preguntar la próxima vez</string>
+    <string name="wear_bridge_allow_once">Los códigos coinciden, permitir</string>
+    <string name="wear_bridge_pairing_code">Código de emparejamiento: %1$s</string>
+    <string name="wear_bridge_compare_code">Aprueba en ambos dispositivos solo si los códigos coinciden.</string>
+    <string name="wear_bridge_wait_for_watch">Esperando aprobación en tu reloj…</string>
+    <string name="wear_bridge_request_title">Solicitud de tu reloj</string>
+    <string name="wear_bridge_request_from">Dispositivo: %1$s</string>
+    <string name="wear_bridge_request_webui">¿Abrir la WebUI de este módulo? El reloj se encargará de sus archivos y comandos.</string>
+    <string name="wear_bridge_request_link">¿Abrir este enlace en el navegador del teléfono?</string>
+    <string name="wear_bridge_background_restore">Reconexión en segundo plano del sistema (opcional)</string>
+    <string name="wear_bridge_phone_title">Conexión con el reloj</string>
+    <string name="wear_bridge_receiver_section">Receptor</string>
+    <string name="wear_bridge_receiver_off">El receptor está desactivado</string>
+    <string name="wear_bridge_receiver_starting">Iniciando el receptor…</string>
+    <string name="wear_bridge_receiver_not_ready">El receptor no está listo. Desactívalo y vuelve a activarlo.</string>
+    <string name="wear_bridge_receiver_waiting">Listo. Esperando una solicitud del reloj.</string>
+    <string name="wear_bridge_my_watch">Mi reloj</string>
+    <string name="wear_bridge_no_watch">Aún no se ha añadido ningún reloj</string>
+    <string name="wear_bridge_connect_steps">Primero, empareja tu teléfono y tu reloj por Bluetooth.\n1. Activa el receptor en este teléfono.\n2. Envía una solicitud de WebUI o de enlace desde el Gestor del reloj.\n3. Compara el código de seis dígitos y aprueba en ambos dispositivos si coincide.</string>
+    <string name="wear_bridge_remember_summary">Si está desactivado, cada solicitud requiere aprobación en ambos dispositivos.</string>
+    <string name="wear_bridge_permissions_background">Permisos y acceso en segundo plano</string>
+    <string name="wear_bridge_nearby_permission">Dispositivos cercanos</string>
+    <string name="wear_bridge_phone_permission_required">Permite el acceso a dispositivos cercanos para recibir solicitudes de tu reloj.</string>
+    <string name="wear_bridge_notifications_permission">Notificaciones</string>
+    <string name="wear_bridge_permission_allowed">Permitido</string>
+    <string name="wear_bridge_permission_not_allowed">No permitido. Toca para abrir los ajustes.</string>
+    <string name="wear_bridge_background_unassociated">Permite que el sistema restaure el receptor cuando tu reloj esté cerca.</string>
+    <string name="wear_bridge_background_associating">Esperando la confirmación del sistema…</string>
+    <string name="wear_bridge_background_associated">Este reloj está asociado con la aplicación.</string>
+    <string name="wear_bridge_background_failed">No se pudo configurar la reconexión en segundo plano. Inténtalo de nuevo.</string>
+    <string name="wear_bridge_device_management">Gestión de dispositivos</string>
+    <string name="wear_theme_color_applied">Color del tema aplicado.</string>
+    <string name="susfs_priority_uid_filter_description">Selecciona las aplicaciones cuyos UID deben ocultarse de las llamadas al sistema de prioridad y prioridad de E/S. Se aplica a los UID de aplicación 10000–19999. Los cambios surten efecto de inmediato y se restauran tras reiniciar. Las aplicaciones que comparten un UID se ven afectadas conjuntamente.</string>
+    <string name="susfs_sus_path_uid_filter_description">Selecciona las aplicaciones que pueden ver las rutas ocultas por SUSFS. Otras aplicaciones normales no pueden ver estas rutas. Solo se pueden seleccionar UID de aplicación 10000–19999. Los cambios surten efecto de inmediato y se restauran tras reiniciar. Las aplicaciones que comparten un UID se ven afectadas conjuntamente.</string>
+    <string name="magica_name" translatable="false">Magica</string>
+    <string name="settings_adb_root" translatable="false">ADB Root</string>
+    <string name="profile" translatable="false">App Profile</string>
+    <string name="predictive_back_animation_miuix" translatable="false">Miuix</string>
+    <string name="susfs_kstat_field_ino" translatable="false">ino</string>
+    <string name="susfs_kstat_field_dev" translatable="false">dev</string>
+    <string name="susfs_kstat_field_nlink" translatable="false">nlink</string>
+    <string name="susfs_kstat_field_size" translatable="false">size</string>
+    <string name="susfs_kstat_field_atime" translatable="false">atime</string>
+    <string name="susfs_kstat_field_atime_nsec" translatable="false">atime_nsec</string>
+    <string name="susfs_kstat_field_mtime" translatable="false">mtime</string>
+    <string name="susfs_kstat_field_mtime_nsec" translatable="false">mtime_nsec</string>
+    <string name="susfs_kstat_field_ctime" translatable="false">ctime</string>
+    <string name="susfs_kstat_field_ctime_nsec" translatable="false">ctime_nsec</string>
+    <string name="susfs_kstat_field_blocks" translatable="false">blocks</string>
+    <string name="susfs_kstat_field_blksize" translatable="false">blksize</string>
+    <string name="project_url" translatable="false">https://github.com/Baka-SU/BakaSU</string>
+    <string name="app_version" translatable="false">%1$s (%2$d)</string>
+    <string name="palette_tonal_spot" translatable="false">Tonal Spot</string>
+    <string name="palette_neutral" translatable="false">Neutral</string>
+    <string name="palette_vibrant" translatable="false">Vibrant</string>
+    <string name="palette_expressive" translatable="false">Expressive</string>
+    <string name="palette_rainbow" translatable="false">Rainbow</string>
+    <string name="palette_fruit_salad" translatable="false">Fruit Salad</string>
+    <string name="palette_monochrome" translatable="false">Monochrome</string>
+    <string name="palette_fidelity" translatable="false">Fidelity</string>
+    <string name="palette_content" translatable="false">Content</string>
+    <string name="palette_cmf" translatable="false">CMF</string>
+    <string name="color_spec" translatable="false">Spec %1$s</string>
+    <string name="telegram_group_url" translatable="false">https://t.me/BakaSU_Grp</string>
 </resources>

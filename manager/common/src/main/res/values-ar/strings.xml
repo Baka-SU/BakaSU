@@ -499,7 +499,7 @@
     <string name="kernel_flash_complete">تم تثبيت النواة</string>
     <string name="patch_complete">اكتمل التحديث</string>
     <string name="settings_flash_card_background">خلفية البطاقة في شاشة العرض السريع (Flash Screen)</string>
-    <string name="settings_flash_card_background_summary">ارسم خلفية بطاقة خلف السجلّ الوامض. تظل ظاهرةً دائمًا عند تعيين خلفية مخصصة</string>
+    <string name="settings_flash_card_background_summary">ارسم خلفية بطاقة خلف السجلّ الوامض.\nتظل ظاهرةً دائمًا عند تعيين خلفية مخصصة.</string>
     <string name="settings_sulog_summary">سجّل الأحداث المتعلقة بصلاحيات الجذر (root) في ملفات sulog الخاصة بـ KernelSU.</string>
     <string name="feature_status_forced_summary">تُفرض هذه الميزة بواسطة إعدادات الإقلاع ولا يمكن تغييرها</string>
     <string name="settings_custom_monospace_font">استعمل الخط المدمج monospace</string>
@@ -565,8 +565,8 @@
     <string name="susfs_standard_avc_log_spoofing_desc">قم بتزييف سياق \"su\" في سجل avc. امنع التطبيقات من اكتشاف su باستخدام ثغرة قديمة في نظام Android.</string>
     <string name="susfs_standard_hide_sus_mnts">إخفاء عناصر التثبيت (Mounts) الخاصة بـ SUS للعمليات التي لا تتبع نظام SU</string>
     <string name="susfs_standard_hide_sus_mnts_desc">يُخفي هذا الأمر نقاط التحميل الخاصة بالعمليات التي لا تستخدم صلاحيات المستخدم الجذر. سيؤدي هذا إلى تجاوز إعدادات إلغاء التحميل الخاصة بالمدير. السلوك الافتراضي هو إخفاء نقاط التحميل فقط للتطبيقات الموجودة في قائمة إلغاء التحميل.</string>
-    <string name="susfs_standard_uname">اسم النظام</string>
-    <string name="susfs_standard_cmdline_or_bootconfig">سطر الأوامر / تهيئة الإقلاع</string>
+    <string name="susfs_standard_uname" translatable="false">Uname</string>
+    <string name="susfs_standard_cmdline_or_bootconfig" translatable="false">Cmdline / Bootconfig</string>
     <string name="susfs_standard_cmdline_path">مسار ملف cmdline/bootconfig وهمي</string>
     <string name="susfs_entry_select_subtype">حدد النوع الفرعي للمدخل</string>
     <string name="susfs_path_subtype_path">مسار SUS العادي</string>
@@ -595,7 +595,7 @@
     <string name="repo_add_repository">إضافة مستودع</string>
     <string name="repo_configure">اعدادات المستودع</string>
     <string name="repo_api_type">نمط واجهة برمجة التطبيقات</string>
-    <string name="repo_api_kernel_su">واجهة برمجة تطبيقات وحدات KernelSU</string>
+    <string name="repo_api_kernel_su" translatable="false">KernelSU Modules API</string>
     <string name="repo_api_mmrl">واجهة برمجة تطبيقات MMRL</string>
     <string name="repo_server_url">عنوان URL للخادم</string>
     <string name="repo_sort">نوع</string>
@@ -695,7 +695,7 @@
     <string name="script_last_run_version">آخر تشغيل: %1$s (رمز الاصدار%2$d)، رمز الخروج %3$d</string>
     <string name="script_never_run">لم يتم التشغيل على هذا الجهاز بعد</string>
     <string name="script_run_confirm">هل تود تشغيل \"%s\" بصلاحيات الجذر (root) الآن؟</string>
-    <string name="script_result_success">اكتمل تنفيذ النص البرمجي بنجاح.</string>
+    <string name="script_result_success">اكتمل تنفيذ النص البرمجي بنجاح</string>
     <string name="script_result_not_applicable">هذا البرنامج النصي غير قابل للتطبيق على هذا الجهاز (رمز الخروج 2).</string>
     <string name="script_result_failed">فشل البرنامج النصي مع رمز الخروج %d.</string>
     <string name="script_param_required">هذه الخانة مطلوبه</string>
@@ -710,4 +710,159 @@
     <string name="superuser_root_access_required">يلزم الحصول على صلاحيات الجذر (Root access) لتحميل التطبيقات.</string>
     <string name="superuser_service_start_failed">فشلت خدمة RootService في البدء. أعد المحاولة لتحميل التطبيقات.</string>
     <string name="superuser_packages_load_failed">تعذّر تحميل التطبيقات من RootService. يرجى المحاولة مجددًا.</string>
+    <string name="settings_set_proxy">إعدادات الوكيل</string>
+    <string name="app_profile_template_empty">لا توجد نماذج متاحة</string>
+    <string name="proxy_type">نوع الوكيل</string>
+    <string name="proxy_http">HTTP</string>
+    <string name="proxy_socks5">SOCKS5</string>
+    <string name="proxy_host">اسم المضيف أو عنوان IP</string>
+    <string name="proxy_port">المنفذ</string>
+    <string name="force_stop_app_success">تم إيقاف التطبيق إجبارياً</string>
+    <string name="proxy_username">اسم المستخدم</string>
+    <string name="proxy_authentication">مصادقة الوكيل</string>
+    <string name="proxy_system">استخدام إعدادات النظام</string>
+    <string name="proxy_password">كلمة المرور</string>
+    <string name="proxy_invalid_username">أزل النقطتين الرأسيتين ومحارف التحكم من اسم المستخدم.</string>
+    <string name="proxy_enter_credentials">أدخل اسم المستخدم وكلمة المرور.</string>
+    <string name="proxy_credential_too_long">استخدم 255 بايت UTF-8 كحد أقصى.</string>
+    <string name="proxy_save_failed">تعذر حفظ إعدادات الوكيل. لا تزال إعداداتك السابقة قيد الاستخدام.</string>
+    <string name="proxy_invalid_host">أدخل اسم مضيف أو عنوان IP صالحاً بدون مقطع بروتوكول أو منفذ.</string>
+    <string name="proxy_keep_credentials">اترك الحقلين فارغين للاحتفاظ ببيانات الدخول المحفوظة.</string>
+    <string name="proxy_invalid_port">أدخل منفذاً من 1 إلى 65535.</string>
+    <string name="proxy_summary">تكوين الوكيل لطلبات HTTP داخل التطبيق.</string>
+    <string name="proxy_invalid_password">أزل محارف التحكم من كلمة المرور.</string>
+    <string name="settings_top_bar_blur_radius_value">%1$d dp</string>
+    <string name="external_link_open_failed">تعذر فتح الرابط</string>
+    <string name="settings_top_bar_blur_radius">نصف قطر التمويه التدريجي</string>
+    <string name="settings_enable_glass_top_app_bar">تفعيل التمويه التدريجي</string>
+    <string name="settings_enable_glass_top_app_bar_warning">ميزة تجريبية، استمر على مسؤوليتك الخاصة</string>
+    <string name="settings_group_configuration">التكوين</string>
+    <string name="settings_group_manager">المدير</string>
+    <string name="settings_group_network">الشبكة</string>
+    <string name="settings_group_kernel_features">ميزات النواة</string>
+    <string name="animation_speed">سرعة الحركة</string>
+    <string name="animation_speed_off">إيقاف</string>
+    <string name="settings_enable_glass_top_app_bar_summary">تفعيل التمويه التدريجي لشريط العنوان العلوي والشريط السفلي</string>
+    <string name="animation_speed_three_quarters">0.75×</string>
+    <string name="settings_group_miscellaneous">متفرقات</string>
+    <string name="animation_speed_normal_short">1×</string>
+    <string name="animation_speed_one_and_quarter">1.25×</string>
+    <string name="animation_speed_one_and_half">1.5×</string>
+    <string name="animation_speed_half">0.5×</string>
+    <string name="animation_speed_custom">%1$.2f×</string>
+    <string name="dpi_preview">%1$s: %2$d</string>
+    <string name="open">فتح</string>
+    <string name="local_network_permission_description">يلزم إذن الشبكة المحلية للتحقق من تحديثات الإضافة من مضيفات الشبكة المحلية.</string>
+    <string name="dynamic_manager_source_debug">تصحيح</string>
+    <string name="dynamic_manager_source_toolkit">KernelSU Toolkit</string>
+    <string name="dynamic_manager_source_kernel">النواة</string>
+    <string name="liquid_glass_bottom_bar">Liquid Glass</string>
+    <string name="liquid_glass_bottom_bar_summary">امنح الشريط السفلي العائم تأثير زجاج بأسلوب iOS.\nيتطلب تفعيل التمويه.</string>
+    <string name="scroll_to_top">العودة إلى الأعلى</string>
+    <string name="wear_webui_load_failed">تعذر تحميل صفحة إضافة الساعة. تحقق من اتصال الهاتف وملفات WebUI للإضافة.</string>
+    <string name="animation_speed_double">2×</string>
+    <string name="wear_link_open_failed">تعذر فتح الرابط</string>
+    <string name="module_changelog_failed">فشل جلب سجل التغييرات: %s</string>
+    <string name="home_support_url">https://patreon.com/weishu</string>
+    <string name="wear_bridge">ربط الساعة</string>
+    <string name="wear_bridge_summary">استقبال طلبات WebUI للإضافات والروابط من ساعتك</string>
+    <string name="wear_bridge_disconnect">إزالة الساعة</string>
+    <string name="wear_bridge_unsupported">لا يدعم هذا الجهاز اتصال Bluetooth المطلوب.</string>
+    <string name="animation_speed_normal">1× (الافتراضي للنظام)</string>
+    <string name="wear_bridge_permission_required">اسمح بالوصول إلى الأجهزة القريبة للاتصال بالهاتف.</string>
+    <string name="selected_slot">الفتحة المحددة: %1$s</string>
+    <string name="wear_bridge_setup_required">فعّل المستقبل في مدير الهاتف.</string>
+    <string name="wear_bridge_connect_failed">فشل الاتصال. تحقق من أن كلا الجهازين قريبان وأن مستقبل الهاتف مفعّل.</string>
+    <string name="wear_bridge_notification_required">اسمح بإشعارات الهاتف لتأكيد الطلبات عندما يكون المدير في الخلفية.</string>
+    <string name="wear_bridge_notification">انقر لمراجعة الطلب القادم من ساعتك.</string>
+    <string name="wear_bridge_bluetooth_disabled">شغّل Bluetooth على كلا الجهازين.</string>
+    <string name="wear_bridge_association_unsupported">اقتران الأجهزة المرافقة غير متاح على هذا الهاتف.</string>
+    <string name="wear_bridge_background_help">أبقِ المستقبل مفعّلاً. تظهر طلبات الخلفية كإشعارات؛ انقر للمتابعة. إعادة الاتصال في الخلفية من النظام اختيارية وتعتمد على هاتفك.</string>
+    <string name="wear_bridge_app_settings">إعدادات تطبيق الهاتف</string>
+    <string name="wear_bridge_notification_title">طلب الساعة بانتظار التأكيد</string>
+    <string name="wear_bridge_receiving">جاهز لاستقبال الطلبات من الساعة</string>
+    <string name="wear_phone_not_connected">الساعة غير متصلة بهاتف</string>
+    <string name="wear_phone_result_unknown">تعذر تأكيد النتيجة. تحقق من هاتفك.</string>
+    <string name="wear_bridge_active_connection">متصل بـ %1$s</string>
+    <string name="wear_bridge_disconnect_message">هل تريد إزالة %1$s ومسح موافقته المحفوظة واقترانه بالنظام وإيقاف المستقبل؟</string>
+    <string name="wear_phone_checking">جارٍ التحقق من اتصال الهاتف</string>
+    <string name="wear_phone_connection_failed">تعذر الاتصال بالهاتف</string>
+    <string name="wear_bridge_connecting">جارٍ الاتصال بالهاتف</string>
+    <string name="wear_bridge_confirming">أكّد على هاتفك</string>
+    <string name="wear_bridge_permission_short">تم رفض إذن Bluetooth</string>
+    <string name="wear_bridge_bluetooth_short">تشغيل Bluetooth</string>
+    <string name="wear_bridge_pair_short">لا يوجد هاتف مقترن</string>
+    <string name="wear_bridge_not_paired">اقترن بهاتف من إعدادات Bluetooth.</string>
+    <string name="wear_bridge_phone_help">فعّل المستقبل وامنح الوصول إلى الأجهزة القريبة. عند الاقتران، قارن الرمز المكون من ستة أرقام ووافق على كلا الجهازين. يمكنك حفظ الساعة لتخطي المطالبات المستقبلية.</string>
+    <string name="wear_bridge_receiver">استقبال طلبات الساعة</string>
+    <string name="wear_bridge_remember">السماح لهذه الساعة دون السؤال في المرة القادمة</string>
+    <string name="wear_bridge_allow_once">الرموز متطابقة، اسمح</string>
+    <string name="wear_bridge_pairing_code">رمز الاقتران: %1$s</string>
+    <string name="wear_bridge_compare_code">وافق على كلا الجهازين فقط إذا كانت الرموز متطابقة.</string>
+    <string name="wear_bridge_wait_for_watch">بانتظار الموافقة على ساعتك…</string>
+    <string name="wear_bridge_request_title">طلب من ساعتك</string>
+    <string name="wear_bridge_request_from">الجهاز: %1$s</string>
+    <string name="wear_bridge_request_webui">هل تريد فتح WebUI لهذه الإضافة؟ ستتولى الساعة التعامل مع ملفاتها وأوامرها.</string>
+    <string name="wear_bridge_request_link">هل تريد فتح هذا الرابط في متصفح الهاتف؟</string>
+    <string name="wear_bridge_notification_short">السماح بإشعارات الهاتف</string>
+    <string name="wear_bridge_phone_title">اتصال الساعة</string>
+    <string name="wear_bridge_receiver_section">المستقبل</string>
+    <string name="wear_bridge_receiver_off">المستقبل متوقف</string>
+    <string name="wear_bridge_receiver_starting">جارٍ تشغيل المستقبل…</string>
+    <string name="wear_bridge_receiver_not_ready">المستقبل غير جاهز. أوقفه ثم شغّله مرة أخرى.</string>
+    <string name="wear_bridge_receiver_waiting">جاهز. بانتظار طلب من الساعة.</string>
+    <string name="wear_bridge_rejected">تم رفض الطلب</string>
+    <string name="wear_bridge_no_watch">لم تتم إضافة أي ساعة بعد</string>
+    <string name="wear_bridge_connect_steps">أولاً، اقترن بين الهاتف والساعة عبر Bluetooth.\n1. شغّل المستقبل على هذا الهاتف.\n2. أرسل طلب WebUI أو رابط من مدير الساعة.\n3. قارن الرمز المكون من ستة أرقام ووافق على كلا الجهازين إذا كان متطابقاً.</string>
+    <string name="wear_bridge_remember_summary">عند الإيقاف، يحتاج كل طلب إلى الموافقة على كلا الجهازين.</string>
+    <string name="wear_bridge_permissions_background">الأذونات والوصول في الخلفية</string>
+    <string name="wear_bridge_nearby_permission">الأجهزة القريبة</string>
+    <string name="wear_bridge_background_restore">إعادة الاتصال في الخلفية من النظام (اختياري)</string>
+    <string name="wear_bridge_my_watch">ساعتي</string>
+    <string name="wear_bridge_permission_allowed">مسموح</string>
+    <string name="wear_bridge_permission_not_allowed">غير مسموح. انقر لفتح الإعدادات.</string>
+    <string name="wear_bridge_background_unassociated">اسمح للنظام باستعادة المستقبل عندما تكون ساعتك قريبة.</string>
+    <string name="wear_bridge_background_associating">بانتظار تأكيد النظام…</string>
+    <string name="wear_bridge_background_associated">هذه الساعة مرتبطة بالتطبيق.</string>
+    <string name="wear_bridge_notifications_permission">الإشعارات</string>
+    <string name="wear_bridge_device_management">إدارة الأجهزة</string>
+    <string name="wear_bridge_background_failed">تعذر إعداد إعادة الاتصال في الخلفية. يرجى المحاولة مرة أخرى.</string>
+    <string name="susfs_priority_uid_filter_title">عامل تصفية UID حسب الأولوية</string>
+    <string name="susfs_priority_uid_filter_description">اختر التطبيقات التي يجب إخفاء UIDs الخاصة بها عن استدعاءات نظام الأولوية وأولوية الإدخال/الإخراج. يُطبَّق على UIDs التطبيقات 10000–19999. تسري التغييرات فوراً وتُستعاد بعد إعادة التشغيل. تتأثر التطبيقات التي تشترك في نفس UID معاً.</string>
+    <string name="susfs_sus_path_uid_filter_title">ظهور مسارات SUS</string>
+    <string name="wear_theme_color_applied">تم تطبيق لون السمة.</string>
+    <string name="susfs_uid_filter_search">البحث عن التطبيقات</string>
+    <string name="susfs_uid_filter_loading">جارٍ تحميل التطبيقات…</string>
+    <string name="susfs_sus_path_uid_filter_description">اختر التطبيقات التي يمكنها رؤية المسارات المخفية بواسطة SUSFS. لا يمكن للتطبيقات العادية الأخرى رؤية هذه المسارات. يمكن فقط اختيار UIDs التطبيقات 10000–19999. تسري التغييرات فوراً وتُستعاد بعد إعادة التشغيل. تتأثر التطبيقات التي تشترك في نفس UID معاً.</string>
+    <string name="wear_bridge_phone_permission_required">اسمح بالوصول إلى الأجهزة القريبة لاستقبال الطلبات من ساعتك.</string>
+    <string name="magica_name" translatable="false">Magica</string>
+    <string name="settings_adb_root" translatable="false">ADB Root</string>
+    <string name="profile" translatable="false">App Profile</string>
+    <string name="predictive_back_animation_miuix" translatable="false">Miuix</string>
+    <string name="susfs_kstat_field_ino" translatable="false">ino</string>
+    <string name="susfs_kstat_field_dev" translatable="false">dev</string>
+    <string name="susfs_kstat_field_nlink" translatable="false">nlink</string>
+    <string name="susfs_kstat_field_size" translatable="false">size</string>
+    <string name="susfs_kstat_field_atime" translatable="false">atime</string>
+    <string name="susfs_kstat_field_atime_nsec" translatable="false">atime_nsec</string>
+    <string name="susfs_kstat_field_mtime" translatable="false">mtime</string>
+    <string name="susfs_kstat_field_mtime_nsec" translatable="false">mtime_nsec</string>
+    <string name="susfs_kstat_field_ctime" translatable="false">ctime</string>
+    <string name="susfs_kstat_field_ctime_nsec" translatable="false">ctime_nsec</string>
+    <string name="susfs_kstat_field_blocks" translatable="false">blocks</string>
+    <string name="susfs_kstat_field_blksize" translatable="false">blksize</string>
+    <string name="project_url" translatable="false">https://github.com/Baka-SU/BakaSU</string>
+    <string name="app_version" translatable="false">%1$s (%2$d)</string>
+    <string name="palette_tonal_spot" translatable="false">Tonal Spot</string>
+    <string name="palette_neutral" translatable="false">Neutral</string>
+    <string name="palette_vibrant" translatable="false">Vibrant</string>
+    <string name="palette_expressive" translatable="false">Expressive</string>
+    <string name="palette_rainbow" translatable="false">Rainbow</string>
+    <string name="palette_fruit_salad" translatable="false">Fruit Salad</string>
+    <string name="palette_monochrome" translatable="false">Monochrome</string>
+    <string name="palette_fidelity" translatable="false">Fidelity</string>
+    <string name="palette_content" translatable="false">Content</string>
+    <string name="palette_cmf" translatable="false">CMF</string>
+    <string name="color_spec" translatable="false">Spec %1$s</string>
+    <string name="telegram_group_url" translatable="false">https://t.me/BakaSU_Grp</string>
 </resources>

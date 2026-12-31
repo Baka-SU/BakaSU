@@ -473,7 +473,7 @@
     <string name="susfs_standard_avc_log_spoofing_desc">Падробка кантэксту «su» ў журнале лога AVC. Забараніць праграмам выяўляць su з дапамогай старога эксплойта Android.</string>
     <string name="susfs_standard_hide_sus_mnts">Схаваць SUS-мантавання для Non-SU</string>
     <string name="susfs_standard_hide_sus_mnts_desc">Хавае падключэнні SUS для працэсаў, якія не адносяцца да SU. Гэта дазволіць абыйсці налады размантавання мэнэджара. Па змаўчанні хаваецца толькі для праграм са спісу размантавання.</string>
-    <string name="susfs_standard_uname">Падмена імя</string>
+    <string name="susfs_standard_uname" translatable="false">Uname</string>
     <string name="susfs_standard_uname_version">Версія</string>
     <string name="susfs_standard_uname_release">Рэліз</string>
     <string name="susfs_standard_uname_tab_manual">Ручны</string>
@@ -575,4 +575,282 @@
     <string name="module_shortcut_copy_scheme">Капіяваць URL-схему</string>
     <string name="module_shortcut_scheme_copied">URL-схема скапіяваная</string>
     <string name="internal_server_error">Памылка сервера</string>
+    <string name="settings_shell_su_adb_only">Абмежаваць root для абалонкі толькі ADB</string>
+    <string name="settings_shell_su_adb_only_summary">Уключыць дадатковыя праверкі для абалонкі: доступ да root могуць атрымаць толькі працэсы абалонкі, запушчаныя adbd або працэсам root KernelSU</string>
+    <string name="script_downloading">Спампоўванне скрыпта: %s</string>
+    <string name="force_stop_app_success">Праграма прымусова спынена</string>
+    <string name="app_profile_template_empty">Няма даступных шаблонаў</string>
+    <string name="settings_set_proxy">Налады проксі</string>
+    <string name="proxy_type">Тып проксі</string>
+    <string name="proxy_system">Выкарыстоўваць сістэмныя налады</string>
+    <string name="proxy_http">HTTP</string>
+    <string name="proxy_socks5">SOCKS5</string>
+    <string name="proxy_host">Імя хоста або IP-адрас</string>
+    <string name="proxy_port">Порт</string>
+    <string name="proxy_authentication">Аўтэнтыфікацыя проксі</string>
+    <string name="proxy_username">Імя карыстальніка</string>
+    <string name="proxy_password">Пароль</string>
+    <string name="proxy_enter_credentials">Увядзіце імя карыстальніка і пароль.</string>
+    <string name="proxy_keep_credentials">Пакіньце абодва палі пустымі, каб захаваць ранейшы лагін.</string>
+    <string name="proxy_invalid_username">Выдаліце двукроп\'е і кіраўнічыя сімвалы з імя карыстальніка.</string>
+    <string name="proxy_invalid_password">Выдаліце кіраўнічыя сімвалы з пароля.</string>
+    <string name="proxy_credential_too_long">Выкарыстайце не больш за 255 байтаў UTF-8.</string>
+    <string name="proxy_save_failed">Не ўдалося захаваць налады проксі. Папярэднія налады ўсё яшчэ дзейнічаюць.</string>
+    <string name="proxy_invalid_host">Увядзіце сапраўднае імя хоста або IP-адрас без схемы і порта.</string>
+    <string name="proxy_invalid_port">Увядзіце порт ад 1 да 65535.</string>
+    <string name="proxy_summary">Наладзьце проксі для HTTP-запытаў у праграме.</string>
+    <string name="external_link_open_failed">Не ўдалося адкрыць спасылку</string>
+    <string name="module_flash_complete">Модуль прашыты</string>
+    <string name="kernel_flash_complete">Ядро прашыта</string>
+    <string name="patch_complete">Патч завершаны</string>
+    <string name="settings_flash_card_background">Фон карткі на экране прашывання</string>
+    <string name="settings_flash_card_background_summary">Паказваць картку за журналам прашывання.\nЗаўсёды ўключана, калі выбраны карыстальніцкі фон.</string>
+    <string name="settings_top_bar_blur_radius">Радыус прагрэсіўнага размыцця</string>
+    <string name="settings_top_bar_blur_radius_value">%1$d dp</string>
+    <string name="settings_enable_glass_top_app_bar">Уключыць прагрэсіўнае размыццё</string>
+    <string name="settings_enable_glass_top_app_bar_summary">Уключыць прагрэсіўнае размыццё для верхняй і ніжняй панелі</string>
+    <string name="settings_enable_glass_top_app_bar_warning">Эксперыментальная функцыя, выкарыстоўвайце на свой страх і рызыку</string>
+    <string name="feature_status_forced_summary">Гэтая функцыя прымусова ўключана канфігурацыяй загрузкі і не можа быць зменена</string>
+    <string name="settings_group_kernel_features">Функцыі ядра</string>
+    <string name="settings_group_configuration">Канфігурацыя</string>
+    <string name="settings_group_manager">Менеджар</string>
+    <string name="settings_group_network">Сетка</string>
+    <string name="settings_group_miscellaneous">Рознае</string>
+    <string name="animation_speed">Хуткасць анімацыі</string>
+    <string name="animation_speed_off">Выключана</string>
+    <string name="animation_speed_half">0.5×</string>
+    <string name="animation_speed_three_quarters">0.75×</string>
+    <string name="animation_speed_normal">1× (сістэмнае па змаўчанні)</string>
+    <string name="animation_speed_normal_short">1×</string>
+    <string name="animation_speed_one_and_quarter">1.25×</string>
+    <string name="animation_speed_one_and_half">1.5×</string>
+    <string name="animation_speed_double">2×</string>
+    <string name="animation_speed_custom">%1$.2f×</string>
+    <string name="dpi_preview">%1$s: %2$d</string>
+    <string name="open">Адкрыць</string>
+    <string name="local_network_permission_description">Дазвол на лакальную сетку патрэбны для праверкі абнаўленняў модуляў на лакальных сеткавых хастах.</string>
+    <string name="dynamic_manager_source_debug">Адладка</string>
+    <string name="dynamic_manager_source_toolkit" translatable="false">KernelSU Toolkit</string>
+    <string name="dynamic_manager_source_kernel">Ядро</string>
+    <string name="liquid_glass_bottom_bar">Liquid Glass</string>
+    <string name="liquid_glass_bottom_bar_summary">Надае плаваючай ніжняй панэлі шкляны эфект у стылі iOS.\nПатрабуе ўключанага размыцця.</string>
+    <string name="repo_add_repository">Дадаць рэпазітар</string>
+    <string name="repo_configure">Налады рэпазітара</string>
+    <string name="repo_api_type">Стыль API</string>
+    <string name="repo_api_kernel_su" translatable="false">KernelSU Modules API</string>
+    <string name="repo_api_mmrl">MMRL API</string>
+    <string name="repo_server_url">URL сервера</string>
+    <string name="repo_sort">Сартаванне</string>
+    <string name="repo_manage">Кіраванне рэпазітарамі</string>
+    <string name="repo_select_repository">Выберыце рэпазітар</string>
+    <string name="repo_remove">Выдаліць рэпазітар</string>
+    <string name="repo_remove_action">Выдаліць</string>
+    <string name="repo_remove_message">Выдаліць %1$s з вашых крыніц? Усталяваныя модулі застануцца на прыладзе.</string>
+    <string name="repo_edit_name">Змяніць назву</string>
+    <string name="repo_display_name">Адлюстроўваная назва</string>
+    <string name="repo_display_name_hint">Пакіньце пустым, каб выкарыстоўваць назву рэпазітара. URL не зменіцца.</string>
+    <string name="repo_save_name">Захаваць</string>
+    <string name="repo_error_module_archive">Гэтая спампоўка не з\'яўляецца сапраўдным ZIP-архівам модуля. Паспрабуйце іншы выпуск.</string>
+    <string name="repo_error_url">Праверце спасылку на рэпазітар і паспрабуйце яшчэ раз.</string>
+    <string name="repo_error_feed">Гэты URL не вярнуў сапраўдны рэпазітар модуляў. Праверце URL.</string>
+    <string name="repo_error_format">Гэты рэпазітар выкарыстоўвае неподтрымоўваную версію фармату.</string>
+    <string name="repo_error_network">Не ўдалося абнавіць</string>
+    <string name="repo_error_http">%1$s (HTTP %2$d)</string>
+    <string name="repo_error_storage">Не ўдалося захаваць рэпазітары. Вызваліце месца на сховішчы і паспрабуйце яшчэ раз.</string>
+    <string name="repo_module_unavailable">Недаступна ў гэтым рэпазітары</string>
+    <string name="repo_document_error">Не ўдалося загрузіць README</string>
+    <string name="repo_no_readme">Няма даступнага README</string>
+    <plurals name="repo_download_count">
+        <item quantity="one">%1$d спампоўка</item>
+        <item quantity="few">%1$d спампоўкі</item>
+        <item quantity="many">%1$d спамповак</item>
+        <item quantity="other">%1$d downloads</item>
+    </plurals>
+    <string name="repo_download">Спампаваць</string>
+    <string name="repo_download_asset">Спампаваць %1$s</string>
+    <string name="repo_changelog_error">Не ўдалося загрузіць спіс змен</string>
+    <string name="module_meta_label">META</string>
+    <string name="repo_source_empty">У гэтым рэпазітары няма модуляў</string>
+    <string name="repo_refresh_failed">Не ўдалося абнавіць</string>
+    <string name="repo_actions">Дзеянні з рэпазітарам</string>
+    <string name="repo_kernel_su">Афіцыйны KernelSU</string>
+    <string name="repo_kernel_su_description">Афіцыйны рэпазітар модуляў KernelSU</string>
+    <string name="repo_built_in">Убудаваны</string>
+    <string name="repo_download_url_blocked">Спасылка для спампоўкі з рэпазітара была заблакавана.</string>
+    <string name="repo_download_verify_failed">Не ўдалося праверыць %1$s. Файл не ўсталяваны.</string>
+    <string name="repo_install_verify_failed">Файл модуля не прайшоў праверку і не быў усталяваны.</string>
+    <string name="repo_update_unverifiable">Гэта абнаўленне рэпазітара не ўдалося праверыць.</string>
+    <string name="repo_stars">Зоркі GitHub</string>
+    <string name="repo_license">Ліцэнзія</string>
+    <string name="repo_homepage">Хатняя старонка</string>
+    <string name="repo_support">Падтрымка</string>
+    <string name="repo_source_commit">Каміт: %1$s</string>
+    <string name="repo_release_page">Старонка выпуску</string>
+    <string name="repo_immutable_release">Нязменны выпуск</string>
+    <string name="repo_sha256">SHA-256: %1$s</string>
+    <string name="repo_using_cache">Паказваюцца захаваныя даныя рэпазітара.</string>
+    <string name="repo_health_stale">Метаданыя рэпазітара для гэтага модуля могуць быць састарэлымі.</string>
+    <string name="repo_detail_error">Не ўдалося абнавіць звесткі пра модуль.</string>
+    <string name="repo_no_releases">Няма даступных выпускаў.</string>
+    <string name="repo_download_progress">Спампоўванне %1$s: %2$d%%</string>
+    <string name="repo_open_link">Адкрыць %1$s</string>
+    <plurals name="repo_module_count">
+        <item quantity="one">%1$d модуль</item>
+        <item quantity="few">%1$d модулі</item>
+        <item quantity="many">%1$d модуляў</item>
+        <item quantity="other">%1$d modules</item>
+    </plurals>
+    <string name="repo_install_latest">Усталяваць апошнюю версію</string>
+    <string name="repo_expand_changelog">Разгарнуць спіс змен</string>
+    <string name="repo_collapse_changelog">Згарнуць спіс змен</string>
+    <string name="repo_select_install_asset">Выберыце файл для ўсталявання</string>
+    <string name="module_repo_script_badge">Скрыпт</string>
+    <string name="script_run">Запусціць</string>
+    <string name="script_run_title">Запусціць скрыпт</string>
+    <string name="script_preparing">Праверка і распакоўванне…</string>
+    <string name="script_error_title">Немагчыма запусціць гэты скрыпт</string>
+    <string name="script_error_unverified">Не ўдалося праверыць гэтую спампоўку. Спампуйце яе яшчэ раз.</string>
+    <string name="script_error_verify_failed">Памер або SHA-256 не супадаюць. Файл выдалены, спампуйце яго яшчэ раз.</string>
+    <string name="script_error_not_oneshot">Гэты ZIP не з\'яўляецца аднаразовым скрыптам (module.prop не абвяшчае oneshot=true).</string>
+    <string name="script_error_id_mismatch">id у module.prop не супадае з гэтым запісам рэестра.</string>
+    <string name="script_error_invalid_id">У module.prop адсутнічае або няправільны id.</string>
+    <string name="script_error_missing_prop">Адсутнічае module.prop.</string>
+    <string name="script_error_missing_action">Адсутнічае action.sh.</string>
+    <string name="script_error_unsafe">ZIP змяшчае небяспечныя запісы (абсалютныя шляхі, «..», сімвалічныя спасылкі або спецыяльныя файлы).</string>
+    <string name="script_error_too_large">ZIP занадта вялікі для распакоўвання (ліміт: 64 MiB).</string>
+    <string name="script_error_corrupt">ZIP пашкоджаны або выкарыстоўвае неподтрымоўваны фармат.</string>
+    <string name="script_error_params">params.json няправільны: %s</string>
+    <string name="script_error_generic">Не ўдалося падрыхтаваць скрыпт: %s</string>
+    <string name="script_notice">Гэты скрыпт запусціцца адзін раз з правамі root; нічога не ўсталёўваецца. Прагледзьце зыходны код перад запускам.</string>
+    <string name="script_local_notice">Гэты ZIP — аднаразовы скрыпт. Яго можна запусціць адзін раз без усталявання або ўсё ж усталяваць як модуль.</string>
+    <string name="script_install_anyway">Усё ж усталяваць як модуль</string>
+    <string name="script_params">Параметры</string>
+    <string name="script_source">Зыходны код action.sh</string>
+    <string name="script_expand_source">Разгарнуць зыходны код</string>
+    <string name="script_collapse_source">Згарнуць зыходны код</string>
+    <string name="script_source_truncated">(скарочана)</string>
+    <string name="script_last_run">Апошні запуск: %1$s, код выхаду %2$d</string>
+    <string name="script_last_run_version">Апошні запуск: %1$s (versionCode %2$d), код выхаду %3$d</string>
+    <string name="script_never_run">Яшчэ не запускаўся на гэтай прыладзе</string>
+    <string name="script_run_confirm">Запусціць «%s» з правамі root зараз?</string>
+    <string name="script_result_success">Скрыпт паспяхова завершаны</string>
+    <string name="script_result_not_applicable">Гэты скрыпт не падыходзіць для гэтай прылады (код выхаду 2).</string>
+    <string name="script_result_failed">Скрыпт завяршыўся з памылкай, код выхаду %d.</string>
+    <string name="script_param_required">Гэта поле абавязковае</string>
+    <string name="script_param_too_long">Ліміт сімвалаў — %d</string>
+    <string name="script_param_invalid_characters">Пераносы радкоў не дазваляюцца</string>
+    <string name="script_param_not_integer">Увядзіце цэлы лік</string>
+    <string name="script_param_below_min">Павінна быць не менш за %d</string>
+    <string name="script_param_above_max">Павінна быць не больш за %d</string>
+    <string name="script_param_invalid">Няправільнае значэнне</string>
+    <string name="repo_module_version_value">Версія: %1$s (%2$d)</string>
+    <string name="repo_module_author_value">Аўтар: %1$s</string>
+    <string name="superuser_root_access_required">Для загрузкі праграм патрэбны доступ да root.</string>
+    <string name="superuser_service_start_failed">Не ўдалося запусціць RootService. Паспрабуйце зноў, каб загрузіць праграмы.</string>
+    <string name="superuser_packages_load_failed">Не ўдалося загрузіць праграмы з RootService. Паспрабуйце яшчэ раз.</string>
+    <string name="scroll_to_top">Уверх</string>
+    <string name="wear_webui_load_failed">Не ўдалося загрузіць старонку модуля на гадзінніку. Праверце злучэнне з тэлефонам і файлы WebUI модуля.</string>
+    <string name="wear_link_open_failed">Не ўдалося адкрыць спасылку</string>
+    <string name="selected_slot">Выбраны слот: %1$s</string>
+    <string name="module_changelog_failed">Не ўдалося атрымаць спіс змен: %s</string>
+    <string name="home_support_url">https://patreon.com/weishu</string>
+    <string name="wear_bridge">Сувязь з гадзіннікам</string>
+    <string name="wear_bridge_summary">Атрымліваць запыты на WebUI модуля і спасылкі з вашага гадзінніка</string>
+    <string name="wear_bridge_disconnect">Выдаліць гадзіннік</string>
+    <string name="wear_bridge_unsupported">Гэтая прылада не падтрымлівае патрэбнае Bluetooth-злучэнне.</string>
+    <string name="wear_bridge_permission_required">Дазвольце доступ да прылад побач, каб падключыцца да тэлефона.</string>
+    <string name="wear_bridge_bluetooth_disabled">Уключыце Bluetooth на абодвух прыладах.</string>
+    <string name="wear_bridge_setup_required">Уключыце прыёмнік у Менеджары на тэлефоне.</string>
+    <string name="wear_bridge_connect_failed">Не ўдалося падключыцца. Праверце, што абедзве прылады побач і прыёмнік на тэлефоне ўключаны.</string>
+    <string name="wear_bridge_association_unsupported">Асацыяцыя суправаджальнай прылады недаступная на гэтым тэлефоне.</string>
+    <string name="wear_bridge_notification_required">Дазвольце апавяшчэнні тэлефона, каб пацвярджаць запыты, калі Менеджар працуе ў фоне.</string>
+    <string name="wear_bridge_notification">Націсніце, каб прагледзець запыт з гадзінніка.</string>
+    <string name="wear_bridge_notification_title">Запыт з гадзінніка чакае пацвярджэння</string>
+    <string name="wear_bridge_receiving">Гатовы да атрымання запытаў з гадзінніка</string>
+    <string name="wear_bridge_background_help">Трымайце прыёмнік уключаным. Фонавыя запыты з\'яўляюцца як апавяшчэнні; націсніце, каб працягнуць. Сістэмнае фонавае перападключэнне неабавязковае і залежыць ад тэлефона.</string>
+    <string name="wear_bridge_app_settings">Налады праграмы на тэлефоне</string>
+    <string name="wear_bridge_phone_help">Уключыце прыёмнік і дазвольце доступ да прылад побач. Пры спалучэнні параўнайце шасцізначны код і пацвердзіце на абодвух прыладах. Вы можаце запомніць гадзіннік, каб не пацвярджаць у далейшым.</string>
+    <string name="wear_bridge_disconnect_message">Выдаліць %1$s, ачысціць захаванае адабрэнне і сістэмную асацыяцыю і выключыць прыёмнік?</string>
+    <string name="wear_phone_not_connected">Гадзіннік не падключаны да тэлефона</string>
+    <string name="wear_phone_result_unknown">Не ўдалося пацвердзіць вынік. Праверце тэлефон.</string>
+    <string name="wear_bridge_active_connection">Падключана да %1$s</string>
+    <string name="wear_phone_connection_failed">Не ўдалося падключыцца да тэлефона</string>
+    <string name="wear_phone_checking">Праверка злучэння з тэлефонам</string>
+    <string name="wear_bridge_connecting">Падключэнне да тэлефона</string>
+    <string name="wear_bridge_confirming">Пацвердзіце на тэлефоне</string>
+    <string name="wear_bridge_permission_short">Дазвол Bluetooth адхілены</string>
+    <string name="wear_bridge_bluetooth_short">Уключыце Bluetooth</string>
+    <string name="wear_bridge_pair_short">Няма спалучанага тэлефона</string>
+    <string name="wear_bridge_notification_short">Дазвольце апавяшчэнні тэлефона</string>
+    <string name="wear_bridge_not_paired">Спалучыце тэлефон у наладах Bluetooth.</string>
+    <string name="wear_bridge_rejected">Запыт адхілены</string>
+    <string name="wear_bridge_receiver">Атрымліваць запыты з гадзінніка</string>
+    <string name="wear_bridge_remember">Дазваляць гэты гадзіннік без запыту наступным разам</string>
+    <string name="wear_bridge_allow_once">Коды супадаюць, дазволіць</string>
+    <string name="wear_bridge_pairing_code">Код спалучэння: %1$s</string>
+    <string name="wear_bridge_compare_code">Пацвердзіце на абодвух прыладах, толькі калі коды супадаюць.</string>
+    <string name="wear_bridge_wait_for_watch">Чаканне пацвярджэння на гадзінніку…</string>
+    <string name="wear_bridge_request_title">Запыт з вашага гадзінніка</string>
+    <string name="wear_bridge_request_from">Прылада: %1$s</string>
+    <string name="wear_bridge_request_webui">Адкрыць WebUI гэтага модуля? Яго файлы і каманды будзе апрацоўваць гадзіннік.</string>
+    <string name="wear_bridge_request_link">Адкрыць гэтую спасылку ў браўзеры тэлефона?</string>
+    <string name="wear_bridge_background_restore">Сістэмнае фонавае перападключэнне (неабавязкова)</string>
+    <string name="wear_bridge_phone_title">Злучэнне з гадзіннікам</string>
+    <string name="wear_bridge_receiver_section">Прыёмнік</string>
+    <string name="wear_bridge_receiver_off">Прыёмнік выключаны</string>
+    <string name="wear_bridge_receiver_starting">Запуск прыёмніка…</string>
+    <string name="wear_bridge_receiver_not_ready">Прыёмнік не гатовы. Выключыце і ўключыце яго зноў.</string>
+    <string name="wear_bridge_receiver_waiting">Гатовы. Чаканне запыту з гадзінніка.</string>
+    <string name="wear_bridge_my_watch">Мой гадзіннік</string>
+    <string name="wear_bridge_no_watch">Гадзіннік яшчэ не дададзены</string>
+    <string name="wear_bridge_connect_steps">Спачатку спалучыце тэлефон і гадзіннік праз Bluetooth.\n1. Уключыце прыёмнік на гэтым тэлефоне.\n2. Адпраўце запыт WebUI або спасылкі з Менеджара на гадзінніку.\n3. Параўнайце шасцізначны код і пацвердзіце на абодвух прыладах, калі ён супадае.</string>
+    <string name="wear_bridge_remember_summary">Калі выключана, кожны запыт патрабуе пацвярджэння на абодвух прыладах.</string>
+    <string name="wear_bridge_permissions_background">Дазволы і фонавы доступ</string>
+    <string name="wear_bridge_nearby_permission">Прылады побач</string>
+    <string name="wear_bridge_phone_permission_required">Дазвольце доступ да прылад побач, каб атрымліваць запыты з гадзінніка.</string>
+    <string name="wear_bridge_notifications_permission">Апавяшчэнні</string>
+    <string name="wear_bridge_permission_allowed">Дазволена</string>
+    <string name="wear_bridge_permission_not_allowed">Не дазволена. Націсніце, каб адкрыць налады.</string>
+    <string name="wear_bridge_background_unassociated">Дазвольце сістэме аднаўляць прыёмнік, калі гадзіннік побач.</string>
+    <string name="wear_bridge_background_associating">Чаканне сістэмнага пацвярджэння…</string>
+    <string name="wear_bridge_background_associated">Гэты гадзіннік звязаны з праграмай.</string>
+    <string name="wear_bridge_background_failed">Не ўдалося наладзіць фонавае перападключэнне. Паспрабуйце яшчэ раз.</string>
+    <string name="wear_bridge_device_management">Кіраванне прыладамі</string>
+    <string name="wear_theme_color_applied">Колер тэмы ўжыты.</string>
+    <string name="susfs_priority_uid_filter_title">Фільтр прыярытэтных UID</string>
+    <string name="susfs_priority_uid_filter_description">Выберыце праграмы, UID якіх будуць схаваныя ад сістэмных выклікаў прыярытэту і прыярытэту I/O. Дзейнічае для UID праграм 10000–19999. Змены ўступаюць у сілу адразу і аднаўляюцца пасля перазагрузкі. Праграмы з агульным UID закранаюцца разам.</string>
+    <string name="susfs_sus_path_uid_filter_title">Бачнасць шляхоў SUS</string>
+    <string name="susfs_sus_path_uid_filter_description">Выберыце праграмы, якія могуць бачыць шляхі, схаваныя SUSFS. Іншыя звычайныя праграмы гэтых шляхоў не бачаць. Можна выбраць толькі UID праграм 10000–19999. Змены ўступаюць у сілу адразу і аднаўляюцца пасля перазагрузкі. Праграмы з агульным UID закранаюцца разам.</string>
+    <string name="susfs_uid_filter_search">Пошук праграм</string>
+    <string name="susfs_uid_filter_loading">Загрузка праграм…</string>
+    <string name="magica_name" translatable="false">Magica</string>
+    <string name="settings_adb_root" translatable="false">ADB Root</string>
+    <string name="profile" translatable="false">App Profile</string>
+    <string name="predictive_back_animation_miuix" translatable="false">Miuix</string>
+    <string name="susfs_kstat_field_ino" translatable="false">ino</string>
+    <string name="susfs_kstat_field_dev" translatable="false">dev</string>
+    <string name="susfs_kstat_field_nlink" translatable="false">nlink</string>
+    <string name="susfs_kstat_field_size" translatable="false">size</string>
+    <string name="susfs_kstat_field_atime" translatable="false">atime</string>
+    <string name="susfs_kstat_field_atime_nsec" translatable="false">atime_nsec</string>
+    <string name="susfs_kstat_field_mtime" translatable="false">mtime</string>
+    <string name="susfs_kstat_field_mtime_nsec" translatable="false">mtime_nsec</string>
+    <string name="susfs_kstat_field_ctime" translatable="false">ctime</string>
+    <string name="susfs_kstat_field_ctime_nsec" translatable="false">ctime_nsec</string>
+    <string name="susfs_kstat_field_blocks" translatable="false">blocks</string>
+    <string name="susfs_kstat_field_blksize" translatable="false">blksize</string>
+    <string name="project_url" translatable="false">https://github.com/Baka-SU/BakaSU</string>
+    <string name="app_version" translatable="false">%1$s (%2$d)</string>
+    <string name="palette_tonal_spot" translatable="false">Tonal Spot</string>
+    <string name="palette_neutral" translatable="false">Neutral</string>
+    <string name="palette_vibrant" translatable="false">Vibrant</string>
+    <string name="palette_expressive" translatable="false">Expressive</string>
+    <string name="palette_rainbow" translatable="false">Rainbow</string>
+    <string name="palette_fruit_salad" translatable="false">Fruit Salad</string>
+    <string name="palette_monochrome" translatable="false">Monochrome</string>
+    <string name="palette_fidelity" translatable="false">Fidelity</string>
+    <string name="palette_content" translatable="false">Content</string>
+    <string name="palette_cmf" translatable="false">CMF</string>
+    <string name="color_spec" translatable="false">Spec %1$s</string>
+    <string name="telegram_group_url" translatable="false">https://t.me/BakaSU_Grp</string>
 </resources>

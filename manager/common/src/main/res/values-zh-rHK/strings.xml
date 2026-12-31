@@ -84,7 +84,7 @@
     <string name="settings_auto_jailbreak">自動越獄</string>
     <string name="settings_auto_jailbreak_summary">開機檢測到 Permissive SELinux 時自動使用 %1$s 提權。需要授予本應用程式自啟動權限。</string>
     <string name="settings_soft_reboot">使用軟重啟代替重啟</string>
-    <string name="settings_soft_reboot_summary">安裝、更新或開關模組時使用軟重啟代替完整重啟</string>
+    <string name="settings_soft_reboot_summary">安裝、更新或開關模組時使用軟重啟代替完整重啟。</string>
     <string name="settings_adb_root_summary">以 root 權限運行守護 adbd 進程</string>
     <string name="reboot_to_apply">重新啟動生效</string>
     <string name="module_magisk_conflict">因同 Magisk 有衝突，所有模組唔可用！</string>
@@ -391,7 +391,7 @@
     <string name="settings_config_enable_blur">啟用模糊</string>
     <string name="settings_config_enable_blur_summary">為此應用程式啟用模糊處理</string>
     <string name="enable_floating_bottom_bar">懸浮底部欄</string>
-    <string name="enable_floating_bottom_bar_summary">使用 Apple 風格懸浮底部欄</string>
+    <string name="enable_floating_bottom_bar_summary">使用 Apple 風格懸浮底部欄。</string>
     <string name="settings_exp_draw_background_to_blur">繪製自訂背景以實現模糊效果</string>
     <string name="settings_exp_draw_background_to_blur_description">實驗性功能，使用風險自負</string>
     <string name="settings_config_use_custom_background_seed_color">從自訂背景選取顏色</string>
@@ -412,7 +412,7 @@
     <string name="predictive_back_exit_direction_always_right">固定靠右</string>
     <string name="predictive_back_exit_direction_always_left">固定靠左</string>
     <string name="settings_enable_swipe_dismiss">橫移返回手勢</string>
-    <string name="settings_enable_swipe_dismiss_summary">從螢幕邊緣橫移返回上一頁</string>
+    <string name="settings_enable_swipe_dismiss_summary">從螢幕邊緣橫移返回上一頁。</string>
     <string name="settings_pager_gesture_mode">頁面切換手勢</string>
     <string name="settings_pager_gesture_native">預設</string>
     <string name="settings_pager_gesture_cross_axis">跨軸攔截</string>
@@ -535,12 +535,12 @@
     <string name="ak3_select_zip">選擇一個要刷寫的 AnyKernel3 zip 檔案</string>
     <string name="install_upload_lkm_file_summary">使用自訂 .ko 檔案代替內建 LKM</string>
     <string name="skip_ksud">不要安裝 ksud</string>
-    <string name="skip_ksud_summary">取消安裝 ksud，非必要請勿啟用</string>
+    <string name="skip_ksud_summary">取消安裝 ksud，非必要請勿啟用。</string>
     <string name="advanced_options">進階選項</string>
     <string name="allow_shell">保持向 Shell 授予 Root 權限</string>
-    <string name="allow_shell_summary">保持允許 adb shell 調用 su，非必要請勿啟用</string>
+    <string name="allow_shell_summary">保持允許 adb shell 調用 su，非必要請勿啟用。</string>
     <string name="enable_adb">開機時強制開啟 ADB 調試</string>
-    <string name="enable_adb_summary">強制開啟 USB 偵錯並停用 adb 驗證，非必要請勿啟用</string>
+    <string name="enable_adb_summary">強制開啟 USB 偵錯並停用 adb 驗證，非必要請勿啟用。</string>
     <string name="install_force_backup">備份為原廠映像</string>
     <string name="install_force_backup_summary">請確保你選擇的 boot 映像是原廠映像</string>
     <string name="navigation_bar_badge">導覽列徽章</string>
@@ -555,4 +555,286 @@
     <string name="require_manager_version">需要更新管理器</string>
     <string name="require_kernel_version">需要更新內核。撳一下嚟安裝。</string>
     <string name="require_kernel_version_gki">需要更新內核</string>
+    <string name="about_app_icon"><![CDATA[所有圖示均保留所有權利，版權歸 %1$s 所有]]></string>
+    <string name="script_downloading">正在下載腳本：%s</string>
+    <string name="settings_shell_su_adb_only_summary">為 Shell 啟用額外檢查：只有由 adbd 或 KernelSU root 程序啟動嘅 Shell 程序先可以取得 Root 權限</string>
+    <string name="settings_shell_su_adb_only">限制 Shell Root 僅限 ADB</string>
+    <string name="force_stop_app_success">應用程式已強制停止</string>
+    <string name="app_profile_template_empty">沒有可用的範本</string>
+    <string name="settings_set_proxy">代理設定</string>
+    <string name="proxy_type">代理類型</string>
+    <string name="proxy_system">使用系統設定</string>
+    <string name="proxy_http">HTTP</string>
+    <string name="proxy_socks5">SOCKS5</string>
+    <string name="proxy_host">主機名稱或 IP 位址</string>
+    <string name="proxy_port">連接埠</string>
+    <string name="proxy_authentication">代理驗證</string>
+    <string name="proxy_username">使用者名稱</string>
+    <string name="proxy_enter_credentials">請輸入使用者名稱及密碼。</string>
+    <string name="proxy_password">密碼</string>
+    <string name="proxy_keep_credentials">將兩個欄位留空即可保留已儲存嘅登入資料。</string>
+    <string name="proxy_invalid_password">請從密碼中移除控制字元。</string>
+    <string name="proxy_invalid_username">請從使用者名稱中移除冒號及控制字元。</string>
+    <string name="proxy_credential_too_long">最多使用 255 個 UTF-8 位元組。</string>
+    <string name="proxy_invalid_host">請輸入有效嘅主機名稱或 IP 位址，不要包含協定或連接埠。</string>
+    <string name="proxy_save_failed">無法儲存代理設定。你之前嘅設定仍然生效。</string>
+    <string name="proxy_invalid_port">請輸入 1 至 65535 之間嘅連接埠。</string>
+    <string name="proxy_summary">為應用程式內嘅 HTTP 請求設定代理。</string>
+    <string name="external_link_open_failed">無法開啟連結</string>
+    <string name="module_flash_complete">模組已刷寫</string>
+    <string name="patch_complete">修補完成</string>
+    <string name="settings_flash_card_background">刷寫畫面嘅卡片背景</string>
+    <string name="kernel_flash_complete">核心已刷寫</string>
+    <string name="settings_flash_card_background_summary">喺刷寫日誌後方顯示卡片。\n啟用自訂背景時一律開啟。</string>
+    <string name="settings_enable_glass_top_app_bar">啟用漸進式模糊</string>
+    <string name="settings_enable_glass_top_app_bar_summary">為頂部欄及底部欄啟用漸進式模糊</string>
+    <string name="settings_top_bar_blur_radius">漸進式模糊半徑</string>
+    <string name="feature_status_forced_summary">此功能由啟動設定強制決定，無法變更</string>
+    <string name="settings_enable_glass_top_app_bar_warning">實驗性功能，使用風險自負</string>
+    <string name="settings_top_bar_blur_radius_value">%1$d dp</string>
+    <string name="module_shortcut_copy_scheme">複製 URL 配置</string>
+    <string name="more_than_one_kernel_file">輸入檔案中發現超過 1 個 anykernel3 檔案</string>
+    <string name="both_kernel_and_module_files">輸入嘅 zip 同時包含 anykernel3 同模組</string>
+    <string name="settings_group_kernel_features">核心功能</string>
+    <string name="module_shortcut_scheme_copied">URL 配置已複製</string>
+    <string name="settings_group_manager">管理器</string>
+    <string name="settings_group_network">網絡</string>
+    <string name="animation_speed_off">關閉</string>
+    <string name="settings_group_miscellaneous">其他</string>
+    <string name="animation_speed_three_quarters">0.75×</string>
+    <string name="animation_speed_half">0.5×</string>
+    <string name="animation_speed_normal">1×（系統預設）</string>
+    <string name="animation_speed_one_and_quarter">1.25×</string>
+    <string name="animation_speed_one_and_half">1.5×</string>
+    <string name="animation_speed_double">2×</string>
+    <string name="animation_speed_normal_short">1×</string>
+    <string name="dpi_preview">%1$s：%2$d</string>
+    <string name="internal_server_error">內部伺服器錯誤</string>
+    <string name="open">開啟</string>
+    <string name="animation_speed_custom">%1$.2f×</string>
+    <string name="dynamic_manager_source_debug">除錯</string>
+    <string name="local_network_permission_description">需要本地網絡權限先可以檢查嚟自本地網絡主機嘅模組更新。</string>
+    <string name="repo_add_repository">新增倉庫</string>
+    <string name="repo_api_type">API 風格</string>
+    <string name="repo_api_mmrl">MMRL API</string>
+    <string name="repo_sort">排序</string>
+    <string name="repo_manage">管理倉庫</string>
+    <string name="repo_remove">移除倉庫</string>
+    <string name="repo_remove_action">移除</string>
+    <string name="repo_remove_message">要從來源中移除 %1$s 嗎？已安裝嘅模組會保留喺裝置上。</string>
+    <string name="repo_edit_name">編輯名稱</string>
+    <string name="repo_display_name">顯示名稱</string>
+    <string name="repo_display_name_hint">留空即可使用倉庫名稱。URL 維持不變。</string>
+    <string name="repo_save_name">儲存</string>
+    <string name="animation_speed">動畫速度</string>
+    <string name="dynamic_manager_source_kernel">核心</string>
+    <string name="liquid_glass_bottom_bar_summary">為懸浮底部欄加上 iOS 風格嘅玻璃效果。\n需要先啟用模糊效果。</string>
+    <string name="repo_server_url">伺服器 URL</string>
+    <string name="repo_select_repository">選擇倉庫</string>
+    <string name="repo_configure">倉庫設定</string>
+    <string name="settings_group_configuration">設定</string>
+    <string name="liquid_glass_bottom_bar">液態玻璃</string>
+    <string name="repo_error_module_archive">呢個下載唔係有效嘅模組 ZIP。請試下其他版本。</string>
+    <string name="repo_error_url">請檢查倉庫連結，然後再試一次。</string>
+    <string name="repo_error_feed">呢個 URL 未傳回有效嘅模組倉庫。請檢查 URL。</string>
+    <string name="repo_error_format">呢個倉庫使用唔支援嘅格式版本。</string>
+    <string name="repo_error_network">無法重新整理</string>
+    <string name="repo_error_http">%1$s（HTTP %2$d）</string>
+    <string name="repo_error_storage">無法儲存倉庫。請釋放一啲儲存空間再試。</string>
+    <string name="repo_module_unavailable">此倉庫無法提供</string>
+    <string name="repo_document_error">無法載入 README</string>
+    <string name="repo_no_readme">冇可用嘅 README</string>
+    <string name="repo_download">下載</string>
+    <string name="repo_download_asset">下載 %1$s</string>
+    <string name="repo_changelog_error">無法載入更新日誌</string>
+    <string name="module_meta_label">META</string>
+    <string name="repo_source_empty">此倉庫冇任何模組</string>
+    <string name="repo_refresh_failed">無法重新整理</string>
+    <string name="repo_actions">倉庫動作</string>
+    <string name="repo_kernel_su">KernelSU 官方</string>
+    <string name="repo_kernel_su_description">KernelSU 官方模組倉庫</string>
+    <string name="repo_built_in">內置</string>
+    <string name="repo_download_url_blocked">倉庫下載連結被封鎖。</string>
+    <string name="repo_download_verify_failed">%1$s 驗證失敗。檔案未被安裝。</string>
+    <string name="repo_install_verify_failed">模組檔案驗證失敗，未被安裝。</string>
+    <string name="repo_update_unverifiable">無法驗證呢次倉庫更新。</string>
+    <string name="repo_stars">GitHub 星標</string>
+    <string name="repo_license">授權條款</string>
+    <string name="repo_homepage">主頁</string>
+    <string name="repo_support">支援</string>
+    <string name="repo_source_commit">提交：%1$s</string>
+    <string name="repo_release_page">發佈頁面</string>
+    <string name="repo_immutable_release">不可變發佈</string>
+    <string name="repo_sha256">SHA-256：%1$s</string>
+    <string name="repo_using_cache">顯示已儲存嘅倉庫資料。</string>
+    <string name="repo_health_stale">呢個模組嘅倉庫元數據可能已經過時。</string>
+    <string name="repo_detail_error">無法重新整理模組詳情。</string>
+    <string name="repo_no_releases">冇可用嘅版本。</string>
+    <string name="repo_download_progress">正在下載 %1$s：%2$d%%</string>
+    <string name="repo_open_link">開啟 %1$s</string>
+    <string name="repo_install_latest">安裝最新版</string>
+    <string name="repo_expand_changelog">展開更新日誌</string>
+    <string name="repo_collapse_changelog">收起更新日誌</string>
+    <string name="repo_select_install_asset">選擇要安裝嘅檔案</string>
+    <string name="module_repo_script_badge">腳本</string>
+    <string name="script_run">執行</string>
+    <string name="script_run_title">執行腳本</string>
+    <string name="script_preparing">正在驗證及解壓縮…</string>
+    <string name="script_error_title">無法執行呢個腳本</string>
+    <string name="script_error_unverified">無法驗證呢個下載。請重新下載。</string>
+    <string name="script_error_verify_failed">大小或 SHA-256 唔匹配。檔案已被刪除，請重新下載。</string>
+    <string name="script_error_not_oneshot">呢個 ZIP 唔係一次性腳本（module.prop 未宣告 oneshot=true）。</string>
+    <string name="script_error_id_mismatch">module.prop 中嘅 id 與此登錄項目唔匹配。</string>
+    <string name="script_error_invalid_id">module.prop 缺少 id 或 id 無效。</string>
+    <string name="script_error_missing_prop">缺少 module.prop。</string>
+    <string name="script_error_missing_action">缺少 action.sh。</string>
+    <string name="script_error_unsafe">呢個 ZIP 包含唔安全嘅項目（絕對路徑、\"..\"、符號連結或特殊檔案）。</string>
+    <string name="script_error_too_large">呢個 ZIP 太大無法解壓縮（上限：64 MiB）。</string>
+    <string name="script_error_corrupt">呢個 ZIP 已損壞或使用唔支援嘅格式。</string>
+    <string name="script_error_params">params.json 無效：%s</string>
+    <string name="script_error_generic">準備腳本失敗：%s</string>
+    <string name="script_notice">呢個腳本會以 root 權限執行一次；唔會安裝任何嘢。執行前請先檢視原始碼。</string>
+    <string name="script_local_notice">呢個 ZIP 係一次性腳本。你可以唔安裝直接執行一次，或者照樣當作模組安裝。</string>
+    <string name="script_install_anyway">照樣當作模組安裝</string>
+    <string name="script_params">參數</string>
+    <string name="script_source">action.sh 原始碼</string>
+    <string name="script_expand_source">展開原始碼</string>
+    <string name="script_collapse_source">收起原始碼</string>
+    <string name="script_source_truncated">（已截斷）</string>
+    <string name="script_last_run">上次執行：%1$s，結束代碼 %2$d</string>
+    <string name="script_last_run_version">上次執行：%1$s（versionCode %2$d），結束代碼 %3$d</string>
+    <string name="script_never_run">尚未喺此裝置上執行</string>
+    <string name="script_run_confirm">要立即以 root 權限執行「%s」嗎？</string>
+    <string name="script_result_success">腳本成功完成</string>
+    <string name="script_result_not_applicable">呢個腳本唔適用於此裝置（結束代碼 2）。</string>
+    <string name="script_result_failed">腳本執行失敗，結束代碼 %d。</string>
+    <string name="script_param_required">此欄位為必填</string>
+    <string name="script_param_too_long">字元上限為 %d</string>
+    <string name="script_param_invalid_characters">唔允許換行</string>
+    <string name="script_param_not_integer">請輸入整數</string>
+    <string name="script_param_below_min">必須至少為 %d</string>
+    <string name="script_param_above_max">最多為 %d</string>
+    <string name="script_param_invalid">無效值</string>
+    <string name="repo_module_version_value">版本：%1$s（%2$d）</string>
+    <string name="repo_module_author_value">作者：%1$s</string>
+    <string name="superuser_root_access_required">需要 Root 權限先可以載入應用程式。</string>
+    <string name="superuser_service_start_failed">RootService 啟動失敗。請重試以載入應用程式。</string>
+    <string name="superuser_packages_load_failed">無法從 RootService 載入應用程式。請重試。</string>
+    <string name="scroll_to_top">返回頂部</string>
+    <string name="wear_webui_load_failed">無法載入手錶模組頁面。請檢查手機連線及模組 WebUI 檔案。</string>
+    <string name="wear_link_open_failed">無法開啟連結</string>
+    <string name="selected_slot">已選槽位：%1$s</string>
+    <string name="module_changelog_failed">取得更新日誌失敗：%s</string>
+    <string name="home_support_url">https://patreon.com/weishu</string>
+    <string name="wear_bridge">手錶連線</string>
+    <string name="wear_bridge_summary">接收嚟自手錶嘅模組 WebUI 及連結請求</string>
+    <string name="wear_bridge_disconnect">移除手錶</string>
+    <string name="wear_bridge_unsupported">此裝置唔支援所需嘅藍牙連線。</string>
+    <string name="wear_bridge_permission_required">允許鄰近裝置存取以連線至手機。</string>
+    <string name="wear_bridge_bluetooth_disabled">請喺兩部裝置上開啟藍牙。</string>
+    <string name="wear_bridge_setup_required">請喺手機嘅管理器中啟用接收器。</string>
+    <string name="wear_bridge_connect_failed">連線失敗。請檢查兩部裝置是否在附近，以及手機接收器是否已啟用。</string>
+    <string name="wear_bridge_association_unsupported">此手機唔支援隨身裝置關聯功能。</string>
+    <string name="wear_bridge_notification_required">允許手機通知，以便管理器喺背景時確認請求。</string>
+    <string name="wear_bridge_notification">點擊以檢視嚟自手錶嘅請求。</string>
+    <string name="wear_bridge_notification_title">手錶請求等待確認</string>
+    <string name="wear_bridge_receiving">準備好接收嚟自手錶嘅請求</string>
+    <string name="wear_bridge_background_help">請保持接收器啟用。背景請求會以通知顯示，點擊即可繼續。系統背景重新連線係可選功能，視乎你嘅手機而定。</string>
+    <string name="wear_bridge_app_settings">手機應用程式設定</string>
+    <string name="wear_bridge_phone_help">啟用接收器並授予鄰近裝置存取權限。配對時，請比對六位數代碼並喺兩部裝置上批准。你可以記住呢隻手錶，日後就唔會再彈出提示。</string>
+    <string name="wear_bridge_disconnect_message">要移除 %1$s、清除佢已儲存嘅批准同系統關聯，並關閉接收器嗎？</string>
+    <string name="wear_phone_not_connected">手錶未連線至手機</string>
+    <string name="wear_phone_result_unknown">無法確認結果。請檢查你嘅手機。</string>
+    <string name="wear_bridge_active_connection">已連線至 %1$s</string>
+    <string name="wear_phone_connection_failed">無法連線至手機</string>
+    <string name="wear_phone_checking">正在檢查手機連線</string>
+    <string name="wear_bridge_connecting">正在連線至手機</string>
+    <string name="wear_bridge_confirming">請喺手機上確認</string>
+    <string name="wear_bridge_permission_short">藍牙權限被拒絕</string>
+    <string name="wear_bridge_bluetooth_short">開啟藍牙</string>
+    <string name="wear_bridge_pair_short">未有已配對嘅手機</string>
+    <string name="wear_bridge_notification_short">允許手機通知</string>
+    <string name="wear_bridge_not_paired">請喺藍牙設定中配對手機。</string>
+    <string name="wear_bridge_rejected">請求已被拒絕</string>
+    <string name="wear_bridge_receiver">接收手錶請求</string>
+    <string name="wear_bridge_remember">下次允許此手錶而唔需再詢問</string>
+    <string name="wear_bridge_allow_once">代碼相符，允許</string>
+    <string name="wear_bridge_pairing_code">配對代碼：%1$s</string>
+    <string name="wear_bridge_compare_code">僅喺代碼相符時先喺兩部裝置上批准。</string>
+    <string name="wear_bridge_wait_for_watch">等待手錶上批准…</string>
+    <string name="wear_bridge_request_title">嚟自你手錶嘅請求</string>
+    <string name="wear_bridge_request_from">裝置：%1$s</string>
+    <string name="wear_bridge_request_webui">要開啟呢個模組 WebUI 嗎？佢嘅檔案同命令將會由手錶處理。</string>
+    <string name="wear_bridge_request_link">要喺手機瀏覽器中開啟呢個連結嗎？</string>
+    <string name="wear_bridge_background_restore">系統背景重新連線（可選）</string>
+    <string name="wear_bridge_phone_title">手錶連線</string>
+    <string name="wear_bridge_receiver_section">接收器</string>
+    <string name="wear_bridge_receiver_off">接收器已關閉</string>
+    <string name="wear_bridge_receiver_starting">正在啟動接收器…</string>
+    <string name="wear_bridge_receiver_not_ready">接收器未準備好。請關閉後再開啟。</string>
+    <string name="wear_bridge_receiver_waiting">已準備好。等待手錶請求。</string>
+    <string name="wear_bridge_my_watch">我的手錶</string>
+    <string name="wear_bridge_no_watch">尚未新增手錶</string>
+    <string name="wear_bridge_connect_steps">首先，請透過藍牙配對手機同手錶。\n1. 喺呢部手機上開啟接收器。\n2. 從手錶管理器傳送 WebUI 或連結請求。\n3. 比對六位數代碼，相符就喺兩部裝置上批准。</string>
+    <string name="wear_bridge_remember_summary">關閉時，每個請求都需要喺兩部裝置上批准。</string>
+    <string name="wear_bridge_permissions_background">權限及背景存取</string>
+    <string name="wear_bridge_nearby_permission">鄰近裝置</string>
+    <string name="wear_bridge_phone_permission_required">允許鄰近裝置存取以接收嚟自手錶嘅請求。</string>
+    <string name="wear_bridge_notifications_permission">通知</string>
+    <string name="wear_bridge_permission_allowed">已允許</string>
+    <string name="wear_bridge_permission_not_allowed">唔允許。點擊以開啟設定。</string>
+    <string name="wear_bridge_background_unassociated">允許系統喺手錶在附近時還原接收器。</string>
+    <string name="wear_bridge_background_associating">等待系統確認…</string>
+    <string name="wear_bridge_background_associated">此手錶已與應用程式關聯。</string>
+    <string name="wear_bridge_background_failed">無法設定背景重新連線。請再試一次。</string>
+    <string name="wear_bridge_device_management">裝置管理</string>
+    <string name="wear_theme_color_applied">主題顏色已套用。</string>
+    <string name="susfs_priority_uid_filter_title">優先順序 UID 篩選</string>
+    <string name="susfs_priority_uid_filter_description">選擇要對優先順序及 I/O 優先順序系統呼叫隱藏 UID 嘅應用程式。適用於 UID 10000–19999 嘅應用程式。更改會即時生效，並喺重新啟動後還原。共用相同 UID 嘅應用程式會一併受影響。</string>
+    <string name="susfs_sus_path_uid_filter_title">SUS 路徑可見性</string>
+    <string name="susfs_sus_path_uid_filter_description">選擇可以見到被 SUSFS 隱藏嘅路徑嘅應用程式。其他普通應用程式睇唔到呢啲路徑。只可以選擇 UID 10000–19999 嘅應用程式。更改會即時生效，並喺重新啟動後還原。共用相同 UID 嘅應用程式會一併受影響。</string>
+    <string name="susfs_uid_filter_search">搜尋應用程式</string>
+    <string name="susfs_uid_filter_loading">正在載入應用程式…</string>
+    <plurals name="repo_download_count">
+        <item quantity="one">%1$d డౌన్‌లోడ్</item>
+        <item quantity="other">%1$d 次下載</item>
+    </plurals>
+    <plurals name="repo_module_count">
+        <item quantity="one">%1$d మాడ్యూల్</item>
+        <item quantity="other">%1$d 個模組</item>
+    </plurals>
+    <string name="magica_name" translatable="false">Magica</string>
+    <string name="settings_adb_root" translatable="false">ADB Root</string>
+    <string name="profile" translatable="false">App Profile</string>
+    <string name="predictive_back_animation_miuix" translatable="false">Miuix</string>
+    <string name="susfs_standard_uname" translatable="false">Uname</string>
+    <string name="dynamic_manager_source_toolkit" translatable="false">KernelSU Toolkit</string>
+    <string name="repo_api_kernel_su" translatable="false">KernelSU Modules API</string>
+    <string name="susfs_kstat_field_ino" translatable="false">ino</string>
+    <string name="susfs_kstat_field_dev" translatable="false">dev</string>
+    <string name="susfs_kstat_field_nlink" translatable="false">nlink</string>
+    <string name="susfs_kstat_field_size" translatable="false">size</string>
+    <string name="susfs_kstat_field_atime" translatable="false">atime</string>
+    <string name="susfs_kstat_field_atime_nsec" translatable="false">atime_nsec</string>
+    <string name="susfs_kstat_field_mtime" translatable="false">mtime</string>
+    <string name="susfs_kstat_field_mtime_nsec" translatable="false">mtime_nsec</string>
+    <string name="susfs_kstat_field_ctime" translatable="false">ctime</string>
+    <string name="susfs_kstat_field_ctime_nsec" translatable="false">ctime_nsec</string>
+    <string name="susfs_kstat_field_blocks" translatable="false">blocks</string>
+    <string name="susfs_kstat_field_blksize" translatable="false">blksize</string>
+    <string name="project_url" translatable="false">https://github.com/Baka-SU/BakaSU</string>
+    <string name="app_version" translatable="false">%1$s (%2$d)</string>
+    <string name="palette_tonal_spot" translatable="false">Tonal Spot</string>
+    <string name="palette_neutral" translatable="false">Neutral</string>
+    <string name="palette_vibrant" translatable="false">Vibrant</string>
+    <string name="palette_expressive" translatable="false">Expressive</string>
+    <string name="palette_rainbow" translatable="false">Rainbow</string>
+    <string name="palette_fruit_salad" translatable="false">Fruit Salad</string>
+    <string name="palette_monochrome" translatable="false">Monochrome</string>
+    <string name="palette_fidelity" translatable="false">Fidelity</string>
+    <string name="palette_content" translatable="false">Content</string>
+    <string name="palette_cmf" translatable="false">CMF</string>
+    <string name="color_spec" translatable="false">Spec %1$s</string>
+    <string name="telegram_group_url" translatable="false">https://t.me/BakaSU_Grp</string>
+    <string name="susfs_standard_cmdline_or_bootconfig" translatable="false">Cmdline / Bootconfig</string>
 </resources>
