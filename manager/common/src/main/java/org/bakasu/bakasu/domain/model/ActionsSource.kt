@@ -1,5 +1,6 @@
 package org.bakasu.bakasu.domain.model
 
+import androidx.annotation.StringRes
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import org.bakasu.bakasu.R
@@ -46,4 +47,11 @@ data class ActionsArtifact(
     val repositoryId: Long,
     val createdAt: String,
     val title: String = "",
-)
+) {
+    @StringRes
+    fun digestMessage(origin: String): Int = when {
+        digest.isNotBlank() -> R.string.actions_digest_verified
+        origin == "nightly.link" -> R.string.actions_digest_third_party
+        else -> R.string.actions_digest_missing
+    }
+}

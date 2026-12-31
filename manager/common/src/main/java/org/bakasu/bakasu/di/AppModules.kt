@@ -176,10 +176,13 @@ import org.bakasu.bakasu.domain.usecase.UpdateCachedModuleEnabledUseCase
 import org.bakasu.bakasu.domain.usecase.UpdatePlatformSettingUseCase
 import org.bakasu.bakasu.domain.usecase.ValidateSepolicyUseCase
 import org.bakasu.bakasu.ui.component.ZipFileDetector
+import org.bakasu.bakasu.ui.viewmodel.ActionsBuildViewModel
+import org.bakasu.bakasu.ui.viewmodel.ActionsSourceViewModel
 import org.bakasu.bakasu.ui.viewmodel.AppProfileViewModel
 import org.bakasu.bakasu.ui.viewmodel.DynamicManagerViewModel
 import org.bakasu.bakasu.ui.viewmodel.ExecuteModuleActionViewModel
 import org.bakasu.bakasu.ui.viewmodel.FlashViewModel
+import org.bakasu.bakasu.ui.viewmodel.GitHubLoginViewModel
 import org.bakasu.bakasu.ui.viewmodel.HomeViewModel
 import org.bakasu.bakasu.ui.viewmodel.InstallViewModel
 import org.bakasu.bakasu.ui.viewmodel.KernelFlashViewModel
@@ -454,6 +457,9 @@ val viewModelModule = module {
     viewModelOf(::KernelFlashViewModel)
     viewModelOf(::SettingsViewModel)
     viewModelOf(::ModuleViewModel)
+    viewModelOf(::GitHubLoginViewModel)
+    viewModelOf(::ActionsBuildViewModel)
+    viewModel { parameters -> ActionsSourceViewModel(moduleId = parameters[0], updateJson = parameters[1], configure = get()) }
     viewModelOf(::SuperUserViewModel)
     viewModelOf(::SuSFSViewModel)
     viewModel { parameters -> ModuleRepoViewModel(get(), get(), get(), get(), get(), get(), get(), get(), get(), parameters.getOrNull<String>()) }

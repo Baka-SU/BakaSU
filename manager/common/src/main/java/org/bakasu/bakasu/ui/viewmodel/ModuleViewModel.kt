@@ -17,9 +17,12 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import org.bakasu.bakasu.R
 import org.bakasu.bakasu.data.module.ModulePreferencesRepository
 import org.bakasu.bakasu.data.module.actions.ActionsUpdates
 import org.bakasu.bakasu.domain.model.ActionsArtifact
+import org.bakasu.bakasu.domain.model.ActionsMessage
+import org.bakasu.bakasu.domain.model.ActionsSource
 import org.bakasu.bakasu.domain.model.InstalledModule
 import org.bakasu.bakasu.domain.model.ManagerDevice
 import org.bakasu.bakasu.domain.model.MetaModuleStatus
@@ -149,6 +152,17 @@ class ModuleViewModel(
 
     suspend fun actionsSource(id: String) = runCatching { configureActionsSource.source(id) }
     suspend fun prepareActions(module: InstalledModule, selection: ActionsUpdates.BuildSelection?, selected: ActionsArtifact?) = prepareActionsBuild(module, selection, selected)
+
+    // Reports why a build chosen for this module may no longer be installed, or null when it still may.
+    suspend fun actionsBuildConflict(module: InstalledModule, source: ActionsSource, checkUpdate: Boolean): ActionsMessage? {
+        val saved = actionsSource(module.id).getOrElse { return ActionsMessage(R.string.actions_source_read_error) }
+        val current = sourceState.value.modules.firstOrNull { it.id == module.id }
+        val unchanged = current != null && !current.remove && !current.update && current.dirId == module.dirId &&
+            current.versionCode == module.versionCode && current.version == module.version &&
+            (!checkUpdate || current.moduleUpdate == module.moduleUpdate)
+        return if (unchanged && saved == source) null else ActionsMessage(R.string.actions_state_changed)
+    }
+
     fun releasePreparedActions(uri: Uri) = prepareActionsBuild.release(uri)
 
     suspend fun resolveUpdate(module: InstalledModule): ModuleUpdateVerification {

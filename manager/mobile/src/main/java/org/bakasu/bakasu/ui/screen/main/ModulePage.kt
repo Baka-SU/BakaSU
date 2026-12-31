@@ -858,9 +858,8 @@ private fun ModuleList(
         val selected = module.moduleUpdate?.actionsArtifact
         if (manualSelection != null || selected != null) {
             val source = manualSelection?.source ?: checkNotNull(selected).source
-            val sourceResult = viewModel.actionsSource(module.id)
-            if (module.remove || module.update || sourceResult.getOrNull() != source) {
-                showToast(context.getString(if (sourceResult.isFailure) R.string.actions_source_read_error else R.string.actions_state_changed))
+            viewModel.actionsBuildConflict(module, source, checkUpdate = false)?.let {
+                showToast(it.resolve(context.resources))
                 return
             }
             val outcome = loadingDialog.withLoading {
@@ -889,23 +888,13 @@ private fun ModuleList(
                     append("${md(module.version)} (${module.versionCode}) → ${md(prepared.version)} (${prepared.code})\n\n")
                     if (prepared.code == module.versionCode) append(context.getString(R.string.actions_same_code)).append("\n\n")
                     append(context.getString(R.string.actions_origin, md(prepared.origin))).append("\n\n")
-                    if (artifact.digest.isNotBlank()) {
-                        append(context.getString(R.string.actions_digest_verified))
-                    } else if (prepared.origin == "nightly.link") {
-                        append("**").append(context.getString(R.string.actions_digest_third_party)).append("**")
-                    } else {
-                        append(context.getString(R.string.actions_digest_missing))
-                    }
+                    val digest = artifact.digestMessage(prepared.origin)
+                    val emphasis = if (digest == R.string.actions_digest_third_party) "**" else ""
+                    append(emphasis).append(context.getString(digest)).append(emphasis)
                 }
                 if (confirmDialog.awaitConfirm(changelogText, content = content, markdown = true, confirm = updateText) != ConfirmResult.Confirmed) return
-                val confirmedSource = viewModel.actionsSource(module.id)
-                val current = viewModel.uiState.value.moduleList.firstOrNull { it.id == module.id }
-                if (current == null || current.remove || current.update || current.versionCode != module.versionCode ||
-                    current.version != module.version || current.dirId != module.dirId ||
-                    (manualSelection == null && current.moduleUpdate != module.moduleUpdate) ||
-                    confirmedSource.getOrNull() != artifact.source
-                ) {
-                    showToast(context.getString(if (confirmedSource.isFailure) R.string.actions_source_read_error else R.string.actions_state_changed))
+                viewModel.actionsBuildConflict(module, artifact.source, checkUpdate = manualSelection == null)?.let {
+                    showToast(it.resolve(context.resources))
                     return
                 }
                 withContext(Dispatchers.Main) {
