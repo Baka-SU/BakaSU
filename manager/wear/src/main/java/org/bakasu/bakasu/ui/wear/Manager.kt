@@ -116,6 +116,7 @@ import org.bakasu.bakasu.ui.wear.screen.settings.AdvancedSettingsEffects
 import org.bakasu.bakasu.ui.wear.screen.settings.ColorPage
 import org.bakasu.bakasu.ui.wear.screen.settings.CustomColorPage
 import org.bakasu.bakasu.ui.wear.screen.settings.DpiPage
+import org.bakasu.bakasu.ui.wear.screen.settings.GitHubLoginPage
 import org.bakasu.bakasu.ui.wear.screen.settings.LicenseDetailPage
 import org.bakasu.bakasu.ui.wear.screen.settings.LicensePage
 import org.bakasu.bakasu.ui.wear.screen.settings.ProxyPage
@@ -308,7 +309,7 @@ fun ManagerScreen(intentChannel: ReceiveChannel<Intent>) {
                                         onWebUi = { linkViewModel.openWebUi(it.dirId, it.name) },
                                     )
                                 }
-                                moduleEntries(navigator, installer, onWebUi = { linkViewModel.openWebUi(it.dirId, it.name) }) {
+                                moduleEntries(navigator, installer, onWebUi = { linkViewModel.openWebUi(it.dirId, it.name) }, onOpenLink = linkViewModel::open) {
                                     homeViewModel.dispatch(HomeUiAction.Refresh(showIndicator = false))
                                 }
                                 repositoryEntries(navigator, installer, repositoryPageLoading, linkViewModel::open)
@@ -354,6 +355,9 @@ fun ManagerScreen(intentChannel: ReceiveChannel<Intent>) {
                                     ProxyPage(settings.proxy, ::back) {
                                         dispatchSettings(SettingsUiAction.SetProxy(it))
                                     }
+                                }
+                                entry<Route.GitHubLogin> {
+                                    GitHubLoginPage(::back, linkViewModel::open)
                                 }
                                 entry<Route.Dpi> {
                                     DpiPage(settings, ::back, dispatchSettings, ::open)

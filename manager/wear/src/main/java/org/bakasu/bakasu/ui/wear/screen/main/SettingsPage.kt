@@ -15,6 +15,7 @@ import androidx.compose.material.icons.rounded.FolderDelete
 import androidx.compose.material.icons.rounded.FolderOff
 import androidx.compose.material.icons.rounded.FormatSize
 import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.Key
 import androidx.compose.material.icons.rounded.Lan
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Policy
@@ -92,6 +93,7 @@ private fun settingsRouteIcon(route: Route): ImageVector = when (route) {
     Route.Color -> Icons.Rounded.Palette
     Route.Dpi -> Icons.Rounded.FormatSize
     Route.Proxy -> Icons.Rounded.Lan
+    Route.GitHubLogin -> Icons.Rounded.Key
     Route.Logs -> Icons.AutoMirrored.Rounded.Article
     Route.Bugreport -> Icons.Rounded.BugReport
     Route.Templates -> Icons.Rounded.Fence
@@ -187,6 +189,7 @@ fun SettingsPage(
             val pages = buildList {
                 if (category == SettingsCategory.General) {
                     add(SettingsPageLink(SettingsSection.Updates, Route.Proxy))
+                    add(SettingsPageLink(SettingsSection.Updates, Route.GitHubLogin))
                     add(
                         SettingsPageLink(
                             SettingsSection.LinksFiles,
@@ -258,6 +261,8 @@ fun SettingsPage(
                                 ).joinToString(" · ")
 
                                 Route.Proxy -> stringResource(R.string.proxy_summary)
+
+                                Route.GitHubLogin -> stringResource(R.string.actions_token_description)
 
                                 Route.Templates -> stringResource(R.string.settings_profile_template_summary)
 

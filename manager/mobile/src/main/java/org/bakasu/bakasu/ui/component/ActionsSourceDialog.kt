@@ -35,8 +35,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.bakasu.bakasu.R
 import org.bakasu.bakasu.data.module.actions.ActionsUpdates
 import org.bakasu.bakasu.domain.model.ActionsSource
+import org.bakasu.bakasu.domain.model.ActionsSourceMode
 import org.bakasu.bakasu.domain.model.actionsEvents
-import org.bakasu.bakasu.domain.model.unsupportedActionsEvents
 import org.bakasu.bakasu.ui.viewmodel.ActionsBuildViewModel
 import org.bakasu.bakasu.ui.viewmodel.ActionsSourceViewModel
 import org.bakasu.bakasu.ui.viewmodel.GitHubLoginViewModel
@@ -67,7 +67,6 @@ fun ActionsSourceDialog(moduleId: String, updateJson: String, onDismiss: () -> U
     val source = state.source
     val busy = state.busy
     val loaded = state.loaded
-    val knownEvents = actionsEvents.toSet() + unsupportedActionsEvents
     LaunchedEffect(viewModel) { viewModel.load() }
     fun close() {
         viewModel.reset()
@@ -86,10 +85,10 @@ fun ActionsSourceDialog(moduleId: String, updateJson: String, onDismiss: () -> U
                 if (!loaded) {
                     Text(stringResource(R.string.actions_working))
                 } else {
-                    listOf("default" to stringResource(R.string.actions_default), "actions" to stringResource(R.string.actions_mode), "disabled" to stringResource(R.string.actions_disabled)).forEach { (mode, label) ->
+                    ActionsSourceMode.entries.forEach { mode ->
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            RadioButton(selected = source.mode == mode, onClick = { viewModel.setMode(mode) })
-                            Text(label)
+                            RadioButton(selected = source.mode == mode.value, onClick = { viewModel.setMode(mode.value) })
+                            Text(stringResource(mode.label))
                         }
                     }
                 }
@@ -124,10 +123,10 @@ fun ActionsSourceDialog(moduleId: String, updateJson: String, onDismiss: () -> U
                             Text(event)
                         }
                     }
-                    var other by remember(moduleId) { mutableStateOf((source.events - knownEvents).sorted().joinToString(", ")) }
+                    var other by remember(moduleId) { mutableStateOf(state.otherEvents) }
                     OutlinedTextField(other, { value ->
                         other = value
-                        viewModel.edit(source.copy(events = (source.events intersect actionsEvents.toSet()) + value.split(',').map { it.trim() }.filter { it.isNotBlank() && it !in knownEvents }))
+                        viewModel.setOtherEvents(value)
                     }, label = { Text(stringResource(R.string.actions_other_events)) }, modifier = Modifier.fillMaxWidth())
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Checkbox(source.fallback, onCheckedChange = { viewModel.edit(source.copy(fallback = it)) })

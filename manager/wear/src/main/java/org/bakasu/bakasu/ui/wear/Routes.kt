@@ -2,13 +2,16 @@ package org.bakasu.bakasu.ui.wear
 
 import androidx.annotation.StringRes
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AccountTree
 import androidx.compose.material.icons.rounded.AspectRatio
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Build
 import androidx.compose.material.icons.rounded.Circle
 import androidx.compose.material.icons.rounded.FolderOpen
+import androidx.compose.material.icons.rounded.Inventory2
 import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.Palette
+import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.RemoveModerator
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.Security
@@ -82,6 +85,13 @@ enum class ProfileChoiceType(@StringRes val label: Int) {
 }
 
 @Serializable
+enum class ActionsSourceField(@StringRes val label: Int, val icon: ImageVector) {
+    Workflow(R.string.actions_workflow, Icons.Rounded.PlayArrow),
+    Branch(R.string.actions_branch, Icons.Rounded.AccountTree),
+    Artifact(R.string.actions_artifact, Icons.Rounded.Inventory2),
+}
+
+@Serializable
 sealed interface Route : NavKey {
     @get:StringRes
     val titleResource: Int
@@ -129,6 +139,20 @@ sealed interface Route : NavKey {
         Route,
         NeedsRoot {
         override val titleResource get() = R.string.module_changelog
+    }
+
+    @Serializable
+    data class ActionsSource(val id: String) :
+        Route,
+        NeedsRoot {
+        override val titleResource get() = R.string.actions_source_title
+    }
+
+    @Serializable
+    data class ActionsBuilds(val id: String) :
+        Route,
+        NeedsRoot {
+        override val titleResource get() = R.string.actions_select_build
     }
 
     @Serializable
@@ -370,6 +394,11 @@ sealed interface Route : NavKey {
     }
 
     @Serializable
+    data object GitHubLogin : Route {
+        override val titleResource get() = R.string.actions_token_title
+    }
+
+    @Serializable
     data object Templates : Route, NeedsRoot {
         override val titleResource get() = R.string.manage_app_profile
     }
@@ -538,6 +567,26 @@ sealed interface Route : NavKey {
     @Serializable
     data object RepositoryApi : SubPage {
         override val titleResource get() = R.string.repo_api_type
+    }
+
+    @Serializable
+    data object ActionsMode : SubPage {
+        override val titleResource get() = R.string.actions_update_source
+    }
+
+    @Serializable
+    data class ActionsChoice(val field: ActionsSourceField) : SubPage {
+        override val titleResource get() = field.label
+    }
+
+    @Serializable
+    data object ActionsEvents : SubPage {
+        override val titleResource get() = R.string.actions_events
+    }
+
+    @Serializable
+    data object ActionsReview : SubPage {
+        override val titleResource get() = R.string.confirm_installation
     }
 
     @Serializable

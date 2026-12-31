@@ -13,7 +13,9 @@ import org.bakasu.bakasu.R
 import org.bakasu.bakasu.data.module.actions.ActionsUpdates
 import org.bakasu.bakasu.domain.model.ActionsMessage
 import org.bakasu.bakasu.domain.model.ActionsSource
+import org.bakasu.bakasu.domain.model.actionsEvents
 import org.bakasu.bakasu.domain.model.actionsMessage
+import org.bakasu.bakasu.domain.model.unsupportedActionsEvents
 import org.bakasu.bakasu.domain.usecase.ConfigureActionsSourceUseCase
 
 data class ActionsSourceUiState(
@@ -28,6 +30,8 @@ data class ActionsSourceUiState(
     private val repositoryDiscovery = discovery?.takeIf { discoveredFor?.repo.equals(source.repo, ignoreCase = true) }
     val workflows = repositoryDiscovery?.workflows.orEmpty()
     val refs = repositoryDiscovery?.refs.orEmpty()
+
+    val otherEvents = (source.events - actionsEvents - unsupportedActionsEvents).sorted().joinToString(", ")
 
     // Artifact names come from one run, so they only apply to the filters that found it.
     val artifacts = repositoryDiscovery?.takeIf {
@@ -68,6 +72,14 @@ class ActionsSourceViewModel(
     fun edit(source: ActionsSource) = mutableState.update {
         if (it.source.repo == source.repo) it.copy(source = source) else it.copy(source = source, discoveredFor = null, discovery = null)
     }
+
+    fun setOtherEvents(value: String) {
+        val source = mutableState.value.source
+        val others = value.split(',').map { it.trim() }.filter { it.isNotBlank() && it !in actionsEvents && it !in unsupportedActionsEvents }
+        edit(source.copy(events = (source.events intersect actionsEvents.toSet()) + others))
+    }
+
+    fun clearMessage() = mutableState.update { it.copy(message = null) }
 
     fun discover() = perform { source ->
         val result = runCatching { configure.discover(source) }.onFailure { if (it is CancellationException) throw it }
