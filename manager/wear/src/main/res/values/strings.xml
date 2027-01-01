@@ -221,4 +221,6 @@
     <string name="wear_susfs_empty_entries_hint">Pull for actions</string>
     <string name="wear_managed_by">Managed by %1$s</string>
     <string name="wear_template_name_empty">Template name cannot be empty</string>
+    <string name="wear_actions_run">Build #%1$d, attempt %2$d</string>
+    <string name="wear_github_enter_code">Open %1$s on any device and enter this code:</string>
 </resources>

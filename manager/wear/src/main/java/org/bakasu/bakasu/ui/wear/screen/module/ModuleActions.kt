@@ -13,6 +13,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
@@ -27,6 +28,8 @@ import androidx.wear.compose.material3.ButtonDefaults
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import org.bakasu.bakasu.R
+import org.bakasu.bakasu.domain.model.ActionsSource
+import org.bakasu.bakasu.domain.model.ActionsSourceMode
 import org.bakasu.bakasu.domain.model.CatalogModule
 import org.bakasu.bakasu.domain.model.FlashOperation
 import org.bakasu.bakasu.domain.model.InstalledModule
@@ -244,12 +247,15 @@ internal fun EntryProviderScope<NavKey>.moduleEntries(
     navigator: Navigator,
     installer: ModuleInstaller,
     onWebUi: (InstalledModule) -> Unit,
+    onOpenLink: (String) -> Unit,
     onInstalled: () -> Unit,
 ) {
     entry<Route.Module> { route ->
         val moduleViewModel = installedModulesViewModel()
         val modules by moduleViewModel.uiState.collectAsStateWithLifecycle()
         val module = modules.moduleList.firstOrNull { it.id == route.id }
+        val source by produceState<ActionsSource?>(null, moduleViewModel, module, navigator.top == route) { value = moduleViewModel.actionsSource(route.id).getOrNull() }
+        val canSelectBuild = module != null && !module.remove && !module.update && module.dirId !in modules.pendingRemovals && source?.mode == ActionsSourceMode.Actions.value
         ModuleDetail(
             module = module,
             artwork = installedModuleIcons()[route.id],
@@ -260,6 +266,8 @@ internal fun EntryProviderScope<NavKey>.moduleEntries(
             onExecute = { navigator.open(Route.ModuleAction(it.dirId)) },
             onAddShortcut = { module, type -> navigator.open(Route.ModuleShortcutAdd(module.id, type)) },
             onUpdate = { navigator.open(Route.ModuleUpdate(it.id)) },
+            onUpdateSource = { navigator.open(Route.ActionsSource(route.id)) },
+            onSelectBuild = if (canSelectBuild) ({ navigator.open(Route.ActionsBuilds(route.id)) }) else null,
             removalPending = module?.dirId in modules.pendingRemovals,
         )
     }
@@ -283,6 +291,19 @@ internal fun EntryProviderScope<NavKey>.moduleEntries(
         val moduleViewModel = installedModulesViewModel()
         val modules by moduleViewModel.uiState.collectAsStateWithLifecycle()
         val module = modules.moduleList.firstOrNull { it.id == route.id }
+        val artifact = module?.moduleUpdate?.actionsArtifact
+        if (artifact != null) {
+            ActionsUpdatePage(
+                module,
+                artifact,
+                moduleViewModel::actionsBuildConflict,
+                navigator::back,
+                onInstall = { navigator.replace(Route.ModuleInstall(it)) },
+                onOpenLink = onOpenLink,
+                onSelectBuild = { navigator.replace(Route.ActionsBuilds(route.id)) },
+            )
+            return@entry
+        }
         ModuleUpdatePage(
             module,
             navigator::back,
@@ -291,6 +312,38 @@ internal fun EntryProviderScope<NavKey>.moduleEntries(
             resolveUpdate = moduleViewModel::resolveUpdate,
             canInstallUpdate = moduleViewModel::canInstallUpdate,
             removalPending = module?.dirId in modules.pendingRemovals,
+        )
+    }
+    entry<Route.ActionsSource> { route ->
+        val moduleViewModel = installedModulesViewModel()
+        val modules by moduleViewModel.uiState.collectAsStateWithLifecycle()
+        val module = modules.moduleList.firstOrNull { it.id == route.id }
+        ActionsSourcePage(route.id, module?.updateJson.orEmpty(), navigator::back, onLogin = { navigator.open(Route.GitHubLogin) }) {
+            moduleViewModel.dispatch(ModuleUiAction.Refresh(manual = true))
+            navigator.back()
+        }
+    }
+    entry<Route.ActionsBuilds> { route ->
+        val moduleViewModel = installedModulesViewModel()
+        val modules by moduleViewModel.uiState.collectAsStateWithLifecycle()
+        val module = modules.moduleList.firstOrNull { it.id == route.id }
+        val source by produceState<ActionsSource?>(null, moduleViewModel) {
+            value = moduleViewModel.actionsSource(route.id).getOrNull()
+            if (value == null) navigator.back()
+        }
+        if (module == null) {
+            ScreenList(isLoading = modules.isRefreshing, onBack = navigator::back) { spec ->
+                item { EmptyState(spec, Icons.Rounded.Extension, stringResource(R.string.actions_module_missing)) }
+            }
+            return@entry
+        }
+        ActionsBuildsPage(
+            module,
+            source,
+            moduleViewModel::actionsBuildConflict,
+            navigator::back,
+            onInstall = { navigator.replace(Route.ModuleInstall(it)) },
+            onOpenLink = onOpenLink,
         )
     }
     entry<Route.ModuleChangelog> { route ->

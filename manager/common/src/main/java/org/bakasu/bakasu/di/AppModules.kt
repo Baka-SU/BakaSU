@@ -31,6 +31,7 @@ import org.bakasu.bakasu.data.module.ModulePreferencesRepository
 import org.bakasu.bakasu.data.module.ModuleReleaseRepository
 import org.bakasu.bakasu.data.module.ModuleRepository
 import org.bakasu.bakasu.data.module.RepositorySourceStore
+import org.bakasu.bakasu.data.module.actions.ActionsUpdates
 import org.bakasu.bakasu.data.module.registry.RegistryRepository
 import org.bakasu.bakasu.data.network.HttpClientProvider
 import org.bakasu.bakasu.data.network.NetworkRequestRepository
@@ -69,6 +70,7 @@ import org.bakasu.bakasu.domain.usecase.CheckFlashModuleMountUseCase
 import org.bakasu.bakasu.domain.usecase.CheckManagerUpdateUseCase
 import org.bakasu.bakasu.domain.usecase.CleanSulogUseCase
 import org.bakasu.bakasu.domain.usecase.ClearDynamicManagerUseCase
+import org.bakasu.bakasu.domain.usecase.ConfigureActionsSourceUseCase
 import org.bakasu.bakasu.domain.usecase.ConfigureCompanionBridgeUseCase
 import org.bakasu.bakasu.domain.usecase.ConfigureSuLogUseCase
 import org.bakasu.bakasu.domain.usecase.ControlAppUseCase
@@ -114,6 +116,7 @@ import org.bakasu.bakasu.domain.usecase.IsSystemLanguageSettingsUseCase
 import org.bakasu.bakasu.domain.usecase.LaunchSystemLanguageSettingsUseCase
 import org.bakasu.bakasu.domain.usecase.LoadModuleIconUseCase
 import org.bakasu.bakasu.domain.usecase.LoadSettingsPlatformUseCase
+import org.bakasu.bakasu.domain.usecase.ManageGitHubLoginUseCase
 import org.bakasu.bakasu.domain.usecase.ObserveAnimationScaleUseCase
 import org.bakasu.bakasu.domain.usecase.ObserveAssetDownloadUseCase
 import org.bakasu.bakasu.domain.usecase.ObserveCatalogModulesUseCase
@@ -133,6 +136,7 @@ import org.bakasu.bakasu.domain.usecase.ObserveSulogStateUseCase
 import org.bakasu.bakasu.domain.usecase.ObserveSuperUserStateUseCase
 import org.bakasu.bakasu.domain.usecase.ObserveUmountStateUseCase
 import org.bakasu.bakasu.domain.usecase.PeekOneshotScriptUseCase
+import org.bakasu.bakasu.domain.usecase.PrepareActionsBuildUseCase
 import org.bakasu.bakasu.domain.usecase.PrepareScriptUseCase
 import org.bakasu.bakasu.domain.usecase.RebootUseCase
 import org.bakasu.bakasu.domain.usecase.RefreshDynamicManagerUseCase
@@ -172,10 +176,13 @@ import org.bakasu.bakasu.domain.usecase.UpdateCachedModuleEnabledUseCase
 import org.bakasu.bakasu.domain.usecase.UpdatePlatformSettingUseCase
 import org.bakasu.bakasu.domain.usecase.ValidateSepolicyUseCase
 import org.bakasu.bakasu.ui.component.ZipFileDetector
+import org.bakasu.bakasu.ui.viewmodel.ActionsBuildViewModel
+import org.bakasu.bakasu.ui.viewmodel.ActionsSourceViewModel
 import org.bakasu.bakasu.ui.viewmodel.AppProfileViewModel
 import org.bakasu.bakasu.ui.viewmodel.DynamicManagerViewModel
 import org.bakasu.bakasu.ui.viewmodel.ExecuteModuleActionViewModel
 import org.bakasu.bakasu.ui.viewmodel.FlashViewModel
+import org.bakasu.bakasu.ui.viewmodel.GitHubLoginViewModel
 import org.bakasu.bakasu.ui.viewmodel.HomeViewModel
 import org.bakasu.bakasu.ui.viewmodel.InstallViewModel
 import org.bakasu.bakasu.ui.viewmodel.KernelFlashViewModel
@@ -272,7 +279,8 @@ val repositoryModule = module {
     singleOf(::ManagerUpdateRepository)
     singleOf(::ApplicationControlRepository)
     singleOf(::DownloadRepository)
-    single { FlashRepository(get(), get(applicationScopeQualifier), get(), get()) }
+    single { ActionsUpdates(androidApplication(), get()) }
+    single { FlashRepository(get(), get(applicationScopeQualifier), get(), get(), get()) }
     singleOf(::KernelRepository)
     singleOf(::HomeRuntimeRepository)
     singleOf(::HomeStateRepository)
@@ -409,6 +417,9 @@ val useCaseModule = module {
     factoryOf(::ExtractModuleNameUseCase)
     factoryOf(::ExtractModuleIdUseCase)
     factoryOf(::ObserveInstalledModulesUseCase)
+    factoryOf(::ConfigureActionsSourceUseCase)
+    factoryOf(::ManageGitHubLoginUseCase)
+    factoryOf(::PrepareActionsBuildUseCase)
     factoryOf(::RefreshInstalledModulesUseCase)
     factoryOf(::CalculateInstalledModuleSizeUseCase)
     factoryOf(::UpdateCachedModuleEnabledUseCase)
@@ -446,6 +457,9 @@ val viewModelModule = module {
     viewModelOf(::KernelFlashViewModel)
     viewModelOf(::SettingsViewModel)
     viewModelOf(::ModuleViewModel)
+    viewModelOf(::GitHubLoginViewModel)
+    viewModelOf(::ActionsBuildViewModel)
+    viewModel { parameters -> ActionsSourceViewModel(moduleId = parameters[0], updateJson = parameters[1], configure = get()) }
     viewModelOf(::SuperUserViewModel)
     viewModelOf(::SuSFSViewModel)
     viewModel { parameters -> ModuleRepoViewModel(get(), get(), get(), get(), get(), get(), get(), get(), get(), parameters.getOrNull<String>()) }

@@ -1,6 +1,7 @@
 package org.bakasu.bakasu.data.module
 
 import com.topjohnwu.superuser.io.SuFile
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -12,6 +13,8 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import org.bakasu.bakasu.R
+import org.bakasu.bakasu.data.module.actions.ActionsUpdates
 import org.bakasu.bakasu.data.network.LocalNetworkPermissionRequiredException
 import org.bakasu.bakasu.data.network.NetworkRequestRepository
 import org.bakasu.bakasu.data.network.NetworkStatusRepository
@@ -21,6 +24,7 @@ import org.bakasu.bakasu.domain.model.InstalledModulesState
 import org.bakasu.bakasu.domain.model.ManagerDevice
 import org.bakasu.bakasu.domain.model.MetaModuleStatus
 import org.bakasu.bakasu.domain.model.ModuleUpdateMetadata
+import org.bakasu.bakasu.domain.model.actionsMessage
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -29,6 +33,7 @@ class ModuleRepository(
     private val networkRequestRepository: NetworkRequestRepository,
     private val ksuCliRepository: KsuCliRepository,
     private val device: ManagerDevice,
+    private val actionsUpdates: ActionsUpdates,
 ) {
     private val refreshMutex = Mutex()
     private val mutableInstalledModules = MutableStateFlow(InstalledModulesState())
@@ -44,7 +49,21 @@ class ModuleRepository(
             runCatching {
                 val previous = mutableInstalledModules.value.modules.associateBy { it.dirId }
                 val pendingChecks = mutableListOf<InstalledModule>()
-                val modules = parseModules(ksuCliRepository.listModules()).map { module ->
+                val parsed = parseModules(ksuCliRepository.listModules(requireSuccess = true))
+                actionsUpdates.clearMissingBaselines(parsed.mapTo(mutableSetOf()) { it.id })
+                val actionsChecks = mutableSetOf<String>()
+                val modules = parsed.map { module ->
+                    val source = runCatching { actionsUpdates.source(module.id) }.getOrElse {
+                        return@map module.copy(actionsUpdateError = it.actionsMessage(R.string.actions_source_read_error))
+                    }
+                    if (source.mode == "disabled") return@map module
+                    if (source.mode == "actions") {
+                        if (checkUpdates && !module.remove && !module.update) {
+                            actionsChecks += module.dirId
+                            pendingChecks += module
+                        }
+                        return@map module
+                    }
                     if (module.remove || module.updateJson.isBlank()) return@map module
                     val old = previous[module.dirId]?.takeIf { it.id == module.id && it.updateJson == module.updateJson }
                     val changed = old == null || old.remove || old.versionCode != module.versionCode || old.update != module.update
@@ -75,10 +94,18 @@ class ModuleRepository(
 
                 if (pendingChecks.isEmpty() || !networkStatusRepository.isAvailable()) return@runCatching false
 
+                if (manual && actionsChecks.isNotEmpty()) actionsUpdates.refreshCache()
                 val updateResults = coroutineScope {
                     pendingChecks.map { module ->
                         async {
-                            module.dirId to checkUpdate(module.updateJson, module.versionCode)
+                            val result = if (module.dirId in actionsChecks) {
+                                runCatching { actionsUpdates.check(module) }.onFailure {
+                                    if (it is CancellationException) throw it
+                                }
+                            } else {
+                                checkUpdate(module.updateJson, module.versionCode)
+                            }
+                            module.dirId to result
                         }
                     }.awaitAll().toMap()
                 }
@@ -86,7 +113,11 @@ class ModuleRepository(
                     current.copy(
                         modules = current.modules.map { module ->
                             val result = updateResults[module.dirId] ?: return@map module
-                            if (result.isSuccess) module.copy(moduleUpdate = result.getOrNull()) else module
+                            when {
+                                result.isSuccess -> module.copy(moduleUpdate = result.getOrNull())
+                                module.dirId in actionsChecks -> module.copy(actionsUpdateError = result.exceptionOrNull()?.actionsMessage(R.string.actions_update_failed))
+                                else -> module
+                            }
                         },
                     )
                 }

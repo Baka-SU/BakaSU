@@ -101,6 +101,7 @@ import org.bakasu.bakasu.R
 import org.bakasu.bakasu.domain.model.ProxyConfig
 import org.bakasu.bakasu.domain.model.ProxyType
 import org.bakasu.bakasu.domain.usecase.GenerateBugreportUseCase
+import org.bakasu.bakasu.ui.component.ActionsTokenDialog
 import org.bakasu.bakasu.ui.component.AppTopAppBar
 import org.bakasu.bakasu.ui.component.ConfirmResult
 import org.bakasu.bakasu.ui.component.DialogHandle
@@ -127,6 +128,7 @@ import org.bakasu.bakasu.ui.util.LocalSnackbarHost
 import org.bakasu.bakasu.ui.util.ProxyForm
 import org.bakasu.bakasu.ui.util.adaptiveScaffoldWindowInsets
 import org.bakasu.bakasu.ui.util.showReplacingSnackbar
+import org.bakasu.bakasu.ui.viewmodel.GitHubLoginViewModel
 import org.bakasu.bakasu.ui.viewmodel.HomeViewModel
 import org.bakasu.bakasu.ui.viewmodel.SettingsUiAction
 import org.bakasu.bakasu.ui.viewmodel.SettingsViewModel
@@ -154,6 +156,9 @@ fun SettingsPage(bottomPadding: Dp) {
     val proxyDialog = rememberProxyDialog(uiState.proxy) {
         settingsViewModel.dispatch(SettingsUiAction.SetProxy(it))
     }
+    val actionsLogin = koinViewModel<GitHubLoginViewModel>()
+    val actionsLoginState by actionsLogin.state.collectAsStateWithLifecycle()
+    if (actionsLoginState.open) ActionsTokenDialog(actionsLogin)
 
     LaunchedEffect(Unit) {
         settingsViewModel.dispatch(SettingsUiAction.LoadFeatureSettings)
@@ -217,6 +222,18 @@ fun SettingsPage(bottomPadding: Dp) {
                 bottom = innerPadding.calculateBottomPadding() + bottomPadding + 15.dp,
             ),
         ) {
+            item {
+                SegmentedColumn(title = stringResource(R.string.actions_mode), content = {
+                    item {
+                        SettingsBaseWidget(
+                            icon = Icons.TwoTone.Security,
+                            title = stringResource(R.string.actions_token_title),
+                            description = stringResource(R.string.actions_token_description),
+                            onClick = { actionsLogin.open() },
+                        )
+                    }
+                })
+            }
             if (homeState.systemStatus.isFullFeatured) {
                 item {
                     val modeItems = listOf(

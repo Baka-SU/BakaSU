@@ -30,6 +30,12 @@ android {
         buildConfigField("String", "VERSION_NAME", "\"${rootProject.extra["managerVersionName"]}\"")
         buildConfigField("int", "VERSION_CODE", rootProject.extra["managerVersionCode"].toString())
         buildConfigField("boolean", "IS_PR_BUILD", rootProject.extra["isPrBuild"].toString())
+        val githubActionsClientId = (findProperty("BAKASU_GITHUB_CLIENT_ID") as? String)?.trim() ?: "Iv23liCxteNylxmofflm"
+        buildConfigField(
+            "String",
+            "GITHUB_ACTIONS_CLIENT_ID",
+            "\"${githubActionsClientId.replace("\\", "\\\\").replace("\"", "\\\"")}\"",
+        )
         resValue("string", "app_name", rootProject.extra["managerName"] as String)
         consumerProguardFiles("consumer-rules.pro")
         externalNativeBuild {

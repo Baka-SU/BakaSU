@@ -211,4 +211,6 @@
     <string name="wear_susfs_empty_entries_hint">下拉打开操作</string>
     <string name="wear_managed_by">由 %1$s 管理</string>
     <string name="wear_template_name_empty">模板名字不能为空</string>
+    <string name="wear_actions_run">构建 #%1$d，第 %2$d 次尝试</string>
+    <string name="wear_github_enter_code">在任意设备上打开 %1$s 并输入此代码：</string>
 </resources>

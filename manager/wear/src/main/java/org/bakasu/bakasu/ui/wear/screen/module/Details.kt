@@ -19,9 +19,12 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Wysiwyg
 import androidx.compose.material.icons.rounded.AccountCircle
 import androidx.compose.material.icons.rounded.Apps
+import androidx.compose.material.icons.rounded.CloudSync
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Description
+import androidx.compose.material.icons.rounded.Error
 import androidx.compose.material.icons.rounded.Extension
+import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.PowerSettingsNew
@@ -41,6 +44,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -120,6 +124,8 @@ fun ModuleDetail(
     onWebUi: (InstalledModule) -> Unit,
     onExecute: (InstalledModule) -> Unit,
     onUpdate: (InstalledModule) -> Unit,
+    onUpdateSource: () -> Unit,
+    onSelectBuild: (() -> Unit)?,
     artwork: CatalogModule? = null,
     removalPending: Boolean = false,
     onAddShortcut: (InstalledModule, ModuleShortcutType) -> Unit,
@@ -196,7 +202,7 @@ fun ModuleDetail(
                 )
             }
         }
-        module.moduleUpdate?.takeIf { it.zipUrl.isNotBlank() }?.let { update ->
+        module.moduleUpdate?.takeIf { it.zipUrl.isNotBlank() || it.actionsArtifact != null }?.let { update ->
             item {
                 ActionButton(
                     spec,
@@ -206,6 +212,31 @@ fun ModuleDetail(
                     enabled = actions.canUpdate,
                     secondaryText = stringResource(AppR.string.wear_update_to, update.version),
                     compact = true,
+                )
+            }
+        }
+        module.actionsUpdateError?.let { error ->
+            item {
+                ModuleInfoCard(spec, compact = true) {
+                    InfoRow(Icons.Rounded.Error, stringResource(R.string.actions_update_failed), error.resolve(LocalResources.current))
+                }
+            }
+        }
+        item {
+            SettingsJumpPageWidget(
+                spec,
+                stringResource(R.string.actions_update_source),
+                onUpdateSource,
+                icon = Icons.Rounded.CloudSync,
+            )
+        }
+        if (onSelectBuild != null) {
+            item {
+                SettingsJumpPageWidget(
+                    spec,
+                    stringResource(R.string.actions_select_build),
+                    onSelectBuild,
+                    icon = Icons.Rounded.History,
                 )
             }
         }
