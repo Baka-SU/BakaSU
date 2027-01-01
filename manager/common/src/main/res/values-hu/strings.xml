@@ -102,10 +102,10 @@
     <string name="flash_failed">Sikertelen telepítés</string>
     <string name="save_log">Napló mentése logfájlba</string>
     <string name="log_saved">Napló elmentve</string>
-    <string name="settings_sucompat">SU bináris átirányítása</string>
-    <string name="settings_sucompat_summary">Lehetővé teszi az App Profile-ban Superuser engedéllyel rendelkező applikációk számára, hogy superuser shell-t kapjanak a /system/bin/su végrehajtásával; csak új folyamatoknál hatékony</string>
+    <string name="settings_sucompat">Klasszikus su parancs</string>
+    <string name="settings_sucompat_summary">Lehetővé teszi az App Profile-ban Superuser engedéllyel rendelkező applikációk számára, hogy superuser shell-t kapjanak a /system/bin/su végrehajtásával; csak új folyamatoknál hatékony.</string>
     <string name="settings_kernel_umount">Kernel szintű leválasztás (Umount lecsatoló)</string>
-    <string name="settings_kernel_umount_summary">KernelSU implementáció által vezérelt kernel szintű lecsatoló engedélyezése</string>
+    <string name="settings_kernel_umount_summary">Modulok leválasztása a kernelről az alkalmazásprofilban</string>
     <string name="learn_more">Tudj meg többet</string>
     <string name="home_susfs_version">SuSFS verzió</string>
     <string name="home_seccomp_status">Seccomp állapot</string>
@@ -197,7 +197,7 @@
     <string name="settings_mode_disable_until_reboot">Újraindításig megtagad</string>
     <string name="settings_mode_disable_always">Mindig megtagad</string>
     <string name="settings_sulog">SU Napló</string>
-    <string name="settings_sulog_summary">Minden root-tal kapcsolatos esemény naplózása a KernelSU SU Log (napló) fájlokba</string>
+    <string name="settings_sulog_summary">Minden root-tal kapcsolatos esemény naplózása a KernelSU SU Log (napló) fájlokba.</string>
     <string name="feature_status_managed_summary">Ezt a funkciót jelenleg egy modul irányítja</string>
     <string name="settings_mode_default">Alapértelmezett</string>
     <string name="theme_settings">Téma beállítások</string>
@@ -271,7 +271,7 @@
     <string name="installing_module">Modul telepítése %1$d/%2$d</string>
     <plurals name="module_failed_count">
         <item quantity="one">%d modul telepítése nem sikerült</item>
-        <item quantity="other">%d modul telepítése nem sikerült</item>
+        <item quantity="other">%d db modul telepítése nem sikerült</item>
     </plurals>
     <string name="warning_of_meta_module_title">Metamodul szükséges</string>
     <string name="warning_of_meta_module_summary">Ez a modul adatot akar csatolni a fájlrendszer /system névterébe, ehhez metamodul szükséges. Másképp a megfelelő működés nem garantált</string>
@@ -334,7 +334,7 @@
     <string name="confirm_installation">Telepítés megerősítése</string>
     <plurals name="confirm_multiple_installation">
         <item quantity="one">Telepítés megerősítése (%d fájl)</item>
-        <item quantity="other">Telepítés megerősítése (%d fájl)</item>
+        <item quantity="other">Telepítés megerősítése (%d db fájl)</item>
     </plurals>
     <string name="install_confirm">Telepít</string>
     <string name="module_package">Modul</string>
@@ -360,7 +360,7 @@
     <string name="changes_take_effect_immediately">A változtatások azonnal érvénybe lépnek.</string>
     <plurals name="group_contains_apps">
         <item quantity="one">%d applikációt tartalmaz</item>
-        <item quantity="other">%d applikációt tartalmaz</item>
+        <item quantity="other">%d db applikációt tartalmaz</item>
     </plurals>
     <string name="meta_module_disabled">Modul nem csatlakozik a fájlrendszerhez, mert a metamodul le lett tiltva</string>
     <string name="meta_module_removed">Modul nem csatlakozik a fájlrendszerhez, mert a metamodul eltávolításra lett ütemezve</string>
@@ -472,9 +472,9 @@
     <string name="susfs_standard_avc_log_spoofing">SELinux hozzáférésvektor gyorsírótár (AVC) napló retusálás</string>
     <string name="susfs_standard_hide_sus_mnts">Gyanús könyvtárak elérési útvonalainak elrejtése minden nem SU feljogosított folyamat elől</string>
     <string name="susfs_standard_hide_sus_mnts_desc">Automatikusan elrejti a fájlrendszerhez csatlakoztatott gyanús könyvtárak elérési útvonalait minden nem SU feljogosított folyamat elől. Ez az opció megkerüli és gyakorlatban felülírja a root menedzserben beállított kernel szintű leválasztás értékét, amely alapértelmezés szerint csak a profilozott applikációk elől rejt.</string>
-    <string name="susfs_standard_cmdline_or_bootconfig">Cmdline / Bootconfig átvezetés</string>
+    <string name="susfs_standard_cmdline_or_bootconfig" translatable="false">Cmdline / Bootconfig</string>
     <string name="susfs_standard_cmdline_path">Színlelt cmdline/bootconfig fájlra mutató elérési célútvonal</string>
-    <string name="susfs_standard_uname">Uname értékek</string>
+    <string name="susfs_standard_uname" translatable="false">Uname</string>
     <string name="susfs_standard_uname_version">Álverzió</string>
     <string name="susfs_standard_uname_release">Álkiadás</string>
     <string name="susfs_path_is_not_loop">Normál</string>
@@ -493,7 +493,7 @@
     <string name="susfs_redirect_entry_description">%1$s · %2$s</string>
     <plurals name="assert_support_content">
         <item quantity="one">%1$s, %2$d letöltés</item>
-        <item quantity="other">%1$s, %2$d letöltés</item>
+        <item quantity="other">%1$s, %2$d db letöltés</item>
     </plurals>
     <string name="download_channel_name">Modul letöltések</string>
     <string name="susfs_path_subtype_path">Normál gyanús útvonal</string>
@@ -507,7 +507,7 @@
     <string name="module_shortcut_permission_tip_default">Ha a parancsikon létrehozása nem sikerül, engedélyezd az applikáció számára a parancsikonok létrehozását a kezdőképernyőn a rendszerbeállításokban.</string>
     <string name="kstat_config_description_title">Kstat Paraméterezési Útmutató</string>
     <string name="sus_loop_paths_description_title">Hurkolt Elérési Útvonal Paraméterezés</string>
-    <string name="sus_loop_paths_description_text">A hurkolt, vagyis loop útvonalak minden alkalommal, amikor egy nem root felhasználó által futtatott applikáció vagy izolált szolgáltatás elindul, újra SUS_PATH flag megjelölést kapnak. Ez megoldhatja azt a problémát, amikor a bejegyzett útvonalak inode állapota visszaáll, vagy az inode újra létrehozásra kerül a kernelben.</string>
+    <string name="sus_loop_paths_description_text">A hurkolt, vagyis loop útvonalak minden alkalommal, amikor egy nem root felhasználó által futtatott applikáció vagy izolált szolgáltatás elindul, újra SUS_PATH flag megjelölést kapnak. Ez megoldhatja azt a problémát, amikor a bejegyzett útvonalak inode állapota visszaáll, vagy az inode újra létrehozásra kerül a kernelben</string>
     <string name="susfs_tab_standard">Sztenderd</string>
     <string name="susfs_tab_sus_path">Gyanús Útvonalak</string>
     <string name="susfs_tab_sus_kstat">Gyanús Kstat</string>
@@ -519,10 +519,10 @@
     <string name="kstat_config_description_add_statically">- add_sus_kstat_statically: Fájlok és könyvtárak stat információs értékeinek statikus bevitele</string>
     <string name="kstat_config_description_add">- add_sus_kstat: Útvonal hozzáadása a bind mount kötéscsatolás előtt, az eredeti stat információs értékek megőrzésével</string>
     <string name="kstat_config_description_update">- update_sus_kstat: Az ino célérték frissítése, byteméret és blokkok változatlanul hagyása</string>
-    <string name="sus_maps_description_text">Valós memóriatérképek valódi leképezett fájlútvonalainak elrejtése a /proc/self/[maps|smaps|smaps_rollup|map_files|mem|pagemap] címtérből. Megjegyzés: Ez a funkció nem támogatja az anonim címtereket, és nem tudja elrejteni azokat az inline (másnéven közvetlen kód) hookokat vagy PLT (másnéven Eljárás Hivatkozási Tábla) hookokat, vagyis beavatkozási pontokat, amelyeket maga a beillesztett könyvtár jegyez be.</string>
+    <string name="sus_maps_description_text">Valós memóriatérképek valódi leképezett fájlútvonalainak elrejtése a /proc/self/[maps|smaps|smaps_rollup|map_files|mem|pagemap] címtérből. Megjegyzés: Ez a funkció nem támogatja az anonim címtereket, és nem tudja elrejteni azokat az inline (másnéven közvetlen kód) hookokat vagy PLT (másnéven Eljárás Hivatkozási Tábla) hookokat, vagyis beavatkozási pontokat, amelyeket maga a beillesztett könyvtár jegyez be</string>
     <string name="susfs_kstat_statically_fields">Statikus mezők (opcionális, az alapértelmezett értékek megtartásához hagyd üresen)</string>
-    <string name="sus_maps_warning">Fontos kikötés: Azoknál az applikációknál, amelyeknek jól implementált beavatkozás érzékelő mechanizmusai vannak, a beavatkozások észlelésének és felismerésének megakadályozása nem garantálható.</string>
-    <string name="sus_maps_debug_info">A bejegyzést megelőzően keresd ki a célapplikáció PID és UID azonosítóit a „ps -enf\" paranccsal, ellenőrizd a releváns elérési útvonalakat a „/proc/&lt;pid&gt;/maps\" címtérben, és vesd össze az értékeket a „/proc/1/mountinfo\" címtérben szereplővel az egyezésért. Csak akkor működik megfelelően a címtér fájlleképezés rejtése memóriából funkció, amennyiben az értékek megfelelően lettek egyeztetve.</string>
+    <string name="sus_maps_warning">Fontos kikötés: Azoknál az applikációknál, amelyeknek jól implementált beavatkozás érzékelő mechanizmusai vannak, a beavatkozások észlelésének és felismerésének megakadályozása nem garantálható</string>
+    <string name="sus_maps_debug_info">A bejegyzést megelőzően keresd ki a célapplikáció PID és UID azonosítóit a „ps -enf\" paranccsal, ellenőrizd a releváns elérési útvonalakat a „/proc/&lt;pid&gt;/maps\" címtérben, és vesd össze az értékeket a „/proc/1/mountinfo\" címtérben szereplővel az egyezésért. Csak akkor működik megfelelően a címtér fájlleképezés rejtése memóriából funkció, amennyiben az értékek megfelelően lettek egyeztetve</string>
     <string name="settings_custom_monospace_font">Beépített fix szóközszélességű karakterkészlet használata</string>
     <string name="settings_custom_monospace_font_summary">A napló megjelenítéséhez a beépített JetBrains Mono betűtípus használata, ez segíthet elkerülni az android rendszer fix szóközszélességű karakterkészlet használata közben fellépő problémákat</string>
     <string name="susfs_enable_config">SuSFS Menedzser</string>
@@ -541,13 +541,13 @@
     <string name="sort_install_time">Telepítés ideje szerint</string>
     <string name="sort_name">Név szerint</string>
     <string name="enable_floating_bottom_bar">Lebegő alsó sáv</string>
-    <string name="enable_floating_bottom_bar_summary">Apple iOS stílusú lebegő alsó sáv használata.</string>
+    <string name="enable_floating_bottom_bar_summary">Középre igazított lebegő alsó sáv használata.</string>
     <string name="settings_soft_reboot_summary">Háttérrendszer újraindítása a készülék teljes újraindítása helyett modul telepítés, frissítés, vagy átkapcsolása után.</string>
     <string name="settings_soft_reboot">Háttérrendszer újraindítás teljes újraindítás helyett</string>
     <string name="advanced_options">Haladó beállítások</string>
     <string name="allow_shell">Parancsértelmező Root jogosultságokkal</string>
     <string name="allow_shell_summary">Parancsértelmező futtatása Root jogosultságokkal alapértelmezetten. Csak akkor engedélyezd, amennyiben feltétlenül szükséges.</string>
-    <string name="enable_adb">ADB kényszerített indítása android rendszerrel</string>
+    <string name="enable_adb">ADB kényszerített engedélyezése rendszerindításkor</string>
     <string name="enable_adb_summary">USB hibaelhárítás kényszerített indítása az android rendszerrel és ADB hitelesítés letiltása. Csak akkor engedélyezd, amennyiben feltétlenül szükséges.</string>
     <string name="skip_ksud">Ksud telepítés mellőzése</string>
     <string name="skip_ksud_summary">Ksud nem fog települni. Csak akkor engedélyezd, amennyiben feltétlenül szükséges.</string>
@@ -575,12 +575,12 @@
     <string name="kernel_flash_complete">Kernel telepítve</string>
     <string name="patch_complete">Patch sikeres</string>
     <string name="settings_flash_card_background">Keretháttér a telepítőképernyőn</string>
-    <string name="settings_flash_card_background_summary">A telepítőnapló hátterének keretben renderelése. Személyreszabott háttérképpel automatikusan mindig be van kapcsolva</string>
+    <string name="settings_flash_card_background_summary">A telepítőnapló hátterének keretben renderelése.\nSzemélyreszabott háttérképpel automatikusan mindig be van kapcsolva.</string>
     <string name="feature_status_forced_summary">Ezt a beállítást a rendszerindítási konfiguráció határozza meg, és nem módosítható</string>
     <string name="repo_add_repository">Forráskönyvtár hozzáadása</string>
     <string name="repo_configure">Forráskönyvtár beállítások</string>
     <string name="repo_api_type">API típus</string>
-    <string name="repo_api_kernel_su">KernelSU Modultár API</string>
+    <string name="repo_api_kernel_su" translatable="false">KernelSU Modules API</string>
     <string name="repo_api_mmrl">MMRL API</string>
     <string name="repo_server_url">Szerver URL</string>
     <string name="repo_sort">Rendezés</string>
@@ -605,7 +605,7 @@
     <string name="repo_no_readme">Nem található Olvass el dokumentum</string>
     <plurals name="repo_download_count">
         <item quantity="one">%1$d letöltés</item>
-        <item quantity="other">%1$d letöltés</item>
+        <item quantity="other">%1$d db letöltés</item>
     </plurals>
     <string name="repo_download">Letöltés</string>
     <string name="repo_changelog_error">Változtatásnapló betöltése nem sikerült</string>
@@ -630,7 +630,7 @@
     <string name="repo_sha256">SHA-256: %1$s</string>
     <plurals name="repo_module_count">
         <item quantity="one">%1$d modul</item>
-        <item quantity="other">%1$d modul</item>
+        <item quantity="other">%1$d db modul</item>
     </plurals>
     <string name="repo_detail_error">Modul részleteinek lefrissítése nem sikerült.</string>
     <string name="repo_install_latest">Legfrissebb telepítése</string>
@@ -666,7 +666,7 @@
     <string name="script_last_run_version">Legutóbbi futtatás: %1$s (versionCode %2$d), kimeneti kód %3$d</string>
     <string name="script_never_run">Még nem került futtatásra a készüléken</string>
     <string name="script_run_confirm">%s szkript futtatása root felhatalmazással?</string>
-    <string name="script_result_success">Szkript sikeresen lefutott.</string>
+    <string name="script_result_success">Szkript sikeresen lefutott</string>
     <string name="script_result_not_applicable">Szkript ezen a készüléken nem alkalmazható (kimeneti kód 2).</string>
     <string name="script_result_failed">Szkript meghiúsult, kimeneti kód %d.</string>
     <string name="script_param_required">Kötelező mező</string>
@@ -695,4 +695,150 @@
     <string name="local_network_permission_description">Helyi hálózati kiszolgálóról történő modulfrissítések ellenőrzéséhez helyi hálózati hozzáférési jogosultságra van szükség.</string>
     <string name="susfs_priority_uid_filter_title">Prioritás UID filter</string>
     <string name="susfs_priority_uid_filter_description">Válasszd ki azokat az applikációkat, amelyek UID-jeit el szeretnéd rejteni a priority és az I/O priority rendszerhívások elől. Csak a 10000–19999 közötti UID-vel rendelkező applikációk választhatóak. A módosítások azonnal érvénybe lépnek, illetve újraindítás után visszaállnak. Az azonos UID-vel rendelkező applikációkra a módosítások együttesen vonatkoznak.</string>
+    <string name="force_stop_app_success">Az alkalmazás kényszerítve leállítva</string>
+    <string name="proxy_type">Proxy típusa</string>
+    <string name="app_profile_template_empty">Nincsenek elérhető sablonok</string>
+    <string name="proxy_http">HTTP</string>
+    <string name="proxy_socks5">SOCKS5</string>
+    <string name="proxy_host">Gazdagépnév vagy IP-cím</string>
+    <string name="proxy_port">Port</string>
+    <string name="proxy_authentication">Proxy hitelesítése</string>
+    <string name="proxy_username">Felhasználónév</string>
+    <string name="proxy_password">Jelszó</string>
+    <string name="proxy_enter_credentials">Add meg a felhasználónevet és a jelszót.</string>
+    <string name="proxy_keep_credentials">Hagyd mindkét mezőt üresen a mentett bejelentkezés megtartásához.</string>
+    <string name="proxy_invalid_username">Távolítsd el a kettőspontokat és a vezérlőkaraktereket a felhasználónévből.</string>
+    <string name="proxy_invalid_password">Távolítsd el a vezérlőkaraktereket a jelszóból.</string>
+    <string name="proxy_credential_too_long">Legfeljebb 255 UTF-8 bájtot használj.</string>
+    <string name="proxy_system">Rendszerbeállítások használata</string>
+    <string name="settings_set_proxy">Proxy beállítása</string>
+    <string name="proxy_save_failed">Nem sikerült menteni a proxy beállításokat. A korábbi beállítások továbbra is érvényben vannak.</string>
+    <string name="proxy_summary">A proxy beállítása az alkalmazáson belüli HTTP-kérésekhez.</string>
+    <string name="settings_top_bar_blur_radius">Fokozatos elmosás sugara</string>
+    <string name="settings_top_bar_blur_radius_value">%1$d dp</string>
+    <string name="proxy_invalid_port">Adj meg egy portot 1 és 65535 között.</string>
+    <string name="settings_enable_glass_top_app_bar_summary">Fokozatos elmosás engedélyezése a felső és alsó sávnál</string>
+    <string name="settings_enable_glass_top_app_bar_warning">Kísérleti funkció, saját felelősségre használd</string>
+    <string name="settings_enable_glass_top_app_bar">Fokozatos elmosás engedélyezése</string>
+    <string name="settings_group_configuration">Konfiguráció</string>
+    <string name="settings_group_manager">Menedzser</string>
+    <string name="settings_group_kernel_features">Kernel funkciók</string>
+    <string name="settings_group_network">Hálózat</string>
+    <string name="proxy_invalid_host">Adj meg érvényes gazdagépnevet vagy IP-címet séma és port nélkül.</string>
+    <string name="animation_speed">Animáció sebessége</string>
+    <string name="animation_speed_off">Ki</string>
+    <string name="settings_group_miscellaneous">Egyéb</string>
+    <string name="animation_speed_normal">1× (rendszer alapértelmezett)</string>
+    <string name="animation_speed_half">0.5×</string>
+    <string name="animation_speed_three_quarters">0.75×</string>
+    <string name="animation_speed_one_and_quarter">1.25×</string>
+    <string name="animation_speed_double">2×</string>
+    <string name="animation_speed_custom">%1$.2f×</string>
+    <string name="dpi_preview">%1$s: %2$d</string>
+    <string name="animation_speed_normal_short">1×</string>
+    <string name="dynamic_manager_source_toolkit">KernelSU Toolkit</string>
+    <string name="dynamic_manager_source_debug">Debug</string>
+    <string name="dynamic_manager_source_kernel">Kernel</string>
+    <string name="animation_speed_one_and_half">1.5×</string>
+    <string name="scroll_to_top">Vissza a tetejére</string>
+    <string name="wear_webui_load_failed">Nem sikerült betölteni az óra moduloldalát. Ellenőrizd a telefon kapcsolatát és a modul WebUI fájljait.</string>
+    <string name="wear_link_open_failed">Nem sikerült megnyitni a hivatkozást</string>
+    <string name="liquid_glass_bottom_bar_summary">iOS-stílusú üveghatás adása a lebegő alsó sávnak.\nElmosás engedélyezése szükséges.</string>
+    <string name="selected_slot">Kiválasztott slot: %1$s</string>
+    <string name="home_support_url">https://patreon.com/weishu</string>
+    <string name="liquid_glass_bottom_bar">Liquid Glass</string>
+    <string name="wear_bridge_summary">Modul WebUI- és hivatkozáskérések fogadása az órádról</string>
+    <string name="wear_bridge">Órakapcsolat</string>
+    <string name="wear_bridge_disconnect">Óra eltávolítása</string>
+    <string name="wear_bridge_unsupported">Ez az eszköz nem támogatja a szükséges Bluetooth-kapcsolatot.</string>
+    <string name="wear_bridge_permission_required">Engedélyezd a közeli eszközök hozzáférését a telefonhoz való csatlakozáshoz.</string>
+    <string name="wear_bridge_setup_required">Engedélyezd a fogadót a telefon Menedzser alkalmazásában.</string>
+    <string name="wear_bridge_connect_failed">A kapcsolódás nem sikerült. Ellenőrizd, hogy mindkét eszköz a közelben van-e, és a telefon fogadója engedélyezve van-e.</string>
+    <string name="wear_bridge_association_unsupported">A társított eszközök kezelése nem érhető el ezen a telefonon.</string>
+    <string name="wear_bridge_notification_required">Engedélyezd az értesítéseket, hogy a kéréseket jóvá tudd hagyni, amikor a Menedzser a háttérben fut.</string>
+    <string name="wear_bridge_notification">Koppints az órádról érkező kérés áttekintéséhez.</string>
+    <string name="module_changelog_failed">A változásnapló lekérése nem sikerült: %s</string>
+    <string name="wear_bridge_receiving">Kész az óráról érkező kérések fogadására</string>
+    <string name="wear_bridge_background_help">Tartsd bekapcsolva a fogadót. A háttérben érkező kérések értesítésként jelennek meg; koppints a folytatáshoz. A rendszer háttér-újracsatlakozása opcionális, és a telefonodtól függ.</string>
+    <string name="wear_bridge_app_settings">Telefonos alkalmazás beállításai</string>
+    <string name="wear_bridge_phone_help">Engedélyezd a fogadót és a közeli eszközök hozzáférését. Párosításkor hasonlítsd össze a hatjegyű kódot, és hagyd jóvá mindkét eszközön. Megjegyezheted az órát, hogy a továbbiakban ne kérdezzen rá.</string>
+    <string name="wear_bridge_disconnect_message">Eltávolítod a(z) %1$s eszközt, törlöd a mentett jóváhagyását és rendszertársítását, valamint kikapcsolod a fogadót?</string>
+    <string name="wear_phone_not_connected">Az óra nincs telefonhoz csatlakozva</string>
+    <string name="wear_phone_result_unknown">Nem sikerült megerősíteni az eredményt. Ellenőrizd a telefonodat.</string>
+    <string name="wear_bridge_active_connection">Csatlakozva: %1$s</string>
+    <string name="wear_phone_connection_failed">Nem sikerült csatlakozni a telefonhoz</string>
+    <string name="wear_bridge_notification_title">Óráról érkező kérés jóváhagyásra vár</string>
+    <string name="wear_bridge_connecting">Csatlakozás a telefonhoz</string>
+    <string name="wear_bridge_confirming">Erősítsd meg a telefonodon</string>
+    <string name="wear_bridge_permission_short">Bluetooth-engedély megtagadva</string>
+    <string name="wear_bridge_bluetooth_short">Kapcsold be a Bluetooth-t</string>
+    <string name="wear_bridge_pair_short">Nincs párosított telefon</string>
+    <string name="wear_bridge_notification_short">Engedélyezd az értesítéseket</string>
+    <string name="wear_bridge_bluetooth_disabled">Kapcsold be a Bluetooth-t mindkét eszközön.</string>
+    <string name="wear_bridge_not_paired">Párosíts telefont a Bluetooth-beállításokban.</string>
+    <string name="wear_bridge_rejected">A kérés elutasítva</string>
+    <string name="wear_bridge_receiver">Órakérések fogadása</string>
+    <string name="wear_phone_checking">Telefonkapcsolat ellenőrzése</string>
+    <string name="wear_bridge_remember">Ennek az órának engedélyezése a következő alkalommal kérdés nélkül</string>
+    <string name="wear_bridge_pairing_code">Párosítási kód: %1$s</string>
+    <string name="wear_bridge_allow_once">A kódok egyeznek, engedélyezés</string>
+    <string name="wear_bridge_request_title">Kérés az órádról</string>
+    <string name="wear_bridge_wait_for_watch">Várakozás az órán történő jóváhagyásra…</string>
+    <string name="wear_bridge_request_webui">Megnyitod ennek a modulnak a WebUI-ját? A fájlait és parancsait az óra kezeli.</string>
+    <string name="wear_bridge_request_link">Megnyitod ezt a hivatkozást a telefon böngészőjében?</string>
+    <string name="wear_bridge_background_restore">Rendszer háttér-újracsatlakozása (opcionális)</string>
+    <string name="wear_bridge_compare_code">Csak akkor hagyd jóvá mindkét eszközön, ha a kódok egyeznek.</string>
+    <string name="wear_bridge_phone_title">Órakapcsolat</string>
+    <string name="wear_bridge_receiver_off">A fogadó ki van kapcsolva</string>
+    <string name="wear_bridge_receiver_starting">A fogadó indítása…</string>
+    <string name="wear_bridge_receiver_section">Fogadó</string>
+    <string name="wear_bridge_receiver_waiting">Kész. Várakozás órakérésre.</string>
+    <string name="wear_bridge_my_watch">Saját órám</string>
+    <string name="wear_bridge_no_watch">Még nincs hozzáadott óra</string>
+    <string name="wear_bridge_receiver_not_ready">A fogadó nem kész. Kapcsold ki, majd be újra.</string>
+    <string name="wear_bridge_remember_summary">Kikapcsolva minden kéréshez jóváhagyás kell mindkét eszközön.</string>
+    <string name="wear_bridge_permissions_background">Engedélyek és háttérhozzáférés</string>
+    <string name="wear_bridge_connect_steps">Először párosítsd a telefont és az órát Bluetooth-on keresztül.\n1. Kapcsold be a fogadót ezen a telefonon.\n2. Küldj WebUI- vagy hivatkozáskérést az óra Menedzseréből.\n3. Hasonlítsd össze a hatjegyű kódot, és ha egyezik, hagyd jóvá mindkét eszközön.</string>
+    <string name="wear_bridge_phone_permission_required">Engedélyezd a közeli eszközök hozzáférését, hogy fogadhassd az órádról érkező kéréseket.</string>
+    <string name="wear_bridge_notifications_permission">Értesítések</string>
+    <string name="wear_bridge_permission_allowed">Engedélyezve</string>
+    <string name="wear_bridge_request_from">Eszköz: %1$s</string>
+    <string name="wear_bridge_background_unassociated">Engedélyezd, hogy a rendszer visszaállítsa a fogadót, amikor az óra a közelben van.</string>
+    <string name="wear_bridge_background_associating">Várakozás a rendszer megerősítésére…</string>
+    <string name="wear_bridge_permission_not_allowed">Nincs engedélyezve. Koppints a beállítások megnyitásához.</string>
+    <string name="wear_bridge_background_failed">Nem sikerült beállítani a háttér-újracsatlakozást. Próbáld újra.</string>
+    <string name="wear_bridge_device_management">Eszközkezelés</string>
+    <string name="wear_bridge_nearby_permission">Közeli eszközök</string>
+    <string name="wear_theme_color_applied">A témaszín alkalmazva.</string>
+    <string name="wear_bridge_background_associated">Ez az óra társítva van az alkalmazáshoz.</string>
+    <string name="magica_name" translatable="false">Magica</string>
+    <string name="settings_adb_root" translatable="false">ADB Root</string>
+    <string name="profile" translatable="false">App Profile</string>
+    <string name="predictive_back_animation_miuix" translatable="false">Miuix</string>
+    <string name="susfs_kstat_field_ino" translatable="false">ino</string>
+    <string name="susfs_kstat_field_dev" translatable="false">dev</string>
+    <string name="susfs_kstat_field_nlink" translatable="false">nlink</string>
+    <string name="susfs_kstat_field_size" translatable="false">size</string>
+    <string name="susfs_kstat_field_atime" translatable="false">atime</string>
+    <string name="susfs_kstat_field_atime_nsec" translatable="false">atime_nsec</string>
+    <string name="susfs_kstat_field_mtime" translatable="false">mtime</string>
+    <string name="susfs_kstat_field_mtime_nsec" translatable="false">mtime_nsec</string>
+    <string name="susfs_kstat_field_ctime" translatable="false">ctime</string>
+    <string name="susfs_kstat_field_ctime_nsec" translatable="false">ctime_nsec</string>
+    <string name="susfs_kstat_field_blocks" translatable="false">blocks</string>
+    <string name="susfs_kstat_field_blksize" translatable="false">blksize</string>
+    <string name="project_url" translatable="false">https://github.com/Baka-SU/BakaSU</string>
+    <string name="app_version" translatable="false">%1$s (%2$d)</string>
+    <string name="palette_tonal_spot" translatable="false">Tonal Spot</string>
+    <string name="palette_neutral" translatable="false">Neutral</string>
+    <string name="palette_vibrant" translatable="false">Vibrant</string>
+    <string name="palette_expressive" translatable="false">Expressive</string>
+    <string name="palette_rainbow" translatable="false">Rainbow</string>
+    <string name="palette_fruit_salad" translatable="false">Fruit Salad</string>
+    <string name="palette_monochrome" translatable="false">Monochrome</string>
+    <string name="palette_fidelity" translatable="false">Fidelity</string>
+    <string name="palette_content" translatable="false">Content</string>
+    <string name="palette_cmf" translatable="false">CMF</string>
+    <string name="color_spec" translatable="false">Spec %1$s</string>
+    <string name="telegram_group_url" translatable="false">https://t.me/BakaSU_Grp</string>
 </resources>

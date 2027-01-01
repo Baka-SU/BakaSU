@@ -197,7 +197,8 @@
     <string name="check_log">Vui lòng kiểm tra nhật ký</string>
     <string name="installing_module">Mô-đun đang được cài đặt %1$d/%2$d</string>
     <plurals name="module_failed_count">
-        <item quantity="other">%d Thất bại khi cài đặt một mô-đun mới</item>
+        <item quantity="one">Không thể cài đặt %d mô-đun</item>
+        <item quantity="other">Không thể cài đặt %d mô-đun mới</item>
     </plurals>
     <string name="warning_of_meta_module_title">Yêu cầu Siêu Mô-đun</string>
     <string name="warning_of_meta_module_summary">Mô-đun này muốn gắn kết /system, mà được xử lý bởi siêu mô-đun. Không có nó, mô-đun có thể không hoạt động</string>
@@ -241,7 +242,8 @@
     <string name="home_hook_type">Loại Hook</string>
     <string name="confirm_installation">Xác nhận cài đặt</string>
     <plurals name="confirm_multiple_installation">
-        <item quantity="other">Xác nhận cài đặt (%d tệp)</item>
+        <item quantity="one">Xác nhận cài đặt (%d tệp)</item>
+        <item quantity="other">Xác nhận cài đặt (%d tệp tin)</item>
     </plurals>
     <string name="install_confirm">Cài đặt</string>
     <string name="unknown_package">Không xác định</string>
@@ -266,6 +268,7 @@
     <string name="umount_path_removed">Đường dẫn đã bị xóa</string>
     <string name="operation_failed">Thao tác thất bại</string>
     <plurals name="group_contains_apps">
+        <item quantity="one">Bao gồm %d ứng dụng</item>
         <item quantity="other">Chứa %d ứng dụng</item>
     </plurals>
     <string name="home_seccomp_status">Trạng thái Seccomp</string>
@@ -475,6 +478,7 @@
     <string name="readme">Tệp Readme</string>
     <string name="release">Các bản phát hành</string>
     <plurals name="assert_support_content">
+        <item quantity="one">%1$s, %2$d tải xuống</item>
         <item quantity="other">%1$s, %2$d lượt tải xuống</item>
     </plurals>
     <string name="local">cục bộ</string>
@@ -506,14 +510,14 @@
     <string name="susfs_standard_avc_log_spoofing_desc">Giả mạo ngữ cảnh \'su\' trong nhật ký avc. Ngăn chặn các ứng dụng phát hiện su bằng lỗ hổng bảo mật Android cũ.</string>
     <string name="susfs_standard_hide_sus_mnts">Ẩn các Điểm gắn kết SUS đối với các Tiến trình Không phải SU</string>
     <string name="susfs_standard_hide_sus_mnts_desc">Ẩn các điểm gắn kết sus đối với các tiến trình không phải su. Việc này sẽ bỏ qua các cài đặt umount của trình quản lý. Hành vi mặc định là chỉ ẩn đối với các ứng dụng nằm trong danh sách umount.</string>
-    <string name="susfs_standard_uname">Tên Unix</string>
+    <string name="susfs_standard_uname" translatable="false">Uname</string>
     <string name="susfs_standard_uname_version">Phiên bản</string>
     <string name="susfs_standard_uname_release">Phát hành</string>
     <string name="susfs_standard_uname_tab_manual">Thủ công</string>
     <string name="susfs_standard_uname_tab_slot_info">Thông tin slot</string>
     <string name="susfs_standard_uname_slot_info_load_failed">Thất bại khi tải thông tin slot khởi động</string>
     <string name="susfs_standard_uname_slot_info_empty">Không có thông tin slot khởi động nào được tìm thấy</string>
-    <string name="susfs_standard_cmdline_or_bootconfig">Dòng lệnh / Cấu hình khởi động</string>
+    <string name="susfs_standard_cmdline_or_bootconfig" translatable="false">Cmdline / Bootconfig</string>
     <string name="susfs_standard_cmdline_path">Đường dẫn đến tệp cmdline/bootconfig giả</string>
     <string name="susfs_standard_current_value">Hiện tại: %1$s</string>
     <string name="susfs_standard_not_set">Chưa đặt</string>
@@ -567,7 +571,7 @@
     <string name="repo_add_repository">Thêm kho</string>
     <string name="repo_configure">Cài đặt kho</string>
     <string name="repo_api_type">Kiểu API</string>
-    <string name="repo_api_kernel_su">API Mô-đun KernelSU</string>
+    <string name="repo_api_kernel_su" translatable="false">KernelSU Modules API</string>
     <string name="repo_api_mmrl">API MMRL</string>
     <string name="repo_server_url">URL Máy chủ</string>
     <string name="repo_sort">Sắp xếp</string>
@@ -579,7 +583,7 @@
     <string name="kernel_flash_complete">Kernel đã được flash</string>
     <string name="patch_complete">Vá hoàn tất</string>
     <string name="settings_flash_card_background">Nền thẻ trong màn hình flash</string>
-    <string name="settings_flash_card_background_summary">Vẽ một nền thẻ phía sau nhật ký flash. Luôn hiển thị khi một nền tùy chỉnh được thiết lập</string>
+    <string name="settings_flash_card_background_summary">Vẽ một nền thẻ phía sau nhật ký flash.\nLuôn hiển thị khi một nền tùy chỉnh được thiết lập.</string>
     <string name="feature_status_forced_summary">Tính năng này là bắt buộc bởi cấu hình khởi động và không thể thay đổi</string>
     <string name="repo_remove">Loại bỏ kho</string>
     <string name="repo_remove_action">Loại bỏ</string>
@@ -599,6 +603,7 @@
     <string name="repo_document_error">Không thể tải README</string>
     <string name="repo_no_readme">Không có README nào khả dụng</string>
     <plurals name="repo_download_count">
+        <item quantity="one">%1$d tải xuống</item>
         <item quantity="other">%1$d lượt tải xuống</item>
     </plurals>
     <string name="repo_download">Tải xuống</string>
@@ -654,7 +659,7 @@
     <string name="script_last_run_version">Lần chạy cuối: %1$s (Phiên bản %2$d), exit code %3$d</string>
     <string name="script_never_run">Chưa chạy trên thiết bị này</string>
     <string name="script_run_confirm">Chạy \"%s\" với quyền root ngay bây giờ?</string>
-    <string name="script_result_success">Kịch bản hoàn thành.</string>
+    <string name="script_result_success">Kịch bản hoàn thành</string>
     <string name="script_result_not_applicable">Tập lệnh không áp dụng cho thiết bị này(exit code 2).</string>
     <string name="script_result_failed">Tập lệnh đã thất bại với exit code %d.</string>
     <string name="script_param_required">Mục này là bắt buộc</string>
@@ -678,7 +683,8 @@
     <string name="script_notice">Tập lệnh này sẽ chạy một lần với quyền root; Chưa có gì được cài đặt. Hãy xem lại mã nguồn trước khi chạy.</string>
     <string name="script_local_notice">Tệp ZIP này là một kịch bản chạy một lần. Bạn có thể chạy nó một lần mà không cần cài đặt, hoặc cài đặt nó như một mô-đun.</string>
     <plurals name="repo_module_count">
-        <item quantity="other">%1$d module</item>
+        <item quantity="one">%1$d mô-đun</item>
+        <item quantity="other">%1$d cái mô-đun</item>
     </plurals>
     <string name="external_link_open_failed">Không thể mở liên kết</string>
     <string name="open">Mở</string>
@@ -694,4 +700,145 @@
     <string name="settings_enable_glass_top_app_bar">Bật chế độ làm mờ dần</string>
     <string name="settings_enable_glass_top_app_bar_summary">Bật hiệu ứng làm mờ dần cho thanh trên cùng và thanh dưới cùng</string>
     <string name="settings_enable_glass_top_app_bar_warning">Đây là tính năng thử nghiệm, hãy tự chịu rủi ro khi sử dụng</string>
+    <string name="app_profile_template_empty">Không có mẫu khả dụng</string>
+    <string name="settings_set_proxy">Cấu hình proxy</string>
+    <string name="proxy_type">Loại proxy</string>
+    <string name="proxy_http">HTTP</string>
+    <string name="proxy_system">Sử dụng cài đặt hệ thống</string>
+    <string name="proxy_socks5">SOCKS5</string>
+    <string name="force_stop_app_success">Đã buộc dừng ứng dụng</string>
+    <string name="proxy_host">Tên máy chủ hoặc địa chỉ IP</string>
+    <string name="proxy_username">Tên người dùng</string>
+    <string name="proxy_password">Mật khẩu</string>
+    <string name="proxy_enter_credentials">Nhập tên người dùng và mật khẩu.</string>
+    <string name="proxy_authentication">Xác thực proxy</string>
+    <string name="proxy_invalid_username">Xóa dấu hai chấm và ký tự điều khiển khỏi tên người dùng.</string>
+    <string name="proxy_keep_credentials">Để trống cả hai trường để giữ thông tin đăng nhập đã lưu.</string>
+    <string name="proxy_credential_too_long">Sử dụng tối đa 255 byte UTF-8.</string>
+    <string name="proxy_save_failed">Không thể lưu cài đặt proxy. Cài đặt trước đó của bạn vẫn đang được sử dụng.</string>
+    <string name="proxy_invalid_host">Nhập tên máy chủ hoặc địa chỉ IP hợp lệ không kèm lược đồ hoặc cổng.</string>
+    <string name="proxy_invalid_port">Nhập cổng từ 1 đến 65535.</string>
+    <string name="proxy_invalid_password">Xóa các ký tự điều khiển khỏi mật khẩu.</string>
+    <string name="settings_group_kernel_features">Tính năng Kernel</string>
+    <string name="settings_group_configuration">Cấu hình</string>
+    <string name="settings_group_manager">Trình quản lý</string>
+    <string name="proxy_port">Cổng</string>
+    <string name="settings_group_miscellaneous">Khác</string>
+    <string name="animation_speed">Tốc độ hoạt ảnh</string>
+    <string name="proxy_summary">Cấu hình proxy cho các yêu cầu HTTP trong ứng dụng.</string>
+    <string name="animation_speed_half">0,5×</string>
+    <string name="animation_speed_off">Tắt</string>
+    <string name="animation_speed_normal">1× (mặc định hệ thống)</string>
+    <string name="settings_group_network">Mạng</string>
+    <string name="animation_speed_one_and_quarter">1,25×</string>
+    <string name="animation_speed_one_and_half">1,5×</string>
+    <string name="animation_speed_double">2×</string>
+    <string name="animation_speed_custom">%1$.2f×</string>
+    <string name="animation_speed_three_quarters">0,75×</string>
+    <string name="dpi_preview">%1$s: %2$d</string>
+    <string name="dynamic_manager_source_toolkit">KernelSU Toolkit</string>
+    <string name="animation_speed_normal_short">1×</string>
+    <string name="dynamic_manager_source_kernel">Kernel</string>
+    <string name="liquid_glass_bottom_bar_summary">Tạo hiệu ứng kính phong cách iOS cho thanh dưới nổi.\nYêu cầu bật làm mờ.</string>
+    <string name="scroll_to_top">Lên đầu trang</string>
+    <string name="liquid_glass_bottom_bar">Liquid Glass</string>
+    <string name="wear_link_open_failed">Không thể mở liên kết</string>
+    <string name="selected_slot">Khe đã chọn: %1$s</string>
+    <string name="module_changelog_failed">Không lấy được nhật ký thay đổi: %s</string>
+    <string name="home_support_url">https://patreon.com/weishu</string>
+    <string name="wear_bridge">Liên kết đồng hồ</string>
+    <string name="wear_webui_load_failed">Không thể tải trang mô-đun trên đồng hồ. Kiểm tra kết nối với điện thoại và các tệp WebUI của mô-đun.</string>
+    <string name="dynamic_manager_source_debug">Gỡ lỗi</string>
+    <string name="wear_bridge_unsupported">Thiết bị này không hỗ trợ kết nối Bluetooth cần thiết.</string>
+    <string name="wear_bridge_permission_required">Cho phép truy cập thiết bị lân cận để kết nối với điện thoại.</string>
+    <string name="wear_bridge_bluetooth_disabled">Bật Bluetooth trên cả hai thiết bị.</string>
+    <string name="wear_bridge_setup_required">Bật trình nhận trong Trình quản lý trên điện thoại.</string>
+    <string name="wear_bridge_summary">Nhận các yêu cầu WebUI mô-đun và liên kết từ đồng hồ của bạn</string>
+    <string name="wear_bridge_association_unsupported">Liên kết thiết bị đồng hành không khả dụng trên điện thoại này.</string>
+    <string name="wear_bridge_disconnect">Xóa đồng hồ</string>
+    <string name="wear_bridge_connect_failed">Kết nối thất bại. Kiểm tra hai thiết bị ở gần nhau và trình nhận trên điện thoại đã được bật.</string>
+    <string name="wear_bridge_notification_title">Yêu cầu từ đồng hồ đang chờ xác nhận</string>
+    <string name="wear_bridge_receiving">Sẵn sàng nhận yêu cầu từ đồng hồ</string>
+    <string name="wear_bridge_background_help">Giữ trình nhận luôn bật. Các yêu cầu chạy nền sẽ hiển thị dưới dạng thông báo; nhấn để tiếp tục. Kết nối lại nền của hệ thống là tùy chọn và phụ thuộc vào điện thoại của bạn.</string>
+    <string name="wear_bridge_notification">Nhấn để xem yêu cầu từ đồng hồ của bạn.</string>
+    <string name="wear_bridge_app_settings">Cài đặt ứng dụng trên điện thoại</string>
+    <string name="wear_bridge_disconnect_message">Xóa %1$s, xóa sự chấp thuận đã lưu và liên kết hệ thống của đồng hồ, rồi tắt trình nhận?</string>
+    <string name="wear_phone_not_connected">Đồng hồ chưa kết nối với điện thoại</string>
+    <string name="wear_phone_result_unknown">Không thể xác nhận kết quả. Hãy kiểm tra điện thoại của bạn.</string>
+    <string name="wear_bridge_active_connection">Đã kết nối với %1$s</string>
+    <string name="wear_phone_connection_failed">Không thể kết nối với điện thoại</string>
+    <string name="wear_phone_checking">Đang kiểm tra kết nối với điện thoại</string>
+    <string name="wear_bridge_phone_help">Bật trình nhận và cấp quyền truy cập thiết bị lân cận. Khi ghép đôi, hãy so sánh mã sáu chữ số và chấp thuận trên cả hai thiết bị. Bạn có thể ghi nhớ đồng hồ để bỏ qua các lời nhắc sau.</string>
+    <string name="wear_bridge_confirming">Xác nhận trên điện thoại của bạn</string>
+    <string name="wear_bridge_permission_short">Quyền Bluetooth bị từ chối</string>
+    <string name="wear_bridge_bluetooth_short">Bật Bluetooth</string>
+    <string name="wear_bridge_pair_short">Chưa ghép đôi điện thoại</string>
+    <string name="wear_bridge_notification_short">Cho phép thông báo trên điện thoại</string>
+    <string name="wear_bridge_not_paired">Ghép đôi điện thoại trong cài đặt Bluetooth.</string>
+    <string name="wear_bridge_rejected">Đã từ chối yêu cầu</string>
+    <string name="wear_bridge_receiver">Nhận yêu cầu từ đồng hồ</string>
+    <string name="wear_bridge_remember">Cho phép đồng hồ này mà không hỏi lại lần sau</string>
+    <string name="wear_bridge_allow_once">Mã khớp, cho phép</string>
+    <string name="wear_bridge_pairing_code">Mã ghép đôi: %1$s</string>
+    <string name="wear_bridge_compare_code">Chỉ chấp thuận trên cả hai thiết bị nếu mã khớp nhau.</string>
+    <string name="wear_bridge_connecting">Đang kết nối với điện thoại</string>
+    <string name="wear_bridge_request_title">Yêu cầu từ đồng hồ của bạn</string>
+    <string name="wear_bridge_request_from">Thiết bị: %1$s</string>
+    <string name="wear_bridge_wait_for_watch">Đang chờ chấp thuận trên đồng hồ của bạn…</string>
+    <string name="wear_bridge_request_link">Mở liên kết này trong trình duyệt trên điện thoại?</string>
+    <string name="wear_bridge_background_restore">Kết nối lại nền của hệ thống (tùy chọn)</string>
+    <string name="wear_bridge_phone_title">Kết nối đồng hồ</string>
+    <string name="wear_bridge_request_webui">Mở WebUI của mô-đun này? Các tệp và lệnh của nó sẽ được xử lý bởi đồng hồ.</string>
+    <string name="wear_bridge_receiver_off">Trình nhận đang tắt</string>
+    <string name="wear_bridge_receiver_starting">Đang khởi động trình nhận…</string>
+    <string name="wear_bridge_receiver_not_ready">Trình nhận chưa sẵn sàng. Hãy tắt rồi bật lại.</string>
+    <string name="wear_bridge_receiver_waiting">Sẵn sàng. Đang chờ yêu cầu từ đồng hồ.</string>
+    <string name="wear_bridge_my_watch">Đồng hồ của tôi</string>
+    <string name="wear_bridge_receiver_section">Trình nhận</string>
+    <string name="wear_bridge_no_watch">Chưa thêm đồng hồ nào</string>
+    <string name="wear_bridge_remember_summary">Khi tắt, mỗi yêu cầu đều cần được chấp thuận trên cả hai thiết bị.</string>
+    <string name="wear_bridge_permissions_background">Quyền và truy cập chạy nền</string>
+    <string name="wear_bridge_nearby_permission">Thiết bị lân cận</string>
+    <string name="wear_bridge_phone_permission_required">Cho phép truy cập thiết bị lân cận để nhận yêu cầu từ đồng hồ của bạn.</string>
+    <string name="wear_bridge_notifications_permission">Thông báo</string>
+    <string name="wear_bridge_permission_allowed">Đã cho phép</string>
+    <string name="wear_bridge_permission_not_allowed">Chưa được cho phép. Nhấn để mở cài đặt.</string>
+    <string name="wear_bridge_background_unassociated">Cho phép hệ thống khôi phục trình nhận khi đồng hồ của bạn ở gần.</string>
+    <string name="wear_bridge_notification_required">Cho phép thông báo trên điện thoại để xác nhận yêu cầu khi Trình quản lý chạy nền.</string>
+    <string name="wear_bridge_background_associated">Đồng hồ này đã được liên kết với ứng dụng.</string>
+    <string name="wear_bridge_background_failed">Không thể thiết lập kết nối lại chạy nền. Vui lòng thử lại.</string>
+    <string name="wear_bridge_connect_steps">Trước tiên, hãy ghép đôi điện thoại và đồng hồ qua Bluetooth.\n1. Bật trình nhận trên điện thoại này.\n2. Gửi yêu cầu WebUI hoặc liên kết từ Trình quản lý trên đồng hồ.\n3. So sánh mã sáu chữ số và chấp thuận trên cả hai thiết bị nếu mã khớp.</string>
+    <string name="wear_theme_color_applied">Đã áp dụng màu chủ đề.</string>
+    <string name="wear_bridge_device_management">Quản lý thiết bị</string>
+    <string name="wear_bridge_background_associating">Đang chờ hệ thống xác nhận…</string>
+    <string name="project_url" translatable="false">https://github.com/Baka-SU/BakaSU</string>
+    <string name="app_version" translatable="false">%1$s (%2$d)</string>
+    <string name="palette_tonal_spot" translatable="false">Tonal Spot</string>
+    <string name="palette_neutral" translatable="false">Neutral</string>
+    <string name="palette_vibrant" translatable="false">Vibrant</string>
+    <string name="palette_expressive" translatable="false">Expressive</string>
+    <string name="palette_rainbow" translatable="false">Rainbow</string>
+    <string name="palette_fruit_salad" translatable="false">Fruit Salad</string>
+    <string name="palette_monochrome" translatable="false">Monochrome</string>
+    <string name="palette_fidelity" translatable="false">Fidelity</string>
+    <string name="palette_content" translatable="false">Content</string>
+    <string name="palette_cmf" translatable="false">CMF</string>
+    <string name="color_spec" translatable="false">Spec %1$s</string>
+    <string name="telegram_group_url" translatable="false">https://t.me/BakaSU_Grp</string>
+    <string name="magica_name" translatable="false">Magica</string>
+    <string name="settings_adb_root" translatable="false">ADB Root</string>
+    <string name="profile" translatable="false">App Profile</string>
+    <string name="predictive_back_animation_miuix" translatable="false">Miuix</string>
+    <string name="susfs_kstat_field_ino" translatable="false">ino</string>
+    <string name="susfs_kstat_field_dev" translatable="false">dev</string>
+    <string name="susfs_kstat_field_nlink" translatable="false">nlink</string>
+    <string name="susfs_kstat_field_size" translatable="false">size</string>
+    <string name="susfs_kstat_field_atime" translatable="false">atime</string>
+    <string name="susfs_kstat_field_atime_nsec" translatable="false">atime_nsec</string>
+    <string name="susfs_kstat_field_mtime" translatable="false">mtime</string>
+    <string name="susfs_kstat_field_mtime_nsec" translatable="false">mtime_nsec</string>
+    <string name="susfs_kstat_field_ctime" translatable="false">ctime</string>
+    <string name="susfs_kstat_field_ctime_nsec" translatable="false">ctime_nsec</string>
+    <string name="susfs_kstat_field_blocks" translatable="false">blocks</string>
+    <string name="susfs_kstat_field_blksize" translatable="false">blksize</string>
 </resources>

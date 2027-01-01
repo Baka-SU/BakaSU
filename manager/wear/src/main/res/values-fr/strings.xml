@@ -28,7 +28,7 @@
     <string name="wear_mode_builtin">Intégré</string>
     <string name="wear_uid">UID</string>
     <string name="wear_gid">GID</string>
-    <string name="wear_webui">Interface utilisateur</string>
+    <string name="wear_webui" translatable="false">WebUI</string>
     <string name="wear_link_mode">Ouvrir les liens et l\'interface utilisateur du module</string>
     <string name="wear_web_page">Page Web</string>
     <string name="wear_watch_webui">Ouvrir sur la montre</string>
@@ -179,7 +179,7 @@
     <string name="wear_download_record_missing">Cet élément de téléchargement n’est plus disponible.</string>
     <string name="wear_download_file">Fichier</string>
     <string name="wear_download_started">Démarré</string>
-    <string name="wear_browser_load_failed">Échec du chargement de la page</string>
+    <string name="wear_browser_load_failed">Échec du chargement de la page.</string>
     <string name="wear_color_hue">Teinte</string>
     <string name="wear_color_saturation">Saturation</string>
     <string name="wear_color_brightness">Luminosité</string>
@@ -198,7 +198,7 @@
     <string name="wear_susfs_apply_save">Appliquer et enregistrer</string>
     <string name="wear_susfs_logging_summary">Journaux du noyau pour dépannage</string>
     <string name="wear_susfs_avc_summary">Masque le contexte su dans les journaux AVC</string>
-    <string name="wear_susfs_mounts_summary">Masque les points de montage. Prioritaire sur les paramètres de démontage du gestionnaire.</string>
+    <string name="wear_susfs_mounts_summary">Masque les points de montage. Prioritaire sur les paramètres de démontage du gestionnaire</string>
     <string name="wear_susfs_delete_confirm">Supprimer cette entrée enregistrée ? Redémarrer pour appliquer la suppression.</string>
     <string name="wear_susfs_disabled_title">Gestionnaire SUSFS désactivé</string>
     <string name="wear_susfs_capability_missing_title">Fonctionnalité de noyau indisponible</string>
@@ -211,4 +211,13 @@
     <string name="wear_susfs_empty_entries_hint">Glisser vers le bas pour les actions</string>
     <string name="wear_managed_by">Géré par %1$s</string>
     <string name="wear_template_name_empty">Le nom du modèle ne peut pas être vide</string>
+    <string name="wear_password_mask" translatable="false">•</string>
+    <string name="wear_icon_author" translatable="false">OukaroMF</string>
+    <string name="wear_project_license" translatable="false">GPL-3.0</string>
+    <string name="wear_ui_scale" translatable="false">%1$.2fx</string>
+    <string name="wear_joined" translatable="false">%1$s · %2$s</string>
+    <string name="wear_susfs_backup_file_name" translatable="false">susfs_backup.json</string>
+    <string name="wear_download_percent" translatable="false">%1$d%%</string>
+    <string name="wear_download_size" translatable="false">%1$s / %2$s</string>
+    <string name="wear_update_version" translatable="false">%1$s → %2$s</string>
 </resources>

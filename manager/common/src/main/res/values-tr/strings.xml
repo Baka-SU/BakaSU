@@ -77,7 +77,7 @@
     <string name="send_log">Günlükleri gönder</string>
     <string name="safe_mode">Güvenli mod</string>
     <string name="jailbreak_mode">Jailbreak modu</string>
-    <string name="home_jailbreak">Jailbreak</string>
+    <string name="home_jailbreak">Kilit açma</string>
     <string name="jailbreak_timeout">Jailbreak başarısız olmuş olabilir, günlükleri kontrol edin</string>
     <string name="jailbreak_flash_warning">**Jailbreak modu**ndasınız. **Kilitli bootloader**a sahip bir cihazda bir bölümü flaşlarsanız AVB (Android Boot Doğrulaması) bozulup cihazınızın **boot olmamasına** neden olabilir.\n\nBaşlamadan önce bootloader kilidinizi açtığınıza emin olun!</string>
     <string name="jailbreak_flash_warning_countdown">Devam et (%1$d)</string>
@@ -228,7 +228,7 @@
     <string name="appearance_settings">Araç çubuğunu özelleştir</string>
     <string name="back">Geri dön</string>
     <string name="background_set_success">Arka plan görüntüsü başarıyla ayarlandı</string>
-    <string name="background_removed">Özel arkaplan görüntüleri kaldırıldı</string>
+    <string name="background_removed">Özel arka plan görüntüleri kaldırıldı</string>
     <string name="icon_switch_title">Alternatif simge</string>
     <string name="icon_switch_summary">Başlatıcı simgesini KernelSU simgesiyle değiştirin</string>
     <string name="icon_switched">Simge değiştirildi</string>
@@ -248,13 +248,13 @@
     <string name="dpi_applied_success">DPI %1$d olarak ayarlandı</string>
     <string name="settings_language">Uygulama Dili</string>
     <string name="language_system_default">Sistemi takip et</string>
-    <string name="settings_background_dim">Arka Plan Koyuluğunu Ayarla</string>
+    <string name="settings_background_dim">Arka plan koyuluğu</string>
     <string name="error_code">hata kodu</string>
     <string name="check_log">Lütfen günlük kaydını kontrol edin</string>
     <string name="installing_module">Modül yükleniyor %1$d/%2$d</string>
     <plurals name="module_failed_count">
         <item quantity="one">%d yeni modül yüklenemedi</item>
-        <item quantity="other">%d yeni modül yüklenemedi</item>
+        <item quantity="other">%d adet yeni modül yüklenemedi</item>
     </plurals>
     <string name="warning_of_meta_module_title">Meta modül gerektirir</string>
     <string name="warning_of_meta_module_summary">Bu modül, meta modül tarafından yönetilen /system bölümünü bağlamak istiyor. Bu modül meta modül olmadan çalışmayabilir</string>
@@ -294,7 +294,7 @@
     <string name="unknown_signature">Bilinmiyor</string>
     <string name="multi_manager_list">Aktif Yönetici</string>
     <string name="no_active_manager">Aktif yönetici yok</string>
-    <string name="home_zygisk_implement">Zygisk uygulaması</string>
+    <string name="home_zygisk_implement">Zygisk altyapısı</string>
     <string name="home_meta_module_implement">Meta Modül altyapısı</string>
     <string name="sus_loop_paths_description_title">Döngü Yollları Yapılandırması</string>
     <string name="sus_loop_paths_description_text">Döngü yolları, her kök olmayan (non-root) kullanıcı uygulaması veya yalıtılmış hizmet başlangıcında SUS_PATH olarak yeniden işaretlenir. Bu, eklenen yolların inode durumunun sıfırlanması veya çekirdekte yeniden oluşturulması gibi sorunları gidermeye yardımcı olur</string>
@@ -302,7 +302,7 @@
     <string name="confirm_installation">Kurulumu Onayla</string>
     <plurals name="confirm_multiple_installation">
         <item quantity="one">Kurulumu Onayla (%d dosya)</item>
-        <item quantity="other">Kurulumu Onayla (%d dosya)</item>
+        <item quantity="other">Kurulumu Onayla (%d adet dosya)</item>
     </plurals>
     <string name="install_confirm">Yükle</string>
     <string name="module_package">Modül</string>
@@ -323,7 +323,7 @@
     <string name="add_umount_path">Bağlantı Kaldırma Yolu Ekle</string>
     <string name="mount_path">Bağlama Yolu</string>
     <string name="umount_flags">Bağlantı Kaldırma Bayrakları</string>
-    <string name="umount_flags_hint">0=Normal unmount, 2=MNT_DETACH</string>
+    <string name="umount_flags_hint">0=Normal kaldırma, 2=MNT_DETACH</string>
     <string name="confirm_delete">Silmeyi Onayla</string>
     <string name="confirm_delete_umount_path">%s yolunu silmek istediğinizden emin misiniz?</string>
     <string name="umount_path_added">Yol eklendi</string>
@@ -332,7 +332,7 @@
     <string name="changes_take_effect_immediately">Tüm değişiklikler anında etkili olacaktır.</string>
     <plurals name="group_contains_apps">
         <item quantity="one">%d uygulama içeriyor</item>
-        <item quantity="other">%d uygulama içeriyor</item>
+        <item quantity="other">%d adet uygulama içeriyor</item>
     </plurals>
     <string name="meta_module_disabled">modül bağlanılamadı, çünkü meta modül devre dışı</string>
     <string name="meta_module_removed">modül bağlanılamadı, çünkü meta modül siliniyor</string>
@@ -347,7 +347,7 @@
     <string name="source_code">Kaynak kodu</string>
     <plurals name="assert_support_content">
         <item quantity="one">%1$s, %2$d indirme</item>
-        <item quantity="other">%1$s, %2$d indirme</item>
+        <item quantity="other">%1$s, %2$d adet indirme</item>
     </plurals>
     <string name="show_detail_or_hide_detail">Detayları gizle veya göster</string>
     <string name="local">yerel</string>
@@ -381,7 +381,7 @@
     <string name="background_crop_reset">Sıfırla</string>
     <string name="background_crop_loading">Görsel yükleniyor</string>
     <string name="background_crop_rotation_angle">Döndür</string>
-    <string name="settings_exp_draw_background_to_blur_description">Deneysel özelliktir, riski kendiniz alarak devam edin</string>
+    <string name="settings_exp_draw_background_to_blur_description">Deneysel özelliktir, riski kabul ederek devam edin</string>
     <string name="settings_custom_enable_high_contrast">Yüksek Kontrast Modu</string>
     <string name="theme_settings">Tema ayarları</string>
     <string name="dynamic_palette_style">Palet stili</string>
@@ -502,11 +502,11 @@
     <string name="background_crop_failed">Görsel kırpılamadı</string>
     <string name="background_crop_title">Arka planı kırp</string>
     <string name="settings_config_enable_blur">Bulanıklaştırmayı Etkinleştir</string>
-    <string name="settings_config_enable_blur_summary">Uygulama genelinde bulanıklaştırma efektini etkinleştir</string>
-    <string name="settings_exp_draw_background_to_blur">Bulanıklaştırma İçin Özel Arkaplan Çiz</string>
-    <string name="settings_config_use_custom_background_seed_color">Rengi Özel Arkaplana Göre Ayarla</string>
-    <string name="settings_config_use_custom_background_seed_color_summary">Özel arkaplandan dinamik tema rengi çıkarır</string>
-    <string name="settings_custom_enable_high_contrast_summary">Metinlerin etrafına gölge ekle</string>
+    <string name="settings_config_enable_blur_summary">Uygulama genelinde bulanıklaştırma efektini etkinleştirir</string>
+    <string name="settings_exp_draw_background_to_blur">Bulanıklaştırma için özel arka plan çiz</string>
+    <string name="settings_config_use_custom_background_seed_color">Rengi özel arka plana göre ayarla</string>
+    <string name="settings_config_use_custom_background_seed_color_summary">Özel arka plandan dinamik tema rengi çıkarır</string>
+    <string name="settings_custom_enable_high_contrast_summary">Metinlerin etrafına gölge ekler</string>
     <string name="predictive_back_animation_scale">Ölçek</string>
     <string name="predictive_back_exit_direction_always_right">Her Zaman Sağ</string>
     <string name="predictive_back_exit_direction_always_left">Her Zaman Sol</string>
@@ -514,7 +514,7 @@
     <string name="susfs_standard_avc_log_spoofing_desc">avc günlüğündeki \'su\' tcontext değerini sahteleştirin. Uygulamaların eski Android açıklarıyla su\'yu tespit etmesini önler.</string>
     <string name="susfs_standard_uname_release">Sürüm</string>
     <string name="susfs_standard_uname">Uname</string>
-    <string name="susfs_standard_cmdline_or_bootconfig">Cmdline / Bootconfig (Açılış Parametreleri)</string>
+    <string name="susfs_standard_cmdline_or_bootconfig" translatable="false">Cmdline / Bootconfig</string>
     <string name="susfs_standard_cmdline_path">Sahte cmdline/bootconfig dosyasının yolu</string>
     <string name="susfs_path_subtype_loop">Loop SUS yolu</string>
     <string name="susfs_kstat_subtype_statically">Statik</string>
@@ -571,7 +571,7 @@
     <string name="repo_add_repository">Depo ekle</string>
     <string name="repo_configure">Depo ayarları</string>
     <string name="repo_api_type">API türü</string>
-    <string name="repo_api_kernel_su">KernelSU Modülleri API\'sı</string>
+    <string name="repo_api_kernel_su" translatable="false">KernelSU Modules API</string>
     <string name="repo_api_mmrl">MMRL API</string>
     <string name="repo_server_url">Sunucu URL\'si</string>
     <string name="repo_sort">Sırala</string>
@@ -596,7 +596,7 @@
     <string name="repo_no_readme">README mevcut değil</string>
     <plurals name="repo_download_count">
         <item quantity="one">%1$d indirme</item>
-        <item quantity="other">%1$d indirme</item>
+        <item quantity="other">%1$d adet indirme</item>
     </plurals>
     <string name="repo_download">İndir</string>
     <string name="repo_download_asset">%1$s indir</string>
@@ -628,7 +628,7 @@
     <string name="repo_open_link">%1$s Aç</string>
     <plurals name="repo_module_count">
         <item quantity="one">%1$d modül</item>
-        <item quantity="other">%1$d modül</item>
+        <item quantity="other">%1$d adet modül</item>
     </plurals>
     <string name="repo_install_latest">Son sürümü yükle</string>
     <string name="repo_expand_changelog">Değişiklik notlarını genişlet</string>
@@ -642,7 +642,7 @@
     <string name="script_error_unverified">Bu indirme doğrulanamadı. Lütfen tekrar indirin.</string>
     <string name="script_error_verify_failed">Boyut veya SHA-256 uyuşmazlığı. Dosya silindi, lütfen tekrar indirin.</string>
     <string name="script_error_not_oneshot">Bu ZIP dosyası tek seferlik bir betik değil (module.prop, oneshot=true bildirmiyor).</string>
-    <string name="script_error_id_mismatch">module.prop içindeki ID, bu kayıt girdisiyle eşleşmiyor.</string>
+    <string name="script_error_id_mismatch">module.prop dosyasındaki ID, bu kayıt girdisiyle eşleşmiyor.</string>
     <string name="script_error_invalid_id">module.prop dosyasında ID eksik veya geçersiz.</string>
     <string name="script_error_missing_prop">module.prop eksik.</string>
     <string name="script_error_missing_action">action.sh eksik.</string>
@@ -663,7 +663,7 @@
     <string name="script_last_run_version">Son çalıştırılma: %1$s (versionCode %2$d), çıkış kodu %3$d</string>
     <string name="script_never_run">Henüz bu cihazda çalıştırılmadı</string>
     <string name="script_run_confirm">\"%s\" şimdi root yetkileriyle çalıştırılsın mı?</string>
-    <string name="script_result_success">Betik başarıyla tamamlandı.</string>
+    <string name="script_result_success">Betik başarıyla tamamlandı</string>
     <string name="script_result_not_applicable">Bu betik bu cihaz için geçerli değil (çıkış kodu 2).</string>
     <string name="script_result_failed">Betik %d çıkış koduyla başarısız oldu.</string>
     <string name="script_param_required">Bu alan zorunludur</string>
@@ -684,14 +684,14 @@
     <string name="kernel_flash_complete">Çekirdek yüklendi</string>
     <string name="patch_complete">Yama tamamlandı</string>
     <string name="settings_flash_card_background">Açılış ekranındaki kart arka planı</string>
-    <string name="settings_flash_card_background_summary">Yanıp sönen günlüğün arkasına bir kart arka planı çizin. Özel bir arka plan ayarlandığında her zaman görünür durumda kalır.</string>
-    <string name="feature_status_forced_summary">Bu özellik, önyükleme yapılandırması tarafından zorunlu kılınmıştır ve değiştirilemez.</string>
+    <string name="settings_flash_card_background_summary">Yanıp sönen günlüğün arkasına bir kart arka planı çizin.\nÖzel bir arka plan ayarlandığında her zaman görünür durumda kalır.</string>
+    <string name="feature_status_forced_summary">Bu özellik, önyükleme yapılandırması tarafından zorunlu kılınmıştır ve değiştirilemez</string>
     <string name="external_link_open_failed">Bağlantı açılamadı</string>
     <string name="settings_top_bar_blur_radius">Kademeli bulanıklık yarıçapı</string>
     <string name="settings_top_bar_blur_radius_value">%1$d dp</string>
     <string name="settings_enable_glass_top_app_bar">Kademeli bulanıklığı etkinleştir</string>
-    <string name="settings_enable_glass_top_app_bar_summary">Üst ve alt çubuklar için kademeli bulanıklığı etkinleştir</string>
-    <string name="settings_enable_glass_top_app_bar_warning">Deneysel özellik, kullanım riski size aittir</string>
+    <string name="settings_enable_glass_top_app_bar_summary">Üst ve alt çubuklar için kademeli bulanıklığı etkinleştirir</string>
+    <string name="settings_enable_glass_top_app_bar_warning">Deneysel özellik, riski size aittir</string>
     <string name="open">Aç</string>
     <string name="local_network_permission_description">Yerel ağ ana bilgisayarlarından modül güncellemelerini denetlemek için yerel ağ izni gereklidir.</string>
     <string name="susfs_priority_uid_filter_title">Öncelikli UID filtresi</string>
@@ -700,4 +700,145 @@
     <string name="susfs_sus_path_uid_filter_description">SUSFS tarafından gizlenen yolları görebilecek uygulamaları seçin. Diğer normal uygulamalar bu yolları göremez. Yalnızca 10000–19999 arasındaki uygulama UID\'leri seçilebilir. Değişiklikler anında etkinleşir ve yeniden başlatmadan sonra geri yüklenir. Aynı UID\'yi paylaşan uygulamalar birlikte etkilenir.</string>
     <string name="susfs_uid_filter_search">Uygulama ara</string>
     <string name="susfs_uid_filter_loading">Uygulamalar yükleniyor…</string>
+    <string name="settings_group_kernel_features">Çekirdek Özellikleri</string>
+    <string name="settings_group_configuration">Yapılandırma</string>
+    <string name="settings_group_manager">Yönetici</string>
+    <string name="settings_group_network">Ağ</string>
+    <string name="settings_group_miscellaneous">Çeşitli</string>
+    <string name="animation_speed">Animasyon hızı</string>
+    <string name="animation_speed_off">Kapalı</string>
+    <string name="animation_speed_half">0.5×</string>
+    <string name="animation_speed_three_quarters">0.75×</string>
+    <string name="animation_speed_normal">1× (sistem varsayılanı)</string>
+    <string name="animation_speed_normal_short">1×</string>
+    <string name="animation_speed_one_and_quarter">1.25×</string>
+    <string name="animation_speed_one_and_half">1.5×</string>
+    <string name="animation_speed_double">2×</string>
+    <string name="animation_speed_custom">%1$.2f×</string>
+    <string name="dpi_preview">%1$s: %2$d</string>
+    <string name="dynamic_manager_source_debug">Hata ayıklama</string>
+    <string name="dynamic_manager_source_toolkit" translatable="false">KernelSU Toolkit</string>
+    <string name="dynamic_manager_source_kernel">Çekirdek</string>
+    <string name="liquid_glass_bottom_bar">Sıvı Cam</string>
+    <string name="liquid_glass_bottom_bar_summary">Yüzen alt çubuğa iOS tarzı bir cam efekti uygulayın.\nBunun için bulanıklaştırma özelliğinin etkinleştirilmesi gerekir.</string>
+    <string name="scroll_to_top">Başa dön</string>
+    <string name="wear_webui_load_failed">Saat modülü sayfası yüklenemedi. Telefon bağlantısını ve modülün WebUI dosyalarını kontrol edin.</string>
+    <string name="wear_link_open_failed">Bağlantı açılamadı</string>
+    <string name="selected_slot">Seçili slot: %1$s</string>
+    <string name="module_changelog_failed">Değişiklik günlüğü alınamadı: %s</string>
+    <string name="home_support_url">https://patreon.com/weishu</string>
+    <string name="wear_bridge">İzleme bağlantısı</string>
+    <string name="wear_bridge_summary">Saatinizden gelen modül WebUI ve bağlantı isteklerini alın</string>
+    <string name="wear_bridge_disconnect">Saati çıkar</string>
+    <string name="wear_bridge_unsupported">Bu cihaz, gerekli Bluetooth bağlantısını desteklemiyor.</string>
+    <string name="wear_bridge_permission_required">Yakındaki cihazın telefona bağlanmasına izin verin.</string>
+    <string name="wear_bridge_bluetooth_disabled">Her iki cihazda da Bluetooth\'u açın.</string>
+    <string name="force_stop_app_success">Uygulama zorla durduruldu</string>
+    <string name="proxy_type">Proxy türü</string>
+    <string name="proxy_system">Sistem ayarlarını kullan</string>
+    <string name="proxy_http">HTTP</string>
+    <string name="proxy_socks5">SOCKS5</string>
+    <string name="proxy_host">Ana bilgisayar adı veya IP adresi</string>
+    <string name="proxy_username">Kullanıcı adı</string>
+    <string name="proxy_password">Şifre</string>
+    <string name="proxy_enter_credentials">Bir kullanıcı adı ve şifre girin.</string>
+    <string name="settings_set_proxy">Proxy yapılandırması</string>
+    <string name="proxy_port">Bağlantı noktası</string>
+    <string name="proxy_authentication">Proxy kimlik doğrulaması</string>
+    <string name="app_profile_template_empty">Kullanılabilir şablon yok</string>
+    <string name="proxy_invalid_password">Paroladan kontrol karakterlerini kaldırın.</string>
+    <string name="proxy_keep_credentials">Kayıtlı oturum açma bilgilerini korumak için iki alanı da boş bırakın.</string>
+    <string name="proxy_invalid_username">Kullanıcı adından iki nokta üst üste ve kontrol karakterlerini kaldırın.</string>
+    <string name="proxy_credential_too_long">En fazla 255 UTF-8 baytı kullanın.</string>
+    <string name="proxy_save_failed">Proxy ayarları kaydedilemedi. Önceki ayarlarınız hâlâ kullanılıyor.</string>
+    <string name="proxy_invalid_host">Şema veya bağlantı noktası olmadan geçerli bir ana bilgisayar adı veya IP adresi girin.</string>
+    <string name="proxy_invalid_port">1 ile 65535 arasında bir bağlantı noktası girin.</string>
+    <string name="proxy_summary">Uygulama içi HTTP istekleri için proxy\'yi yapılandırın.</string>
+    <string name="wear_bridge_setup_required">Telefon Yöneticisi\'nde alıcıyı etkinleştirin.</string>
+    <string name="wear_bridge_association_unsupported">Bu telefonda yardımcı cihaz ilişkilendirmesi kullanılamıyor.</string>
+    <string name="wear_bridge_connect_failed">Bağlantı başarısız. Her iki cihazın da yakında olduğundan ve telefon alıcısının etkinleştirildiğinden emin olun.</string>
+    <string name="wear_bridge_notification_required">Yönetici arka plandayken istekleri onaylamak için telefon bildirimlerine izin verin.</string>
+    <string name="wear_bridge_notification">Saatinizden gelen isteği incelemek için dokunun.</string>
+    <string name="wear_bridge_notification_title">Saat isteği onay bekliyor</string>
+    <string name="wear_bridge_receiving">Saatten gelen istekleri almaya hazır</string>
+    <string name="wear_bridge_background_help">Alıcıyı etkin tutun. Arka plan istekleri bildirim olarak görünür; devam etmek için dokunun. Sistem arka plan yeniden bağlantısı isteğe bağlıdır ve telefonunuza bağlıdır.</string>
+    <string name="wear_bridge_app_settings">Telefon uygulaması ayarları</string>
+    <string name="wear_bridge_phone_help">Alıcıyı etkinleştirin ve yakındaki cihaz erişimine izin verin. Eşleştirme sırasında altı haneli kodu karşılaştırın ve her iki cihazda da onaylayın. Gelecekteki istemleri atlamak için saati hatırlayabilirsiniz.</string>
+    <string name="wear_bridge_disconnect_message">%1$s kaldırılsın, kayıtlı onayı ve sistem ilişkilendirmesi temizlensin ve alıcı kapatılsın mı?</string>
+    <string name="wear_phone_not_connected">Saat bir telefona bağlı değil</string>
+    <string name="wear_bridge_active_connection">%1$s cihazına bağlı</string>
+    <string name="wear_phone_result_unknown">Sonuç doğrulanamadı. Telefonunuzu kontrol edin.</string>
+    <string name="wear_phone_connection_failed">Telefona bağlanılamadı</string>
+    <string name="wear_phone_checking">Telefon bağlantısı kontrol ediliyor</string>
+    <string name="wear_bridge_connecting">Telefona bağlanılıyor</string>
+    <string name="wear_bridge_confirming">Telefonunuzda onaylayın</string>
+    <string name="wear_bridge_permission_short">Bluetooth izni reddedildi</string>
+    <string name="wear_bridge_pair_short">Eşleştirilmiş telefon yok</string>
+    <string name="wear_bridge_bluetooth_short">Bluetooth\'u açın</string>
+    <string name="wear_bridge_rejected">İstek reddedildi</string>
+    <string name="wear_bridge_remember">Bu saati bir daha sormadan kabul et</string>
+    <string name="wear_bridge_allow_once">Kodlar eşleşiyor, izin ver</string>
+    <string name="wear_bridge_not_paired">Bluetooth ayarlarından bir telefon eşleştirin.</string>
+    <string name="wear_bridge_compare_code">Yalnızca kodlar eşleşiyorsa her iki cihazda da onaylayın.</string>
+    <string name="wear_bridge_wait_for_watch">Saatinizde onay bekleniyor…</string>
+    <string name="wear_bridge_request_title">Saatinizden istek</string>
+    <string name="wear_bridge_request_from">Cihaz: %1$s</string>
+    <string name="wear_bridge_request_webui">Bu modülün WebUI\'si açılsın mı? Dosyaları ve komutları saat tarafından işlenecek.</string>
+    <string name="wear_bridge_request_link">Bu bağlantı telefon tarayıcısında açılsın mı?</string>
+    <string name="wear_bridge_receiver">Saat isteklerini al</string>
+    <string name="wear_bridge_phone_title">Saat bağlantısı</string>
+    <string name="wear_bridge_receiver_section">Alıcı</string>
+    <string name="wear_bridge_pairing_code">Eşleştirme kodu: %1$s</string>
+    <string name="wear_bridge_background_restore">Sistem arka plan yeniden bağlantısı (isteğe bağlı)</string>
+    <string name="wear_bridge_receiver_starting">Alıcı başlatılıyor…</string>
+    <string name="wear_bridge_receiver_waiting">Hazır. Saat isteği bekleniyor.</string>
+    <string name="wear_bridge_receiver_off">Alıcı kapalı</string>
+    <string name="wear_bridge_no_watch">Henüz saat eklenmedi</string>
+    <string name="wear_bridge_notification_short">Telefon bildirimlerine izin ver</string>
+    <string name="wear_bridge_remember_summary">Kapalıyken her istek her iki cihazda da onay gerektirir.</string>
+    <string name="wear_bridge_my_watch">Saatim</string>
+    <string name="wear_bridge_nearby_permission">Yakındaki cihazlar</string>
+    <string name="wear_bridge_connect_steps">Önce telefonunuzu ve saatinizi Bluetooth üzerinden eşleştirin.\n1. Bu telefonda alıcıyı açın.\n2. Saat Yöneticisi\'nden bir WebUI veya bağlantı isteği gönderin.\n3. Altı haneli kodu karşılaştırın ve eşleşiyorsa her iki cihazda da onaylayın.</string>
+    <string name="wear_bridge_notifications_permission">Bildirimler</string>
+    <string name="wear_bridge_permission_allowed">İzin verildi</string>
+    <string name="wear_bridge_receiver_not_ready">Alıcı hazır değil. Kapatıp yeniden açın.</string>
+    <string name="wear_bridge_background_unassociated">Saatiniz yakındayken sistemin alıcıyı geri yüklemesine izin verin.</string>
+    <string name="wear_bridge_background_associating">Sistem onayı bekleniyor…</string>
+    <string name="wear_bridge_background_associated">Bu saat uygulamayla ilişkilendirildi.</string>
+    <string name="wear_bridge_permission_not_allowed">İzin verilmedi. Ayarları açmak için dokunun.</string>
+    <string name="wear_bridge_permissions_background">İzinler ve arka plan erişimi</string>
+    <string name="wear_bridge_device_management">Cihaz yönetimi</string>
+    <string name="wear_bridge_phone_permission_required">Saatinizden gelen istekleri almak için yakındaki cihaz erişimine izin verin.</string>
+    <string name="wear_bridge_background_failed">Arka plan yeniden bağlantısı kurulamadı. Lütfen tekrar deneyin.</string>
+    <string name="wear_theme_color_applied">Tema rengi uygulandı.</string>
+    <string name="magica_name" translatable="false">Magica</string>
+    <string name="settings_adb_root" translatable="false">ADB Root</string>
+    <string name="profile" translatable="false">App Profile</string>
+    <string name="predictive_back_animation_miuix" translatable="false">Miuix</string>
+    <string name="susfs_kstat_field_ino" translatable="false">ino</string>
+    <string name="susfs_kstat_field_dev" translatable="false">dev</string>
+    <string name="susfs_kstat_field_nlink" translatable="false">nlink</string>
+    <string name="susfs_kstat_field_size" translatable="false">size</string>
+    <string name="susfs_kstat_field_atime" translatable="false">atime</string>
+    <string name="susfs_kstat_field_atime_nsec" translatable="false">atime_nsec</string>
+    <string name="susfs_kstat_field_mtime" translatable="false">mtime</string>
+    <string name="susfs_kstat_field_mtime_nsec" translatable="false">mtime_nsec</string>
+    <string name="susfs_kstat_field_ctime" translatable="false">ctime</string>
+    <string name="susfs_kstat_field_ctime_nsec" translatable="false">ctime_nsec</string>
+    <string name="susfs_kstat_field_blocks" translatable="false">blocks</string>
+    <string name="susfs_kstat_field_blksize" translatable="false">blksize</string>
+    <string name="project_url" translatable="false">https://github.com/Baka-SU/BakaSU</string>
+    <string name="app_version" translatable="false">%1$s (%2$d)</string>
+    <string name="palette_tonal_spot" translatable="false">Tonal Spot</string>
+    <string name="palette_neutral" translatable="false">Neutral</string>
+    <string name="palette_vibrant" translatable="false">Vibrant</string>
+    <string name="palette_expressive" translatable="false">Expressive</string>
+    <string name="palette_rainbow" translatable="false">Rainbow</string>
+    <string name="palette_fruit_salad" translatable="false">Fruit Salad</string>
+    <string name="palette_monochrome" translatable="false">Monochrome</string>
+    <string name="palette_fidelity" translatable="false">Fidelity</string>
+    <string name="palette_content" translatable="false">Content</string>
+    <string name="palette_cmf" translatable="false">CMF</string>
+    <string name="color_spec" translatable="false">Spec %1$s</string>
+    <string name="telegram_group_url" translatable="false">https://t.me/BakaSU_Grp</string>
 </resources>

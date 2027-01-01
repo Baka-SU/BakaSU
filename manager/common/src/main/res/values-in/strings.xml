@@ -371,7 +371,7 @@
     <string name="meta_module_disabled">modul tidak ter-mount, karena metamodul dinonaktifkan</string>
     <string name="module_sort_star_first">Urutkan (Berbintang)</string>
     <string name="selinux_status_enforcing">Enforcing</string>
-    <string name="reboot_soft">Mulai ulang lunak</string>
+    <string name="reboot_soft">Mulai ulang cepat</string>
     <string name="network_retry">Coba lagi</string>
     <string name="please_check_network">Silakan periksa koneksi internet Anda dan coba lagi</string>
     <string name="temporary">Sementara</string>
@@ -567,7 +567,7 @@
     <string name="repo_add_repository">Tambah repositori</string>
     <string name="repo_configure">Pengaturan repositori</string>
     <string name="repo_api_type">Gaya API</string>
-    <string name="repo_api_kernel_su">API Modul KernelSU</string>
+    <string name="repo_api_kernel_su" translatable="false">KernelSU Modules API</string>
     <string name="repo_api_mmrl">API MMRL</string>
     <string name="repo_server_url">URL server</string>
     <string name="repo_sort">Urutkan</string>
@@ -805,4 +805,34 @@
     <string name="wear_bridge_permission_allowed">Diizinkan</string>
     <string name="wear_bridge_permission_not_allowed">Tidak diizinkan. Ketuk untuk membuka pengaturan.</string>
     <string name="wear_bridge_background_unassociated">Izinkan sistem untuk memulihkan penerima saat jam tangan Anda berada di sekitar.</string>
+    <string name="magica_name" translatable="false">Magica</string>
+    <string name="settings_adb_root" translatable="false">ADB Root</string>
+    <string name="profile" translatable="false">App Profile</string>
+    <string name="predictive_back_animation_miuix" translatable="false">Miuix</string>
+    <string name="susfs_kstat_field_ino" translatable="false">ino</string>
+    <string name="susfs_kstat_field_dev" translatable="false">dev</string>
+    <string name="susfs_kstat_field_nlink" translatable="false">nlink</string>
+    <string name="susfs_kstat_field_size" translatable="false">size</string>
+    <string name="susfs_kstat_field_atime" translatable="false">atime</string>
+    <string name="susfs_kstat_field_atime_nsec" translatable="false">atime_nsec</string>
+    <string name="susfs_kstat_field_mtime" translatable="false">mtime</string>
+    <string name="susfs_kstat_field_mtime_nsec" translatable="false">mtime_nsec</string>
+    <string name="susfs_kstat_field_ctime" translatable="false">ctime</string>
+    <string name="susfs_kstat_field_ctime_nsec" translatable="false">ctime_nsec</string>
+    <string name="susfs_kstat_field_blocks" translatable="false">blocks</string>
+    <string name="susfs_kstat_field_blksize" translatable="false">blksize</string>
+    <string name="project_url" translatable="false">https://github.com/Baka-SU/BakaSU</string>
+    <string name="app_version" translatable="false">%1$s (%2$d)</string>
+    <string name="palette_tonal_spot" translatable="false">Tonal Spot</string>
+    <string name="palette_neutral" translatable="false">Neutral</string>
+    <string name="palette_vibrant" translatable="false">Vibrant</string>
+    <string name="palette_expressive" translatable="false">Expressive</string>
+    <string name="palette_rainbow" translatable="false">Rainbow</string>
+    <string name="palette_fruit_salad" translatable="false">Fruit Salad</string>
+    <string name="palette_monochrome" translatable="false">Monochrome</string>
+    <string name="palette_fidelity" translatable="false">Fidelity</string>
+    <string name="palette_content" translatable="false">Content</string>
+    <string name="palette_cmf" translatable="false">CMF</string>
+    <string name="color_spec" translatable="false">Spec %1$s</string>
+    <string name="telegram_group_url" translatable="false">https://t.me/BakaSU_Grp</string>
 </resources>
