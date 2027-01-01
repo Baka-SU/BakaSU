@@ -344,13 +344,14 @@ class KsuCliRepository(context: Context) {
         onStdout: (String) -> Unit,
         onStderr: (String) -> Unit,
     ): Boolean {
-        val stdoutCallback: CallbackList<String?> = object : CallbackList<String?>() {
+        val direct = Executor { it.run() }
+        val stdoutCallback: CallbackList<String?> = object : CallbackList<String?>(direct, null) {
             override fun onAddElement(s: String?) {
                 onStdout(s ?: "")
             }
         }
 
-        val stderrCallback: CallbackList<String?> = object : CallbackList<String?>() {
+        val stderrCallback: CallbackList<String?> = object : CallbackList<String?>(direct, null) {
             override fun onAddElement(s: String?) {
                 onStderr(s ?: "")
             }
