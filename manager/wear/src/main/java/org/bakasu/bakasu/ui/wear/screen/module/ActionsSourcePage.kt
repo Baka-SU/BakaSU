@@ -5,6 +5,7 @@ import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.CloudSync
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.FolderZip
+import androidx.compose.material.icons.rounded.Key
 import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.runtime.Composable
@@ -17,6 +18,10 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.wear.compose.foundation.lazy.TransformingLazyColumnItemScope
+import androidx.wear.compose.material3.MaterialTheme
+import androidx.wear.compose.material3.Text
+import androidx.wear.compose.material3.lazy.TransformationSpec
 import org.bakasu.bakasu.R
 import org.bakasu.bakasu.domain.model.ActionsSourceMode
 import org.bakasu.bakasu.domain.model.actionsEvents
@@ -26,6 +31,7 @@ import org.bakasu.bakasu.ui.wear.Route
 import org.bakasu.bakasu.ui.wear.component.ActionButton
 import org.bakasu.bakasu.ui.wear.component.DescriptionText
 import org.bakasu.bakasu.ui.wear.component.ErrorDialog
+import org.bakasu.bakasu.ui.wear.component.InfoCard
 import org.bakasu.bakasu.ui.wear.component.ScreenList
 import org.bakasu.bakasu.ui.wear.component.SubNavigation
 import org.bakasu.bakasu.ui.wear.component.settings.ChoicePage
@@ -39,7 +45,7 @@ import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 
 @Composable
-fun ActionsSourcePage(moduleId: String, updateJson: String, onBack: () -> Unit, onSaved: () -> Unit) {
+fun ActionsSourcePage(moduleId: String, updateJson: String, onBack: () -> Unit, onLogin: () -> Unit, onSaved: () -> Unit) {
     val viewModel = koinViewModel<ActionsSourceViewModel>(parameters = { parametersOf(moduleId, updateJson) })
     val state by viewModel.state.collectAsStateWithLifecycle()
     val navigator = rememberNavigator(onExit = onBack, initialRoute = Route.ActionsSource(moduleId))
@@ -62,13 +68,13 @@ fun ActionsSourcePage(moduleId: String, updateJson: String, onBack: () -> Unit, 
 
             Route.ActionsEvents -> ActionsEventsPage(viewModel, navigator::back)
 
-            else -> ActionsSourceForm(viewModel, onBack, navigator::open)
+            else -> ActionsSourceForm(viewModel, onBack, onLogin, navigator::open)
         }
     }
 }
 
 @Composable
-private fun ActionsSourceForm(viewModel: ActionsSourceViewModel, onBack: () -> Unit, onOpen: (Route) -> Unit) {
+private fun ActionsSourceForm(viewModel: ActionsSourceViewModel, onBack: () -> Unit, onLogin: () -> Unit, onOpen: (Route) -> Unit) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val source = state.source
     ScreenList(
@@ -91,7 +97,15 @@ private fun ActionsSourceForm(viewModel: ActionsSourceViewModel, onBack: () -> U
         }
         if (source.mode != ActionsSourceMode.Actions.value) return@ScreenList
         item { DescriptionText(spec, stringResource(R.string.actions_trust)) }
-        item { DescriptionText(spec, stringResource(R.string.actions_token_hint)) }
+        item {
+            SettingsJumpPageWidget(
+                spec,
+                stringResource(R.string.actions_token_title),
+                onLogin,
+                icon = Icons.Rounded.Key,
+                description = stringResource(R.string.actions_token_optional),
+            )
+        }
         item {
             SettingsTextFieldWidget(
                 spec,
@@ -116,6 +130,7 @@ private fun ActionsSourceForm(viewModel: ActionsSourceViewModel, onBack: () -> U
                 }.ifBlank { null },
             )
         }
+        if (state.artifactMayChange) item { NameWarning(spec) }
         item {
             SettingsTextFieldWidget(
                 spec,
@@ -125,6 +140,7 @@ private fun ActionsSourceForm(viewModel: ActionsSourceViewModel, onBack: () -> U
                 icon = Icons.Rounded.FolderZip,
             )
         }
+        if (state.innerMayChange) item { NameWarning(spec) }
         item {
             SettingsJumpPageWidget(
                 spec,
@@ -142,6 +158,17 @@ private fun ActionsSourceForm(viewModel: ActionsSourceViewModel, onBack: () -> U
                 { viewModel.edit(source.copy(fallback = it)) },
             )
         }
+    }
+}
+
+@Composable
+private fun TransformingLazyColumnItemScope.NameWarning(spec: TransformationSpec) {
+    InfoCard(spec, containerColor = MaterialTheme.colorScheme.errorContainer) {
+        Text(
+            stringResource(R.string.actions_name_warning),
+            color = MaterialTheme.colorScheme.onErrorContainer,
+            style = MaterialTheme.typography.bodySmall,
+        )
     }
 }
 

@@ -872,9 +872,10 @@
     <string name="actions_save">Save</string>
     <string name="actions_workflow_short">workflow</string>
     <string name="actions_artifact_short">artifact</string>
-    <string name="actions_token_hint">Configure an optional GitHub token in Settings.</string>
-    <string name="actions_token_title">GitHub token</string>
-    <string name="actions_token_description">Optional read-only personal access token shared by all Actions module sources.</string>
+    <string name="actions_name_warning">This name contains a number that may change in later builds. If it does, updates will stop matching. Replace the changing part with *, for example Module-*-release.</string>
+    <string name="actions_token_title">GitHub login</string>
+    <string name="actions_token_optional">Optional</string>
+    <string name="actions_token_description">Optional. Sign in with GitHub or use a read-only personal access token. Shared by all Actions module sources.</string>
     <string name="actions_token_configured">Token configured</string>
     <string name="actions_token_absent">No token configured</string>
     <string name="actions_token_input">Read-only personal access token</string>

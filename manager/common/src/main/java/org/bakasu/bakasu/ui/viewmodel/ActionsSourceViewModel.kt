@@ -33,6 +33,9 @@ data class ActionsSourceUiState(
 
     val otherEvents = (source.events - actionsEvents - unsupportedActionsEvents).sorted().joinToString(", ")
 
+    val artifactMayChange = mayChange(source.artifact)
+    val innerMayChange = mayChange(source.inner)
+
     // Artifact names come from one run, so they only apply to the filters that found it.
     val artifacts = repositoryDiscovery?.takeIf {
         discoveredFor?.workflow == source.workflow && discoveredFor.ref == source.ref && discoveredFor.events == source.events
@@ -114,6 +117,9 @@ class ActionsSourceViewModel(
         }
     }
 }
+
+// Version and run numbers differ between builds, so an exact name containing one may only match a single build.
+private fun mayChange(name: String) = name.any { it.isDigit() } && name.none { it == '*' || it == '?' }
 
 private fun suggestedRepo(updateJson: String): String {
     val url = updateJson.toHttpUrlOrNull() ?: return ""

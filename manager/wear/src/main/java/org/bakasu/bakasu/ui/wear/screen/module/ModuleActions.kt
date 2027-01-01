@@ -318,7 +318,7 @@ internal fun EntryProviderScope<NavKey>.moduleEntries(
         val moduleViewModel = installedModulesViewModel()
         val modules by moduleViewModel.uiState.collectAsStateWithLifecycle()
         val module = modules.moduleList.firstOrNull { it.id == route.id }
-        ActionsSourcePage(route.id, module?.updateJson.orEmpty(), navigator::back) {
+        ActionsSourcePage(route.id, module?.updateJson.orEmpty(), navigator::back, onLogin = { navigator.open(Route.GitHubLogin) }) {
             moduleViewModel.dispatch(ModuleUiAction.Refresh(manual = true))
             navigator.back()
         }

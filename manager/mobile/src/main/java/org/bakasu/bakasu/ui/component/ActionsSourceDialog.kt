@@ -7,12 +7,18 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.twotone.Security
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
@@ -67,6 +73,9 @@ fun ActionsSourceDialog(moduleId: String, updateJson: String, onDismiss: () -> U
     val source = state.source
     val busy = state.busy
     val loaded = state.loaded
+    // Keyed apart from the Settings page's login, which would otherwise open a second dialog.
+    val login = koinViewModel<GitHubLoginViewModel>(key = "actions-source-login")
+    val loginState by login.state.collectAsStateWithLifecycle()
     LaunchedEffect(viewModel) { viewModel.load() }
     fun close() {
         viewModel.reset()
@@ -94,7 +103,13 @@ fun ActionsSourceDialog(moduleId: String, updateJson: String, onDismiss: () -> U
                 }
                 if (loaded && source.mode == "actions") {
                     Text(stringResource(R.string.actions_trust))
-                    Text(stringResource(R.string.actions_token_hint))
+                    FilledTonalButton(onClick = login::open) {
+                        Icon(Icons.TwoTone.Security, contentDescription = null, modifier = Modifier.padding(end = 12.dp))
+                        Column {
+                            Text(stringResource(R.string.actions_token_title))
+                            Text(stringResource(R.string.actions_token_optional), style = MaterialTheme.typography.bodySmall)
+                        }
+                    }
                     OutlinedTextField(source.repo, {
                         viewModel.edit(source.copy(repo = it.trim()))
                     }, label = { Text(stringResource(R.string.actions_repo)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
@@ -112,9 +127,9 @@ fun ActionsSourceDialog(moduleId: String, updateJson: String, onDismiss: () -> U
                         viewModel.edit(source.copy(ref = it))
                         if (source.workflow.isNotBlank()) viewModel.discover()
                     }
-                    OutlinedTextField(source.artifact, { viewModel.edit(source.copy(artifact = it)) }, label = { Text(stringResource(R.string.actions_artifact)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(source.artifact, { viewModel.edit(source.copy(artifact = it)) }, label = { Text(stringResource(R.string.actions_artifact)) }, supportingText = nameWarning(state.artifactMayChange), singleLine = true, modifier = Modifier.fillMaxWidth())
                     ActionsChoices(stringResource(R.string.actions_artifact_short), state.artifacts, enabled = !busy) { viewModel.edit(source.copy(artifact = it)) }
-                    OutlinedTextField(source.inner, { viewModel.edit(source.copy(inner = it)) }, label = { Text(stringResource(R.string.actions_inner)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(source.inner, { viewModel.edit(source.copy(inner = it)) }, label = { Text(stringResource(R.string.actions_inner)) }, supportingText = nameWarning(state.innerMayChange), singleLine = true, modifier = Modifier.fillMaxWidth())
                     TextButton(enabled = !busy, onClick = viewModel::discover) { Text(stringResource(if (busy) R.string.actions_working else R.string.actions_discover)) }
                     Text(stringResource(R.string.actions_events))
                     actionsEvents.forEach { event ->
@@ -141,11 +156,17 @@ fun ActionsSourceDialog(moduleId: String, updateJson: String, onDismiss: () -> U
         },
         dismissButton = { TextButton(enabled = !busy, onClick = ::close) { Text(stringResource(R.string.actions_cancel)) } },
     )
+    if (loginState.open) ActionsTokenDialog(login)
+}
+
+private fun nameWarning(visible: Boolean): (@Composable () -> Unit)? = if (!visible) {
+    null
+} else {
+    { Text(stringResource(R.string.actions_name_warning), color = MaterialTheme.colorScheme.error) }
 }
 
 @Composable
-fun ActionsTokenDialog() {
-    val viewModel = koinViewModel<GitHubLoginViewModel>()
+fun ActionsTokenDialog(viewModel: GitHubLoginViewModel) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val resources = LocalResources.current

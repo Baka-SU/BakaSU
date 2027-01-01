@@ -158,7 +158,7 @@ fun SettingsPage(bottomPadding: Dp) {
     }
     val actionsLogin = koinViewModel<GitHubLoginViewModel>()
     val actionsLoginState by actionsLogin.state.collectAsStateWithLifecycle()
-    if (actionsLoginState.open) ActionsTokenDialog()
+    if (actionsLoginState.open) ActionsTokenDialog(actionsLogin)
 
     LaunchedEffect(Unit) {
         settingsViewModel.dispatch(SettingsUiAction.LoadFeatureSettings)

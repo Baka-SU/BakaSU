@@ -835,9 +835,10 @@
     <string name="actions_save">保存</string>
     <string name="actions_workflow_short">工作流</string>
     <string name="actions_artifact_short">构建产物</string>
-    <string name="actions_token_hint">可在设置中配置 GitHub 令牌。</string>
-    <string name="actions_token_title">GitHub 令牌</string>
-    <string name="actions_token_description">可选的只读个人访问令牌，供所有 Actions 模块来源共用。</string>
+    <string name="actions_name_warning">此名称包含数字，后续构建中可能会改变。一旦改变，将无法再匹配到更新。请将会变化的部分替换为 *，例如 Module-*-release。</string>
+    <string name="actions_token_title">GitHub 登录</string>
+    <string name="actions_token_optional">可选</string>
+    <string name="actions_token_description">可选。通过 GitHub 登录或使用只读个人访问令牌，供所有 Actions 模块来源共用。</string>
     <string name="actions_token_configured">已配置令牌</string>
     <string name="actions_token_absent">未配置令牌</string>
     <string name="actions_token_input">只读个人访问令牌</string>
