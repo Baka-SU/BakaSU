@@ -320,5 +320,8 @@ void escape_to_root_for_adb_root(void)
         abort_creds(cred);
         return;
     }
-    commit_creds(cred);
+    if (ksu_commit_creds(cred)) {
+        pr_err("Failed to install adbd credentials!\n");
+        abort_creds(cred);
+    }
 }

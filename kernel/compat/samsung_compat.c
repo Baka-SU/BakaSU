@@ -1,0 +1,556 @@
+/* SPDX-License-Identifier: GPL-2.0-only */
+#include "ksu.h"
+
+#include <linux/completion.h>
+#include <linux/cred.h>
+#include <linux/jump_label.h>
+#include <linux/moduleloader.h>
+#include <linux/mutex.h>
+#include <linux/pid.h>
+#include <linux/rcupdate.h>
+#include <linux/sched.h>
+#include <linux/sched/task.h>
+#include <linux/sched/user.h>
+#include <linux/set_memory.h>
+#include <linux/user_namespace.h>
+#include <linux/version.h>
+#include <linux/vmalloc.h>
+#include <linux/workqueue.h>
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 10, 0)
+#include <linux/execmem.h>
+#endif
+
+#include "hook/patch_memory.h"
+#include "infra/symbol_resolver.h"
+#include "klog.h"
+
+#ifdef KSU_SAMSUNG_COMPAT
+
+DEFINE_STATIC_KEY_FALSE(ksu_rkp_key);
+
+#ifdef __aarch64__
+
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 10, 0)
+#define ksu_exec_alloc(sz) execmem_alloc(EXECMEM_MODULE_TEXT, (sz))
+#define ksu_exec_free(p) execmem_free(p)
+#else
+#define ksu_exec_alloc(sz) module_alloc(sz)
+#define ksu_exec_free(p) vfree(p)
+#endif
+
+#ifdef CONFIG_ARM64_BTI_KERNEL
+#define KSU_LANDING_PAD_INSN 0xD503245Fu
+#else
+#define KSU_LANDING_PAD_INSN 0xD503201Fu
+#endif
+
+struct ksu_branch_site {
+    void *fn_addr;
+    u32 insn_at_patch; /* insn at fn+preamble_skip*4, overwritten with B new_fn */
+    u32 insn_at_fn0; /* insn at fn+0 when replaced with a landing pad; 0 if not replaced */
+    int stub_idx;
+    int preamble_skip;
+};
+
+#define KSU_MAX_BRANCH_SITES 16
+#define KSU_STUB_SIZE 16
+
+static struct ksu_branch_site ksu_sites[KSU_MAX_BRANCH_SITES];
+static int ksu_site_count;
+static DEFINE_MUTEX(ksu_site_lock);
+static void *ksu_stub_page;
+static int ksu_stub_next;
+
+static u32 ksu_encode_b(void *from, void *to)
+{
+    s64 imm26 = ((s64)(unsigned long)to - (s64)(unsigned long)from) >> 2;
+
+    if (imm26 < -(1 << 25) || imm26 > (1 << 25) - 1)
+        return 0;
+    return 0x14000000u | (u32)(imm26 & 0x3FFFFFFu);
+}
+
+static bool ksu_insn_is_pac_signing(u32 insn)
+{
+    return insn == 0xD503233F || insn == 0xD503237F;
+}
+
+static bool ksu_insn_is_bti_landing_pad(u32 insn)
+{
+    /* BTI variants: bits[31:8]=0xD50324, bit5=0 (op2 even), bits[4:0]=0x1F */
+#ifdef CONFIG_ARM64_BTI_KERNEL
+    if ((insn & 0xFFFFFF3F) == 0xD503241F)
+        return true;
+#endif
+    return ksu_insn_is_pac_signing(insn);
+}
+
+static bool ksu_insn_is_pc_relative(u32 insn)
+{
+    return ((insn & 0x1F000000u) == 0x10000000u) || /* ADR/ADRP */
+           ((insn & 0x3B000000u) == 0x18000000u) || /* LDR literal */
+           ((insn & 0x7C000000u) == 0x14000000u) || /* B / BL */
+           ((insn & 0xFE000000u) == 0x54000000u) || /* B.cond / BC.cond */
+           ((insn & 0x7E000000u) == 0x34000000u) || /* CBZ / CBNZ */
+           ((insn & 0x7E000000u) == 0x36000000u); /* TBZ / TBNZ */
+}
+
+static struct ksu_branch_site *ksu_find_site(void *fn)
+{
+    int i;
+
+    for (i = 0; i < ksu_site_count; i++)
+        if (ksu_sites[i].fn_addr == fn)
+            return &ksu_sites[i];
+    return NULL;
+}
+
+int ksu_rkp_branch_patch_with_callthrough(void *dst, void *src, void **callthrough)
+{
+    void *current_fn, *new_fn;
+    struct ksu_branch_site *site;
+    u32 insn_at_patch, branch_b;
+    int ret, stub_idx;
+    void *stub;
+
+    current_fn = *(void **)dst;
+    new_fn = *(void **)src;
+
+    mutex_lock(&ksu_site_lock);
+
+    site = ksu_find_site(current_fn);
+    if (site) {
+        if (callthrough) {
+            mutex_unlock(&ksu_site_lock);
+            return -EBUSY;
+        }
+        /* Restore the preamble and displaced instruction together. */
+        void *restore_addr = (u8 *)current_fn + site->preamble_skip * 4;
+        insn_at_patch = site->insn_at_patch;
+        if (site->insn_at_fn0) {
+            void *addrs[2] = { current_fn, restore_addr };
+            u32 insns[2] = { site->insn_at_fn0, insn_at_patch };
+            ret = aarch64_insn_patch_text(addrs, insns, 2);
+        } else {
+            ret = aarch64_insn_patch_text(&restore_addr, &insn_at_patch, 1);
+        }
+        if (ret) {
+            mutex_unlock(&ksu_site_lock);
+            pr_err("ksu: branch site restore failed at %pS: %d\n", current_fn, ret);
+            return ret;
+        }
+        *site = ksu_sites[--ksu_site_count];
+        pr_info("ksu: branch site removed at %pS\n", current_fn);
+        if (new_fn == current_fn) {
+            mutex_unlock(&ksu_site_lock);
+            return 0;
+        }
+    }
+
+    if (current_fn == new_fn) {
+        mutex_unlock(&ksu_site_lock);
+        return callthrough ? -EALREADY : 0;
+    }
+
+    if (ksu_site_count >= KSU_MAX_BRANCH_SITES) {
+        mutex_unlock(&ksu_site_lock);
+        pr_err("ksu: branch site table full\n");
+        return -ENOMEM;
+    }
+
+    if (!ksu_stub_page) {
+        ksu_stub_page = ksu_exec_alloc(PAGE_SIZE);
+        if (!ksu_stub_page) {
+            mutex_unlock(&ksu_site_lock);
+            return -ENOMEM;
+        }
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 3, 0)
+        ret = set_memory_rox((unsigned long)ksu_stub_page, 1);
+#else
+        ret = set_memory_ro((unsigned long)ksu_stub_page, 1);
+        if (!ret)
+            ret = set_memory_x((unsigned long)ksu_stub_page, 1);
+#endif
+        if (ret) {
+            ksu_exec_free(ksu_stub_page);
+            ksu_stub_page = NULL;
+            mutex_unlock(&ksu_site_lock);
+            return ret;
+        }
+    }
+
+    if (ksu_stub_next >= (int)(PAGE_SIZE / KSU_STUB_SIZE)) {
+        mutex_unlock(&ksu_site_lock);
+        pr_err("ksu: stub page full\n");
+        return -ENOMEM;
+    }
+
+    u32 fn0_insn = *(u32 *)current_fn;
+    insn_at_patch = fn0_insn;
+    int preamble_skip = 0;
+    while (preamble_skip < 2 && ksu_insn_is_bti_landing_pad(insn_at_patch)) {
+        preamble_skip++;
+        insn_at_patch = *(u32 *)((u8 *)current_fn + preamble_skip * 4);
+    }
+    void *patch_addr = (u8 *)current_fn + preamble_skip * 4;
+    void *stub_resume = (u8 *)current_fn + (preamble_skip + 1) * 4;
+
+    if (ksu_insn_is_pc_relative(insn_at_patch)) {
+        mutex_unlock(&ksu_site_lock);
+        pr_err("ksu: %pS: insn at +%d is PC-relative, cannot install\n", current_fn, preamble_skip * 4);
+        return -EINVAL;
+    }
+
+    u32 insn_at_fn0 = 0;
+    if (preamble_skip > 0 && ksu_insn_is_pac_signing(fn0_insn))
+        insn_at_fn0 = fn0_insn;
+
+    branch_b = ksu_encode_b(patch_addr, new_fn);
+    if (!branch_b) {
+        mutex_unlock(&ksu_site_lock);
+        pr_err("ksu: %pS: branch to %pS out of ±128MB range\n", patch_addr, new_fn);
+        return -ERANGE;
+    }
+
+    stub_idx = ksu_stub_next++;
+    stub = ksu_stub_page + stub_idx * KSU_STUB_SIZE;
+
+    u32 stub_landing_pad = insn_at_fn0 ? insn_at_fn0 : KSU_LANDING_PAD_INSN;
+    u32 b_resume = ksu_encode_b(stub + 12, stub_resume);
+    if (!b_resume) {
+        ksu_stub_next--;
+        mutex_unlock(&ksu_site_lock);
+        pr_err("ksu: stub → %pS resume branch out of range\n", current_fn);
+        return -ERANGE;
+    }
+
+    ret = aarch64_insn_write((u8 *)stub + 0, *(u32 *)((u8 *)current_fn - 4));
+    if (!ret)
+        ret = aarch64_insn_write((u8 *)stub + 4, stub_landing_pad);
+    if (!ret)
+        ret = aarch64_insn_write((u8 *)stub + 8, insn_at_patch);
+    if (!ret)
+        ret = aarch64_insn_write((u8 *)stub + 12, b_resume);
+    if (ret) {
+        ksu_stub_next--;
+        mutex_unlock(&ksu_site_lock);
+        return ret;
+    }
+
+    /* Publish the callthrough before the replacement can execute on another CPU. */
+    if (callthrough) {
+        WRITE_ONCE(*callthrough, (u8 *)stub + 4);
+        smp_wmb();
+    }
+
+    if (insn_at_fn0) {
+        u32 landing_pad = KSU_LANDING_PAD_INSN;
+        void *addrs[2] = { current_fn, patch_addr };
+        u32 insns[2] = { landing_pad, branch_b };
+        ret = aarch64_insn_patch_text(addrs, insns, 2);
+    } else {
+        ret = aarch64_insn_patch_text(&patch_addr, &branch_b, 1);
+    }
+    if (ret) {
+        if (callthrough)
+            WRITE_ONCE(*callthrough, NULL);
+        ksu_stub_next--;
+        mutex_unlock(&ksu_site_lock);
+        return ret;
+    }
+
+    ksu_sites[ksu_site_count++] = (struct ksu_branch_site){
+        .fn_addr = current_fn,
+        .insn_at_patch = insn_at_patch,
+        .insn_at_fn0 = insn_at_fn0,
+        .stub_idx = stub_idx,
+        .preamble_skip = preamble_skip,
+    };
+    pr_info("ksu: branch site installed: %pS → %pS (stub[%d])\n", current_fn, new_fn, stub_idx);
+
+    mutex_unlock(&ksu_site_lock);
+    return 0;
+}
+
+int ksu_rkp_branch_patch(void *dst, void *src)
+{
+    return ksu_rkp_branch_patch_with_callthrough(dst, src, NULL);
+}
+
+void ksu_rkp_branch_exit(void)
+{
+    if (ksu_stub_page) {
+        set_memory_nx((unsigned long)ksu_stub_page, 1);
+        ksu_exec_free(ksu_stub_page);
+        ksu_stub_page = NULL;
+        ksu_stub_next = 0;
+    }
+}
+
+void *ksu_rkp_get_stub(void *fn)
+{
+    struct ksu_branch_site *site;
+    void *result = NULL;
+
+    mutex_lock(&ksu_site_lock);
+    site = ksu_find_site(fn);
+    if (site && ksu_stub_page)
+        result = ksu_stub_page + site->stub_idx * KSU_STUB_SIZE + 4;
+    mutex_unlock(&ksu_site_lock);
+    return result;
+}
+
+void rkp_jb_exit(void)
+{
+    ksu_rkp_branch_exit();
+    static_branch_disable(&ksu_rkp_key);
+}
+
+#else /* !__aarch64__ */
+
+void rkp_jb_exit(void)
+{
+    static_branch_disable(&ksu_rkp_key);
+}
+
+int ksu_rkp_branch_patch(void *dst, void *src)
+{
+    return -ENOSYS;
+}
+int ksu_rkp_branch_patch_with_callthrough(void *dst, void *src, void **callthrough)
+{
+    return -ENOSYS;
+}
+void *ksu_rkp_get_stub(void *fn)
+{
+    return NULL;
+}
+
+#endif /* __aarch64__ */
+
+#ifndef __nocfi
+#define __nocfi
+#endif
+
+DEFINE_STATIC_KEY_FALSE(ksu_kdp_key);
+
+typedef struct cred *(*prepare_ro_creds_t)(struct cred *, int, u64);
+typedef void (*kdp_assign_pgd_t)(struct task_struct *);
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 12, 0)
+typedef unsigned int (*kdp_usecount_sub_and_test_t)(int nr, struct cred *);
+#else
+typedef unsigned int (*kdp_usecount_dec_and_test_t)(struct cred *);
+#endif
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(5, 14, 0)
+typedef long (*inc_rlimit_ucounts_t)(struct ucounts *ucounts, unsigned int type, long value);
+typedef bool (*dec_rlimit_ucounts_t)(struct ucounts *ucounts, unsigned int type, long value);
+#endif
+
+static prepare_ro_creds_t prepare_ro_creds_fn;
+static kdp_assign_pgd_t kdp_assign_pgd_fn;
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 12, 0)
+static kdp_usecount_sub_and_test_t kdp_usecount_sub_and_test_fn;
+#else
+static kdp_usecount_dec_and_test_t kdp_usecount_dec_and_test_fn;
+#endif
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(5, 14, 0)
+static inc_rlimit_ucounts_t inc_rlimit_ucounts_fn;
+static dec_rlimit_ucounts_t dec_rlimit_ucounts_fn;
+#endif
+
+enum kdp_cred_cmd {
+    KDP_COPY_CREDS = 0,
+};
+
+struct kdp_commit_work {
+    struct work_struct work;
+    struct completion completion;
+    struct task_struct *target;
+    const struct cred *old_cred;
+    struct cred *rw_cred;
+    int result;
+};
+
+static void __nocfi kdp_commit_worker(struct work_struct *work)
+{
+    struct kdp_commit_work *cw = container_of(work, struct kdp_commit_work, work);
+    const struct cred *old_cred = cw->old_cred;
+    const struct cred *target_cred;
+    const struct cred *target_real_cred;
+    struct cred *ro_cred;
+    bool user_changed;
+
+    target_cred = rcu_access_pointer(cw->target->cred);
+    target_real_cred = rcu_access_pointer(cw->target->real_cred);
+    if (target_cred != old_cred || target_real_cred != old_cred) {
+        cw->result = -EBUSY;
+        goto out;
+    }
+
+    ro_cred = prepare_ro_creds_fn(cw->rw_cred, KDP_COPY_CREDS, (u64)cw->target);
+    if (!ro_cred) {
+        cw->result = -EIO;
+        goto out;
+    }
+
+    user_changed = ro_cred->user != old_cred->user;
+    if (user_changed) {
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(5, 14, 0)
+        inc_rlimit_ucounts_fn(ro_cred->ucounts, UCOUNT_RLIMIT_NPROC, 1);
+#else
+        atomic_inc(&ro_cred->user->processes);
+#endif
+    }
+
+    rcu_assign_pointer(cw->target->real_cred, ro_cred);
+    rcu_assign_pointer(cw->target->cred, ro_cred);
+    kdp_assign_pgd_fn(cw->target);
+
+    if (user_changed) {
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(5, 14, 0)
+        dec_rlimit_ucounts_fn(old_cred->ucounts, UCOUNT_RLIMIT_NPROC, 1);
+#else
+        atomic_dec(&old_cred->user->processes);
+#endif
+    }
+
+    abort_creds(cw->rw_cred);
+    cw->rw_cred = NULL;
+    ksu_put_cred(old_cred);
+    ksu_put_cred(old_cred);
+    cw->result = 0;
+
+    pr_info("KSU: KDP cred install pid=%d uid=%u euid=%u\n", task_pid_nr(cw->target), __kuid_val(ro_cred->uid),
+            __kuid_val(ro_cred->euid));
+out:
+    complete(&cw->completion);
+}
+
+void __nocfi ksu_put_cred(const struct cred *cred)
+{
+    if (static_branch_unlikely(&ksu_kdp_key)) {
+        struct cred *m = (struct cred *)cred;
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 12, 0)
+        if (m && kdp_usecount_sub_and_test_fn(1, m))
+#else
+        if (m && kdp_usecount_dec_and_test_fn(m))
+#endif
+            __put_cred(m);
+    } else {
+        put_cred(cred);
+    }
+}
+
+int ksu_commit_creds(struct cred *cred)
+{
+    struct kdp_commit_work cw;
+    bool queued;
+
+    if (!cred)
+        return -EINVAL;
+
+    if (!static_branch_unlikely(&ksu_kdp_key))
+        return commit_creds(cred);
+
+    INIT_WORK(&cw.work, kdp_commit_worker);
+    init_completion(&cw.completion);
+    cw.target = current;
+    cw.old_cred = current_real_cred();
+    cw.rw_cred = cred;
+    cw.result = -EIO;
+
+    get_task_struct(cw.target);
+    queued = schedule_work(&cw.work);
+    if (!queued) {
+        put_task_struct(cw.target);
+        return -EBUSY;
+    }
+
+    wait_for_completion(&cw.completion);
+    put_task_struct(cw.target);
+    return cw.result;
+}
+
+void kdp_jb_init(void)
+{
+    prepare_ro_creds_fn = (prepare_ro_creds_t)ksu_resolve_symbol_for_functable_hook("prepare_ro_creds");
+    kdp_assign_pgd_fn = (kdp_assign_pgd_t)ksu_resolve_symbol_for_functable_hook("kdp_assign_pgd");
+    if (!prepare_ro_creds_fn || !kdp_assign_pgd_fn)
+        return;
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 12, 0)
+    kdp_usecount_sub_and_test_fn =
+        (kdp_usecount_sub_and_test_t)ksu_resolve_symbol_for_functable_hook("kdp_usecount_sub_and_test");
+    if (!kdp_usecount_sub_and_test_fn)
+        return;
+#else
+    kdp_usecount_dec_and_test_fn =
+        (kdp_usecount_dec_and_test_t)ksu_resolve_symbol_for_functable_hook("kdp_usecount_dec_and_test");
+    if (!kdp_usecount_dec_and_test_fn)
+        return;
+#endif
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(5, 14, 0)
+    inc_rlimit_ucounts_fn = (inc_rlimit_ucounts_t)ksu_resolve_symbol_for_functable_hook("inc_rlimit_ucounts");
+    dec_rlimit_ucounts_fn = (dec_rlimit_ucounts_t)ksu_resolve_symbol_for_functable_hook("dec_rlimit_ucounts");
+    if (!inc_rlimit_ucounts_fn || !dec_rlimit_ucounts_fn)
+        return;
+#endif
+    static_branch_enable(&ksu_kdp_key);
+    pr_info("KSU: Samsung KDP detected\n");
+}
+
+void kdp_jb_exit(void)
+{
+    static_branch_disable(&ksu_kdp_key);
+}
+
+static void *defex_enforce_fn;
+static bool defex_patched;
+static int defex_allow(void)
+{
+    return 0;
+}
+
+void defex_jb_init(void)
+{
+    void *new_fn = defex_allow;
+
+    defex_enforce_fn = (void *)ksu_resolve_symbol_for_functable_hook("task_defex_enforce");
+    if (!defex_enforce_fn)
+        return;
+
+    if (ksu_rkp_branch_patch(&defex_enforce_fn, &new_fn)) {
+        pr_warn("KSU: DEFEX patch failed\n");
+        return;
+    }
+    defex_patched = true;
+    pr_info("KSU: Samsung DEFEX detected\n");
+}
+
+void defex_jb_exit(void)
+{
+    if (defex_patched) {
+        if (ksu_rkp_branch_patch(&defex_enforce_fn, &defex_enforce_fn))
+            pr_err("KSU: DEFEX restore failed\n");
+        else
+            defex_patched = false;
+    }
+}
+
+int ksu_init_samsung_compat(void)
+{
+    kdp_jb_init();
+    if (find_kernel_symbol_exact("rkp_started")) {
+        static_branch_enable(&ksu_rkp_key);
+        pr_info("Samsung RKP detected\n");
+    }
+    defex_jb_init();
+    return 0;
+}
+
+void ksu_exit_samsung_compat(void)
+{
+    defex_jb_exit();
+    kdp_jb_exit();
+    rkp_jb_exit();
+}
+#endif /* KSU_SAMSUNG_COMPAT */
