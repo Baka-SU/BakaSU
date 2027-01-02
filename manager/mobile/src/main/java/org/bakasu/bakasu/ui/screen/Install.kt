@@ -376,7 +376,7 @@ private fun LKMInstallPage(
     }
 
     val onClickNext = {
-        if (lkmSelection == LkmSelection.KmiNone) {
+        if (lkmInstallMethod is InstallMethod.SelectFile && lkmSelection == LkmSelection.KmiNone) {
             selectKmiDialog.show()
         } else {
             onLkmInstall()
