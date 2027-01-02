@@ -192,7 +192,6 @@ fun InstallScreen(
                             isGKI = environment.isGki,
                             rootAvailable = environment.rootAvailable,
                             isAbDevice = environment.isAbDevice,
-                            currentKmi = environment.currentKmi,
                             supportedKmis = environment.supportedKmis,
                             activeSlotSuffix = environment.activeSlotSuffix,
                             inactiveSlotSuffix = environment.inactiveSlotSuffix,
@@ -227,7 +226,6 @@ private fun LKMInstallPage(
     isGKI: Boolean,
     rootAvailable: Boolean,
     isAbDevice: Boolean,
-    currentKmi: String,
     supportedKmis: List<String>,
     activeSlotSuffix: String,
     inactiveSlotSuffix: String,
@@ -378,7 +376,7 @@ private fun LKMInstallPage(
     }
 
     val onClickNext = {
-        if (isGKI && lkmSelection == LkmSelection.KmiNone && currentKmi.isBlank()) {
+        if (lkmSelection == LkmSelection.KmiNone) {
             selectKmiDialog.show()
         } else {
             onLkmInstall()

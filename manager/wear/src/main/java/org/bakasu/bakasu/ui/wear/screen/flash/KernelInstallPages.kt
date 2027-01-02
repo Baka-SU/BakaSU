@@ -229,7 +229,7 @@ fun LkmInstallPage(onBack: () -> Unit, onOpen: (Route) -> Unit) {
                 isLoading = installState.loading,
                 onBack = onBack,
                 onConfirm = {
-                    if (environment.isGki && lkmUri == null && environment.currentKmi.isBlank()) navigator.open(Route.LkmKmi) else flash(null)
+                    if (lkmUri == null) navigator.open(Route.LkmKmi) else flash(null)
                 },
                 confirmEnabled = ready,
                 confirmLabel = stringResource(R.string.install_next),
