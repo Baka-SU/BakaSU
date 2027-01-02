@@ -1,6 +1,5 @@
 package org.bakasu.bakasu.data.logging
 
-import android.os.SystemClock
 import com.topjohnwu.superuser.io.SuFile
 import com.topjohnwu.superuser.io.SuFileInputStream
 import java.io.InputStreamReader
@@ -59,11 +58,7 @@ class SulogRepository(
                     enabled = enabled,
                     files = files,
                     selectedFilePath = selectedFile?.path,
-                    entries = parseSulogLines(
-                        lines = lines,
-                        currentTimeMillis = System.currentTimeMillis(),
-                        uptimeMillis = SystemClock.uptimeMillis(),
-                    ),
+                    entries = parseSulogLines(lines = lines),
                     isLoading = false,
                 )
             }.onFailure { error ->

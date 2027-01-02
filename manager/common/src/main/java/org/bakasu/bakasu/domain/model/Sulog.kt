@@ -93,19 +93,15 @@ fun filterSulogEntries(
 
 fun parseSulogLines(
     lines: List<String>,
-    currentTimeMillis: Long,
-    uptimeMillis: Long,
     zoneId: ZoneId = ZoneId.systemDefault(),
 ): List<SulogEntry> = lines.mapNotNull { line ->
     line.takeIf { it.isNotBlank() }?.let {
-        parseSulogLine(it, currentTimeMillis, uptimeMillis, zoneId)
+        parseSulogLine(it, zoneId)
     }
 }
 
 fun parseSulogLine(
     line: String,
-    currentTimeMillis: Long,
-    uptimeMillis: Long,
     zoneId: ZoneId = ZoneId.systemDefault(),
 ): SulogEntry {
     val fields = parseKeyValueLine(line)
@@ -125,12 +121,7 @@ fun parseSulogLine(
         key = key,
         eventType = eventType,
         rawLine = line,
-        timestampText = parseSulogTimestampText(
-            timestampNs = fields["ts_ns"],
-            currentTimeMillis = currentTimeMillis,
-            uptimeMillis = uptimeMillis,
-            zoneId = zoneId,
-        ),
+        timestampText = parseSulogTimestampText(fields["ts_ns"], zoneId),
         fields = fields,
     )
 }
@@ -195,15 +186,11 @@ private fun parseUnquotedValue(line: String, startIndex: Int): Pair<String, Int>
 
 private fun parseSulogTimestampText(
     timestampNs: String?,
-    currentTimeMillis: Long,
-    uptimeMillis: Long,
     zoneId: ZoneId,
 ): String? {
     val timestampNanos = timestampNs?.toLongOrNull() ?: return null
-    if (timestampNanos < 0 || uptimeMillis < 0) return null
-    val eventTimeMillis = currentTimeMillis - uptimeMillis + timestampNanos / 1_000_000L
-    if (eventTimeMillis < 0) return null
-    return Instant.ofEpochMilli(eventTimeMillis)
+    if (timestampNanos < 0) return null
+    return Instant.ofEpochMilli(timestampNanos / 1_000_000L)
         .atZone(zoneId)
         .format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss", Locale.US))
 }

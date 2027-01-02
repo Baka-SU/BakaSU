@@ -374,6 +374,15 @@ static inline u64 ksu_ktime_get_ns(void)
 #define ktime_get_ns ksu_ktime_get_ns
 #endif
 
+/* ktime_get_real_ns() arrived together with ktime_get_ns() in 3.17. */
+#if LINUX_VERSION_CODE < KERNEL_VERSION(3, 17, 0)
+static inline u64 ksu_ktime_get_real_ns(void)
+{
+    return ktime_to_ns(ktime_get_real());
+}
+#define ktime_get_real_ns ksu_ktime_get_real_ns
+#endif
+
 // WARNING: no overflow safety!
 #ifndef struct_size
 #define struct_size(p, member, n) (sizeof(*(p)) + (n) * sizeof(*(p)->member))
