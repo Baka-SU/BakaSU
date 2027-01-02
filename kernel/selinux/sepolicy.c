@@ -2,6 +2,7 @@
 #include <linux/printk.h>
 #include <linux/slab.h>
 #include <linux/version.h>
+#include <linux/err.h>
 #include <linux/vmalloc.h>
 #include <linux/mutex.h>
 #include <linux/rcupdate.h>
@@ -133,17 +134,6 @@ static struct avtab_node *get_avtab_node(struct policydb *db, struct avtab_key *
         }
         /* this is used to get the node - insertion is actually unique */
         node = avtab_insert_nonunique(&db->te_avtab, key, &avdatum);
-        if (!node)
-            return NULL;
-
-        // extra size: add_type() can grow policy without updating db->len
-        int grow_size = sizeof(struct avtab_key);
-        grow_size += sizeof(struct avtab_datum);
-        if (key->specified & AVTAB_XPERMS) {
-            grow_size += sizeof(avdatum.u.xperms->specified) + sizeof(avdatum.u.xperms->driver) +
-                         sizeof(avdatum.u.xperms->perms.p);
-        }
-        db->len += grow_size;
     }
 
     return node;
@@ -164,9 +154,6 @@ static bool remove_avtab_node(struct policydb *db, struct avtab_node *node)
 {
     int i;
     int ret;
-    // https://github.com/torvalds/linux/blob/v6.1/security/selinux/ss/avtab.c#L619
-    int shrink_size = sizeof(node->key.source_type) + sizeof(node->key.target_type) + sizeof(node->key.target_class) +
-                      sizeof(node->key.specified);
     struct avtab removed = {};
     struct avtab_node *n;
     struct avtab_node *prev;
@@ -193,19 +180,10 @@ static bool remove_avtab_node(struct policydb *db, struct avtab_node *node)
             if (db->te_avtab.nel > 0)
                 db->te_avtab.nel--;
 
-            if (n->key.specified & AVTAB_XPERMS)
-                // specified and driver are u8, perms.p holds 8 u32s
-                shrink_size += sizeof(n->datum.u.xperms->specified) + sizeof(n->datum.u.xperms->driver) +
-                               sizeof(n->datum.u.xperms->perms.p);
-            else
-                // data is u32
-                shrink_size += sizeof(n->datum.u.data);
             n->next = NULL;
             removed.htable[0] = n;
             removed.nel = 1;
             avtab_destroy(&removed);
-            if (db->len >= shrink_size)
-                db->len -= shrink_size;
             return true;
         }
 #else
@@ -222,17 +200,12 @@ static bool remove_avtab_node(struct policydb *db, struct avtab_node *node)
             if (db->te_avtab.nel > 0)
                 db->te_avtab.nel--;
 
-            if ((n->key.specified & AVTAB_XPERMS) && n->datum.u.xperms) {
-                shrink_size += sizeof(u8) + sizeof(u8) + sizeof(u32) * ARRAY_SIZE(n->datum.u.xperms->perms.p);
-            }
             n->next = NULL;
 
             flex_array_put_ptr(removed.htable, 0, n, GFP_KERNEL | __GFP_ZERO);
 
             removed.nel = 1;
             avtab_destroy(&removed);
-            if (db->len >= shrink_size)
-                db->len -= shrink_size;
             return true;
         }
 #endif
@@ -1288,42 +1261,80 @@ static inline void ksu_unlock_sepolicy_legacy(void)
 #endif
 }
 
+static void *serialize_policydb(struct policydb *db, size_t *len)
+{
+    size_t capacity, prev_len = 0;
+
+    // Some device policy db seems not marking type itself in type_attr_map_array
+    // policydb_read() adds each type to its own attribute map, so db->len may be smaller
+    // preserve one ebitmap entry for this condition to avoid trigger -EINVAL
+    capacity = *len + (size_t)db->p_types.nprim * (sizeof(u32) + sizeof(u64));
+
+    for (;;) {
+        void *data = vmalloc(capacity);
+        struct policy_file fp = { .data = data, .len = capacity };
+        size_t written;
+        int ret;
+
+        if (!data) {
+            pr_err("alloc policy buffer len %zu\n", capacity);
+            return ERR_PTR(-ENOMEM);
+        }
+
+#if LINUX_VERSION_CODE < KERNEL_VERSION(5, 10, 0) && !defined(KSU_COMPAT_HAS_POLICY_MUTEX)
+        ksu_lock_sepolicy_legacy();
+        ret = policydb_write(db, &fp);
+        ksu_unlock_sepolicy_legacy();
+#else
+        ret = policydb_write(db, &fp);
+#endif
+        written = capacity - fp.len;
+        if (!ret) {
+            *len = written;
+            return data;
+        }
+        vfree(data);
+
+        // put_entry() returns -EINVAL on a short buffer. Stop if a larger buffer made no progress
+        if (ret != -EINVAL || written <= prev_len || capacity > ((size_t)-1) / 2) {
+            pr_err("sepolicy: policydb_write: %d\n", ret);
+            return ERR_PTR(ret);
+        }
+        prev_len = written;
+        capacity *= 2;
+    }
+}
+
+int ksu_update_sepolicy_len(struct policydb *db, const struct policydb *old_db)
+{
+    size_t len = db->len;
+    void *data;
+
+    // Estimate space for new rules so large batches usually fit on the first write
+    if (db->te_avtab.nel > old_db->te_avtab.nel)
+        len += (db->te_avtab.nel - old_db->te_avtab.nel) * (sizeof(struct avtab_key) + sizeof(struct avtab_datum));
+
+    data = serialize_policydb(db, &len);
+    if (IS_ERR(data))
+        return PTR_ERR(data);
+    db->len = len;
+    vfree(data);
+    return 0;
+}
+
 // result is len or errno
 int ksu_dup_policydb(struct policydb *old_db, struct policydb *new_db)
 {
     struct policy_file fp = { 0 };
     void *data;
     int ret = 0;
-    int len = 0;
+    size_t len = old_db->len;
 
-    ksu_lock_sepolicy_legacy();
-
-    // Some device policy db seems not marking type itself in type_attr_map_array
-    // policydb_read() adds each type to its own attribute map, so old_db->policydb.len may be smaller
-    // preserve one ebitmap entry for this condition to avoid trigger -EINVAL
-    len = old_db->len + (size_t)old_db->p_types.nprim * (sizeof(u32) + sizeof(u64));
-
-    ksu_unlock_sepolicy_legacy();
-
-    data = vmalloc(len);
-    if (!data) {
-        pr_err("alloc policy buffer len %d\n", len);
-        ret = -ENOMEM;
+    data = serialize_policydb(old_db, &len);
+    if (IS_ERR(data)) {
+        ret = PTR_ERR(data);
         goto out_free_data;
     }
-
-    fp.data = data;
-    fp.len = len;
-
-    ksu_lock_sepolicy_legacy();
-    ret = policydb_write(old_db, &fp);
-    if (ret) {
-        pr_err("sepolicy: policydb_write: %d\n", ret);
-        ksu_unlock_sepolicy_legacy();
-        goto out_free_data;
-    }
-    len -= fp.len;
-    ksu_unlock_sepolicy_legacy();
 
     // https://android-review.googlesource.com/c/kernel/common/+/3009995
     // Android won't add these flags to policydb_write....
@@ -1359,12 +1370,13 @@ int ksu_dup_policydb(struct policydb *old_db, struct policydb *new_db)
     new_db->len = len;
 
     vfree(data);
-    ret = len;
+    ret = (int)len;
 
     return ret;
 
 out_free_data:
-    vfree(data);
+    if (!IS_ERR_OR_NULL(data))
+        vfree(data);
     return ret;
 }
 

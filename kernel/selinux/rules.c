@@ -248,16 +248,11 @@ retry:
 #endif
 
 #if LINUX_VERSION_CODE >= KERNEL_VERSION(5, 10, 0) || defined(KSU_COMPAT_HAS_POLICY_MUTEX)
-    u32 seqno = pol->latest_granting = old_pol->latest_granting + 1;
+    u32 seqno;
 #elif defined(KSU_COMPAT_USE_SELINUX_STATE) && !defined(SELINUX_POLICY_INSTEAD_SELINUX_SS)
     u32 seqno = selinux_state.ss->latest_granting + 1;
 #else
     u32 seqno = (*latest_granting_ptr) + 1;
-#endif
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(5, 10, 0) || defined(KSU_COMPAT_HAS_POLICY_MUTEX)
-    symbols = ksu_prepare_original_symbols(db, backup_sepolicy ? &backup_sepolicy->policydb : NULL, seqno);
-    if (!symbols)
-        pr_warn("failed to initialize original symbol metadata, use backup lookups\n");
 #endif
 
     ksu_type(db, KERNEL_SU_DOMAIN, "domain");
@@ -340,6 +335,16 @@ retry:
     ksu_allow(db, "system_server", KERNEL_SU_DOMAIN, "process", "sigkill");
 
 #if LINUX_VERSION_CODE >= KERNEL_VERSION(5, 10, 0) || defined(KSU_COMPAT_HAS_POLICY_MUTEX)
+    if (ksu_update_sepolicy_len(db, &old_pol->policydb)) {
+        ksu_destroy_sepolicy(pol);
+        goto out_unlock;
+    }
+
+    seqno = pol->latest_granting = old_pol->latest_granting + 1;
+    symbols = ksu_prepare_original_symbols(db, backup_sepolicy ? &backup_sepolicy->policydb : NULL, seqno);
+    if (!symbols)
+        pr_warn("failed to initialize original symbol metadata, use backup lookups\n");
+
     rcu_assign_pointer(selinux_state.policy, pol);
     ksu_publish_original_symbols(symbols);
     synchronize_rcu();
@@ -349,6 +354,11 @@ retry:
 out_unlock:
     mutex_unlock(&selinux_state.policy_mutex);
 #else
+    if (ksu_update_sepolicy_len(db, policydb_ptr)) {
+        ksu_destroy_policydb(newpolicydb);
+        goto out_free;
+    }
+
     /* Save the old policydb to free later. */
     memcpy(oldpolicydb, policydb_ptr, sizeof(*policydb_ptr));
 
@@ -790,6 +800,10 @@ retry:
         ksu_destroy_sepolicy(pol);
         goto retry;
     }
+    ret = ksu_update_sepolicy_len(db, &old_pol->policydb);
+    if (ret)
+        goto out_drop_new_policy;
+
     symbols = ksu_advance_original_symbols(db, &old_pol->policydb, old_pol->latest_granting, seqno);
     if (!symbols)
         pr_warn("failed to carry original symbol metadata, use backup lookups\n");
@@ -808,6 +822,10 @@ out_drop_new_policy:
 out_unlock:
     mutex_unlock(&selinux_state.policy_mutex);
 #else
+    ret = ksu_update_sepolicy_len(db, policydb_ptr);
+    if (ret)
+        goto out_drop_new_policy;
+
     ret = success_cmd_count;
     /* Save the old policydb to free later. */
     memcpy(oldpolicydb, policydb_ptr, sizeof(*policydb_ptr));
